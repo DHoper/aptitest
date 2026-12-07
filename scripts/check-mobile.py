@@ -9,7 +9,7 @@ import asyncio, sys
 from playwright.async_api import async_playwright
 
 PAGES = ['/', '/tests', '/tests/verbal', '/tests/numeric', '/tests/spatial', '/tests/speed',
-         '/tests/logic', '/tests/memory', '/interview', '/practice', '/resume', '/worksim', '/account', '/not-found']
+         '/tests/logic', '/tests/memory', '/tests/judgment', '/tests/practice/logic/2', '/tests/practice/judgment/3', '/tests/mock/general', '/tests/result', '/interview', '/practice', '/resume', '/worksim', '/account', '/not-found']
 WIDTHS = [360, 390, 412, 768]
 
 async def main() -> int:

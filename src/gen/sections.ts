@@ -5,6 +5,7 @@ import { cubeFoldQ, cubeUnfoldQ, punchQ } from './spatial';
 import { compareQ, proofQ } from './speed';
 import { dialQ, inductionQ, matrixQ, oddOneQ, orderQ, scheduleQ, syllogismQ } from './logic';
 import { digitQ, imageQ } from './memory';
+import { judgmentQ, JUDGMENTS } from './judgment';
 
 type Gen = (rng: Rng, level: Level) => Question;
 /** 一個分測驗由幾種題型組成，數字是比重 */
@@ -82,7 +83,14 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
 
 export const TOTAL_MINUTES = SECTIONS.reduce((s, x) => s + x.minutes, 0);
 export const TOTAL_COUNT = SECTIONS.reduce((s, x) => s + x.count, 0);
-export const sectionOf = (k: string) => SECTIONS.find((s) => s.key === k);
+
+/** 情境判斷：104 職業智力測驗沒有這一項，但管理、行政、客服等職缺常考，所以獨立成一項，模擬考可以選擇加考 */
+export const JUDGMENT_SECTION: SectionDef & { practice: number } = {
+  key: 'judgment', name: '情境判斷', summary: '面對工作上的各種狀況，選出最適當的處理方式。', types: ['情境判斷'], count: 10, minutes: 10, practice: 10,
+  build: (rng, levels) => fromBank(rng, JUDGMENTS, levels, judgmentQ),
+};
+export const ALL_SECTIONS = [...SECTIONS, JUDGMENT_SECTION];
+export const sectionOf = (k: string) => ALL_SECTIONS.find((s) => s.key === k);
 
 // ---------- 難度組合 ----------
 export type Mix = Record<Level, number>;

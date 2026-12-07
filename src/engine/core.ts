@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 
-export type DimKey = 'verbal' | 'numeric' | 'spatial' | 'speed' | 'logic' | 'memory';
+export type DimKey = 'verbal' | 'numeric' | 'spatial' | 'speed' | 'logic' | 'memory' | 'judgment';
 
 /** 難度：1 基礎、2 標準、3 進階 */
 export type Level = 1 | 2 | 3;

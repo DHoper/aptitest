@@ -3,7 +3,8 @@
 // 2. 每種題型、每個難度產生 3000 次，算出不重複的題目數，必須至少 50 題。
 // 3. 數列、正方體另外用獨立的方法核對。
 import { Rng, LEVEL_NAME, type Level, type Question } from '../src/engine/core';
-import { SECTIONS, buildSection, levelsFor, single, TARGETS } from '../src/gen/sections';
+import { ALL_SECTIONS, buildSection, levelsFor, single, TARGETS } from '../src/gen/sections';
+import { JUDGMENTS } from '../src/gen/judgment';
 import { foldNet, VALID_VIEWS } from '../src/gen/spatial';
 import { seriesAnswers, seriesQ, triangleQ, appliedQ, chartQ } from '../src/gen/numeric';
 import { cubeFoldQ, cubeUnfoldQ, punchQ } from '../src/gen/spatial';
@@ -34,7 +35,7 @@ function checkQuestion(q: Question) {
 
 // 1. 分測驗
 const mixes = [...LEVELS.map((l) => [`練習・${LEVEL_NAME[l]}`, single(l)] as const), ...Object.values(TARGETS).map((t) => [`模擬考・${t.name}`, t.mix] as const)];
-for (const def of SECTIONS) {
+for (const def of ALL_SECTIONS) {
   const t0 = Date.now();
   for (const [label, mix] of mixes) {
     const n = label.startsWith('練習') ? def.practice : def.count;
@@ -71,7 +72,7 @@ for (const [name, g] of GENS) {
   });
   counts.push(`${name.padEnd(10, '　')} ${row.map((n, i) => `${LEVEL_NAME[(i + 1) as Level]} ${n >= 3000 ? '3000+' : n}`).join('　')}`);
 }
-for (const [name, bank] of [['類比推理', ANALOGIES], ['同義推理', SYNONYMS]] as const) {
+for (const [name, bank] of [['類比推理', ANALOGIES], ['同義推理', SYNONYMS], ['情境判斷', JUDGMENTS]] as const) {
   const row = LEVELS.map((l) => (bank as { level: Level }[]).filter((x) => x.level === l).length);
   row.forEach((n, i) => { if (n < 50) fail(`${name}・${LEVEL_NAME[(i + 1) as Level]} 只有 ${n} 題`); });
   counts.push(`${name.padEnd(10, '　')} ${row.map((n, i) => `${LEVEL_NAME[(i + 1) as Level]} ${n}`).join('　')}（人工題庫）`);
@@ -94,6 +95,9 @@ console.log('\n各題型、各難度不重複題數：\n  ' + counts.join('\n  '
 // 語文題庫：選項不重複、沒有和題目同一個詞、題目不重複
 for (const x of ANALOGIES) { const all = [x.ans, ...x.wrong]; if (new Set(all).size !== 4) fail(`類比 ${x.a}：${x.b} 選項重複`); if (all.includes(x.c)) fail(`類比 ${x.a}：${x.b} 選項含題目詞`); }
 for (const x of SYNONYMS) { const all = [x.ans, ...x.wrong]; if (new Set(all).size !== 4 || all.includes(x.w)) fail(`同義 ${x.w} 選項有問題`); }
+for (const x of JUDGMENTS) { const all = [x.ans, ...x.wrong]; if (all.length !== 4 || new Set(all).size !== 4 || all.some((o) => !o.trim())) fail(`情境判斷「${x.scene}」選項有問題`); if (!x.why) fail(`情境判斷「${x.scene}」缺少原則說明`); }
+const dupJ = JUDGMENTS.map((x) => x.scene).filter((k, i, arr) => arr.indexOf(k) !== i);
+if (dupJ.length) fail(`情境判斷重複：${dupJ}`);
 const dupA = ANALOGIES.map((x) => x.a + x.b + x.c).filter((k, i, arr) => arr.indexOf(k) !== i);
 const dupS = SYNONYMS.map((x) => x.w).filter((k, i, arr) => arr.indexOf(k) !== i);
 if (dupA.length || dupS.length) fail(`語文題重複：${dupA} ${dupS}`);

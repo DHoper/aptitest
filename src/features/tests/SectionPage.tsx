@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Link, useParams } from 'react-router';
+import { Link, useNavigate, useParams } from 'react-router';
 import { IconClock, IconListNumbers, IconRefresh } from '@tabler/icons-react';
-import { Rng, type Question } from '../../engine/core';
+import { LEVEL_NAME, Rng, type Level, type Question } from '../../engine/core';
 import { buildSection, levelsFor, sectionOf } from '../../gen/sections';
 import { SECTION_ICONS } from './sectionIcons';
 import { QuestionView } from '../../question/QuestionView';
@@ -52,7 +52,7 @@ export function SectionPage() {
         </ul>
       </div>
 
-      <header className="card-line grid gap-6 p-5 md:grid-cols-[1fr_auto] md:items-center md:p-8">
+      <header className="card-line grid gap-6 p-5 md:p-8 lg:grid-cols-[1fr_20rem] lg:items-center">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
           <img src={SECTION_ICONS[def.key]} alt="" className="size-20 shrink-0 md:size-24" />
           <div>
@@ -67,9 +67,7 @@ export function SectionPage() {
           {def.noBack && <p className="mt-3 text-sm text-muted">每一題會先顯示要記的內容，時間到就遮住，作答後不能回頭修改。</p>}
           </div>
         </div>
-        <div className="tooltip w-full md:w-auto" data-tip="作答畫面製作中">
-          <button className="btn btn-primary btn-lg w-full md:w-auto" disabled>開始作答</button>
-        </div>
+        <PracticeStart sectionKey={def.key} count={def.practice} />
       </header>
 
       <section className="space-y-5">
@@ -85,5 +83,32 @@ export function SectionPage() {
         {list.map((q, i) => <Sample key={q.id} q={q} n={i + 1} />)}
       </section>
     </div>
+  );
+}
+
+const LEVEL_DESC: Record<Level, string> = {
+  1: '第一次接觸這類題目，先熟悉題型',
+  2: '多數企業筆試的程度',
+  3: '大型企業、科技業的較難題目',
+};
+
+function PracticeStart({ sectionKey, count }: { sectionKey: string; count: number }) {
+  const [lv, setLv] = useState<Level>(2);
+  const navigate = useNavigate();
+  return (
+    <form className="rounded-box border-2 border-line bg-base-200/60 p-4" onSubmit={(e) => { e.preventDefault(); navigate(`/tests/practice/${sectionKey}/${lv}`); }}>
+      <fieldset>
+        <legend className="mb-2 font-semibold">練習難度</legend>
+        <div className="space-y-2">
+          {([1, 2, 3] as Level[]).map((l) => (
+            <label key={l} className={`flex cursor-pointer items-start gap-3 rounded-field border-2 bg-base-100 px-3 py-2 ${lv === l ? 'border-primary' : 'border-line'}`}>
+              <input type="radio" name="level" className="radio radio-primary radio-sm mt-1" checked={lv === l} onChange={() => setLv(l)} />
+              <span><b>{LEVEL_NAME[l]}</b><span className="block text-sm text-muted">{LEVEL_DESC[l]}</span></span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <button type="submit" className="btn btn-primary mt-4 w-full">開始練習（{count} 題，不計時）</button>
+    </form>
   );
 }

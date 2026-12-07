@@ -283,18 +283,25 @@ export function syllogismQ(rng: Rng, level: Level = 2): Question {
         { p: [all(A, B), some(A, C)], ans: some(B, C), wrong: [all(B, C), all(C, B), none(B, C)], why: `那些同時是${C}的${A}，本身也是${B}，所以至少有些${B}是${C}。` },
         { p: [all(A, B), someNot(C, B)], ans: someNot(C, A), wrong: [all(C, A), someNot(A, B), all(B, A)], why: `不是${B}的那些${C}，一定也不是${A}（因為${A}全部是${B}）。` },
         { p: [none(A, B), all(C, B)], ans: none(C, A), wrong: [some(C, A), all(A, C), all(B, C)], why: `${C}全部是${B}，而${A}和${B}完全不重疊，所以${C}和${A}也不重疊。` },
+        { p: [all(A, B), all(C, B)], ans: NONE, wrong: [all(A, C), some(A, C), none(A, C)], why: `${A}和${C}都包含在${B}裡，但兩者可能重疊、也可能完全不重疊，所以前三項都無法確定。`, fixedLast: true },
       ],
       3: [
         { p: [all(A, B), some(B, C)], ans: NONE, wrong: [some(A, C), all(C, B), none(A, C)], why: `是${C}的那些${B}，可能是${A}，也可能不是，所以前三項都無法確定。`, fixedLast: true },
         { p: [some(A, B), some(B, C)], ans: NONE, wrong: [some(A, C), some(C, A), none(A, C)], why: `兩句話都只說「有些」，${A}和${C}之間沒有必然的關係，所以前三項都無法確定。`, fixedLast: true },
         { p: [all(A, B), none(C, A)], ans: NONE, wrong: [none(C, B), some(C, B), all(B, A)], why: `${C}不是${A}，但仍可能是${A}以外的${B}，也可能不是，所以前三項都無法確定。`, fixedLast: true },
         { p: [none(A, B), some(C, A)], ans: someNot(C, B), wrong: [none(C, B), some(C, B), all(C, A)], why: `那些是${A}的${C}，一定不是${B}，所以至少有些${C}不是${B}。` },
+        { p: [some(A, B), all(B, C)], ans: some(A, C), wrong: [all(A, C), none(A, C), all(C, A)], why: `那些是${B}的${A}，因為${B}全部是${C}，所以也是${C}；因此有些${A}是${C}。` },
+        { p: [none(A, B), some(C, B)], ans: someNot(C, A), wrong: [none(C, A), some(C, A), all(A, C)], why: `那些是${B}的${C}，一定不是${A}（因為${A}和${B}不重疊），所以有些${C}不是${A}。` },
       ],
     };
     const f = rng.pick(forms[level]);
     let items: string[], answer: number;
     if (f.fixedLast) { items = [...rng.shuffle(f.wrong), f.ans]; answer = 3; }
-    else ({ items, answer } = assemble(rng, f.ans, f.wrong, (s) => s));
+    else if (level === 3 || (level === 2 && rng.next() < 0.5)) {
+      // 「以上三項都無法確定」也要常常是錯誤選項，否則只要看到它就能猜中答案
+      items = [...rng.shuffle([f.ans, f.wrong[0], f.wrong[1]]), NONE];
+      answer = items.indexOf(f.ans);
+    } else ({ items, answer } = assemble(rng, f.ans, f.wrong, (s) => s));
     return {
       id: qid('syl'), dim: 'logic', type: '演繹推理', level, prompt: '根據以上兩句話，下列哪一項一定正確？', layout: 'list',
       stem: <div className="stem">{f.p.map((s, i) => <div key={i}>{s}。</div>)}</div>,
