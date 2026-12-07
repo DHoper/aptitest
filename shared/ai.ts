@@ -49,6 +49,42 @@ export interface AnswerFeedback {
   followups: string[];
 }
 
+// ---------- 履歷健檢 ----------
+export interface ResumeCheckRequest { profile: Profile }
+
+/** 職缺上的一項要求，履歷有沒有寫到 */
+export interface ReqMatch {
+  /** 職缺原文（摘錄） */
+  req: string;
+  status: 'met' | 'partial' | 'missing';
+  /** 履歷裡對應的原文；沒寫到時是空字串 */
+  quote: string;
+  note: string;
+}
+
+/** 針對履歷某一段的修改建議 */
+export interface ResumeEdit {
+  /** 履歷原文 */
+  quote: string;
+  problem: string;
+  /** 改寫後的版本；需要使用者補的地方用【請補充：…】 */
+  better: string;
+}
+
+export interface ResumeCheck {
+  overall: number;
+  verdict: string;
+  summary: string;
+  dims: Dim[];
+  /** 沒有提供職缺內容時是空陣列 */
+  reqs: ReqMatch[];
+  edits: ResumeEdit[];
+  /** 建議補上的內容 */
+  missing: string[];
+  /** 面試官看了這份履歷最可能問的事 */
+  questions: { q: string; why: string }[];
+}
+
 // ---------- 模擬面試 ----------
 export interface Turn {
   q: string;
@@ -99,6 +135,8 @@ export const LIMITS = {
   answer: 1500,
   role: 40,
   resume: 3000,
+  /** 履歷健檢最少要有幾個字 */
+  resumeMin: 80,
   job: 1500,
   question: 300,
   turns: 24,

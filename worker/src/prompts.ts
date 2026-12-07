@@ -1,4 +1,4 @@
-import type { AnswerFeedbackRequest, Profile, InterviewKind, ReportRequest, TurnRequest } from '../../shared/ai';
+import type { AnswerFeedbackRequest, Profile, InterviewKind, ReportRequest, ResumeCheckRequest, TurnRequest } from '../../shared/ai';
 
 /**
  * 提示詞。只放在後端：前端送來的是結構化資料，不能自行改寫提示詞。
@@ -195,5 +195,37 @@ ${profileBlock(r.profile)}
 
 面試紀錄（共 ${r.turns.length} 筆）：
 ${r.turns.map((t, i) => `<turn n="${i + 1}" type="${t.reverse ? '收尾反問' : '對話'}">\n面試官：${t.q}\n求職者：<answer>${t.a || '（沒有回答）'}</answer>\n</turn>`).join('\n')}`;
+  return { system, user };
+}
+
+export function resumeCheckPrompt(r: ResumeCheckRequest) {
+  const hasJob = !!r.profile.job;
+  const system = `你是台灣企業的資深人資與用人主管，每天篩選大量履歷。現在要幫求職者檢查一份履歷，給出誠實、具體、照著就能改的建議。
+${LANG}
+${SAFE}
+${GROUNDED}
+注意：
+- 履歷是從 PDF 或 Word 轉出來的純文字，換行、順序、表格會亂掉，也可能混進頁首頁尾或證照名稱的殘字。不要評論版面、字型、排版，只看內容。
+- 只評這份履歷「寫了什麼、沒寫什麼」，不要猜測求職者實際的能力。
+- 評估對象是應徵 <role> 的${r.profile.seniority === 'fresh' ? '新鮮人' : '有經驗求職者'}；${r.profile.seniority === 'fresh' ? '新鮮人沒有正職經驗是正常的，看的是課業、專題、實習、打工、社團能不能連到這份工作' : '看的是過去經歷和這份工作的關聯、成果與職責是否寫清楚'}。
+
+評分標準（1～5 分；3 分是一般求職者的水準，5 分要明顯優於多數人）：
+- match 職缺符合度：${hasJob ? '職缺列出的要求，履歷寫到多少' : '和應徵職務常見要求的關聯（沒有提供職缺內容，依職務名稱判斷，說法要保守）'}。
+- evidence 具體成果：有沒有做過的事、數字、結果，而不是「認真負責」這類形容詞。
+- clarity 清楚易懂：人資 30 秒內能不能看懂你是誰、做過什麼、想應徵什麼。
+- focus 重點聚焦：和這份工作無關的內容是不是太多、重要的經歷是不是被埋沒。
+
+規則：
+${hasJob ? `- reqs：從 <job> 挑出 3～8 項最重要的要求（學歷科系、經驗、技能、證照、語言、工作條件等），req 用職缺原文逐字摘錄。
+  status：met 履歷明確寫到；partial 有相關但不完整或沒寫清楚；missing 履歷完全沒提到。
+  quote：履歷裡對應的原文，逐字摘 4～30 字；missing 時給空字串。note 一句說明，missing 或 partial 時說可以怎麼補（只能建議補「如果你有的話」，不可以假設他有）。` : '- reqs 給空陣列（沒有提供職缺內容）。'}
+- edits：挑 2～5 段最值得改的履歷原文。quote 逐字摘錄那段原文（4～60 字）；problem 一句說問題；better 是改寫後的版本，只能用原文和履歷裡有的事實重新組織、換成更具體有力的寫法，缺的資訊用【請補充：…】並在括號裡寫具體提示，例如【請補充：處理的件數或金額】。不可以加入履歷裡沒有的數字、工具、公司、證照或成果。
+- missing：1～4 項這份履歷應該補上的內容（例如求職目標、和職缺有關的專題、證照取得時間），每項一句，要具體。只能建議「如果有的話寫上」，不能說成他有。
+- questions：3～5 個面試官看了這份履歷最可能問的問題，q 是問題，why 一句說明面試官為什麼會想問（例如履歷上的空白期、轉換跑道、寫得模糊的經歷）。問題要根據履歷裡實際寫的內容。
+- summary：兩三句，先講最關鍵的一件事。verdict：如果你是人資，會不會通知面試，以及主要原因，一句話。
+只輸出 JSON：
+{"overall":1-5,"verdict":"","summary":"","dims":[{"key":"match","score":1-5,"comment":"一句"},{"key":"evidence","score":1-5,"comment":""},{"key":"clarity","score":1-5,"comment":""},{"key":"focus","score":1-5,"comment":""}],"reqs":[{"req":"職缺原文","status":"met|partial|missing","quote":"履歷原文或空字串","note":""}],"edits":[{"quote":"履歷原文","problem":"","better":""}],"missing":[""],"questions":[{"q":"","why":""}]}`;
+  const user = `求職者資料：
+${profileBlock(r.profile)}`;
   return { system, user };
 }

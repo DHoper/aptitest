@@ -1,4 +1,4 @@
-import type { AnswerFeedbackRequest, ReportRequest, TurnRequest } from '../../shared/ai';
+import type { AnswerFeedbackRequest, ReportRequest, ResumeCheckRequest, TurnRequest } from '../../shared/ai';
 import type { Pace } from './prompts';
 
 /**
@@ -53,4 +53,25 @@ export function mockReport(r: ReportRequest): Record<string, unknown> {
 
 export function mockOpening(): Record<string, unknown> {
   return { say: '測試：你好，謝謝你今天過來。先請你簡單介紹一下自己。' };
+}
+
+export function mockResume(r: ResumeCheckRequest): Record<string, unknown> {
+  const { resume, job } = r.profile;
+  const first = resume.split(/[\n。]/).find((x) => x.trim().length >= 6)?.trim().slice(0, 30) ?? resume.slice(0, 20);
+  const firstJob = job.split(/[\n。；;]/).find((x) => x.trim().length >= 4)?.trim().slice(0, 30);
+  return {
+    overall: 3,
+    verdict: '【測試資料】有機會通知面試，但和職缺的連結要寫清楚。',
+    summary: '【測試資料】經歷完整，但缺少具體成果。',
+    dims: [
+      { key: 'match', score: 3, comment: '部分要求有寫到。' },
+      { key: 'evidence', score: 2, comment: '缺少數字與結果。' },
+      { key: 'clarity', score: 3, comment: '大致看得懂。' },
+      { key: 'focus', score: 3, comment: '有些內容和職缺無關。' },
+    ],
+    reqs: firstJob ? [{ req: firstJob, status: 'missing', quote: '', note: '如果有相關經驗，寫在經歷第一段。' }] : [],
+    edits: [{ quote: first, problem: '只寫了做什麼，沒有寫結果。', better: `${first}，【請補充：做出的成果，例如處理的件數】。` }],
+    missing: ['求職目標：一句話寫出想應徵的職務。'],
+    questions: [{ q: '可以多說一點履歷上第一段經歷嗎？', why: '想確認你實際負責的內容。' }],
+  };
 }

@@ -10,13 +10,13 @@
  */
 import {
   LIMITS, type AnswerFeedback, type AnswerFeedbackRequest, type Dim, type InterviewReport, type Profile,
-  type ReportRequest, type Turn, type TurnRequest, type TurnResponse,
+  type ReportRequest, type ReqMatch, type ResumeCheck, type ResumeCheckRequest, type Turn, type TurnRequest, type TurnResponse,
 } from '../../shared/ai';
-import { answerFeedbackPrompt, openingPrompt, reportPrompt, talkMessages } from './prompts';
+import { answerFeedbackPrompt, openingPrompt, reportPrompt, resumeCheckPrompt, talkMessages } from './prompts';
 import { transcribe, type SpeechAI } from './transcribe';
 import { invented, quoted } from './grounding';
 import { inventsFacts, paceOf, repeats, stateOf, wandering } from './flow';
-import { mockFeedback, mockOpening, mockReport, mockTalk } from './mock';
+import { mockFeedback, mockOpening, mockReport, mockResume, mockTalk } from './mock';
 
 export interface Env {
   DEEPSEEK_API_KEY?: string;
@@ -65,6 +65,7 @@ export default {
       if (path === '/v1/answer-feedback') return json(await answerFeedback(parseAnswer(body), env));
       if (path === '/v1/interview/turn') return json(await nextTurn(parseTurn(body), env));
       if (path === '/v1/interview/report') return json(await report(parseTurn(body), env));
+      if (path === '/v1/resume-check') return json(await resumeCheck(parseResume(body), env));
       throw new HttpError(404, '找不到這個功能');
     } catch (e) {
       if (e instanceof HttpError) return json({ error: e.message }, e.status);
@@ -98,6 +99,12 @@ function parseAnswer(b: Record<string, unknown>): AnswerFeedbackRequest {
   if (!question) throw new HttpError(400, '缺少題目');
   if (answer.length < 5) throw new HttpError(400, '回答太短');
   return { profile: parseProfile(b.profile), question, intent: clean(b.intent, 200) || undefined, answer };
+}
+function parseResume(b: Record<string, unknown>): ResumeCheckRequest {
+  const profile = parseProfile(b.profile);
+  if (!profile.role) throw new HttpError(400, '請先填寫應徵職務');
+  if (profile.resume.length < LIMITS.resumeMin) throw new HttpError(400, '履歷內容太少');
+  return { profile };
 }
 function parseTurn(b: Record<string, unknown>): TurnRequest & ReportRequest {
   const s = (b.setup ?? {}) as Record<string, unknown>;
@@ -291,5 +298,39 @@ async function report(r: ReportRequest, env: Env): Promise<InterviewReport> {
       };
     }),
     next: list(raw.next, 3),
+  };
+}
+
+// ---------- 履歷健檢 ----------
+const STATUS = new Set(['met', 'partial', 'missing']);
+async function resumeCheck(r: ResumeCheckRequest, env: Env): Promise<ResumeCheck> {
+  const { resume, job, role } = r.profile;
+  const facts = [resume, job, role].join('\n');
+  const arr = (v: unknown) => (Array.isArray(v) ? (v as Raw[]) : []);
+  // 職缺要求要出自職缺原文；「有寫到」要附得出履歷原文
+  const reqOk = (x: Raw) => {
+    const st = String(x?.status);
+    const q = str(x?.quote, 200);
+    return STATUS.has(st) && quoted(str(x?.req, 200), job) && (st === 'missing' ? true : !!q && quoted(q, resume));
+  };
+  const editOk = (x: Raw) => quoted(str(x?.quote, 300), resume) && !invented(str(x?.better, 600), facts).length;
+  const audit = (raw: Raw) => [
+    ...arr(raw.reqs).filter((x) => !reqOk(x)).map((x) => `reqs「${str(x?.req, 80)}」：req 要是職缺原文，met／partial 的 quote 要是履歷原文`),
+    ...arr(raw.edits).filter((x) => !quoted(str(x?.quote, 300), resume)).map((x) => `edits 的 quote「${str(x?.quote, 80)}」不在履歷原文裡`),
+    ...arr(raw.edits).flatMap((x) => invented(str(x?.better, 600), facts).map((w) => `edits「${str(x?.quote, 30)}」的 better 出現履歷沒有的「${w}」`)),
+  ];
+  const raw = env.MOCK === '1' ? mockResume(r) : await askChecked(env, resumeCheckPrompt(r), 5000, 0.2, audit);
+  const reqs: ReqMatch[] = job ? arr(raw.reqs).filter(reqOk).slice(0, 8).map((x) => ({
+    req: str(x.req, 200), status: x.status as ReqMatch['status'], quote: x.status === 'missing' ? '' : str(x.quote, 200), note: str(x.note, 240),
+  })) : [];
+  return {
+    overall: score(raw.overall),
+    verdict: str(raw.verdict, 160),
+    summary: str(raw.summary, 400),
+    dims: dims(raw.dims, [['match', '職缺符合度'], ['evidence', '具體成果'], ['clarity', '清楚易懂'], ['focus', '重點聚焦']]),
+    reqs,
+    edits: arr(raw.edits).filter(editOk).slice(0, 5).map((x) => ({ quote: str(x.quote, 300), problem: str(x.problem, 240), better: str(x.better, 600) })),
+    missing: list(raw.missing, 4),
+    questions: arr(raw.questions).map((x) => ({ q: str(x?.q, 200), why: str(x?.why, 200) })).filter((x) => x.q).slice(0, 5),
   };
 }

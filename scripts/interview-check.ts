@@ -69,4 +69,15 @@ assert.deepEqual(invented('我做了兩年。', '做了兩年倉管'), []);
   const f = await post('/v1/answer-feedback', { profile, question: '說說你的實習經驗', answer: said });
   assert.ok(f.strengths.length && f.revised);
 }
+// 履歷健檢：職缺要求出自職缺原文、修改建議出自履歷原文
+{
+  const resume = '2019-2023 某某大學環境工程學系。曾在便利商店擔任門市人員三年，負責收銀、盤點與排班。具備 Excel 基礎能力，持有普通小型車駕照。大學專題研究校園廢水的採樣與水質分析，負責記錄數據與整理報告。';
+  const job = '工作內容：協助品質檢驗與異常追蹤。條件要求：理工相關科系；熟悉 Excel；可配合輪班。';
+  const r = await post('/v1/resume-check', { profile: { ...profile, role: '品保助理工程師', resume, job } });
+  assert.equal(r.reqs.length, 1);
+  assert.equal(r.edits.length, 1);
+  assert.ok(r.dims.length === 4 && r.questions.length);
+  const res = await worker.fetch(new Request('http://x/v1/resume-check', { method: 'POST', headers: { Origin: 'http://localhost:5173' }, body: JSON.stringify({ profile: { ...profile, resume: '太短' } }) }), { MOCK: '1' });
+  assert.equal(res.status, 400, '履歷太短不呼叫 AI');
+}
 console.log('模擬面試流程：全部通過');

@@ -184,12 +184,13 @@ type GuideKey = 'intent' | 'tips' | 'avoid';
 /** 作答提示：面試官想確認的事、回答方式、要避免的說法，一次看一項 */
 function Guide({ q }: { q: InterviewQ }) {
   const [k, setK] = useState<GuideKey>('intent');
-  const tabs: { key: GuideKey; label: string }[] = [{ key: 'intent', label: '面試官想確認' }, { key: 'tips', label: '回答方式' }, { key: 'avoid', label: '要避免' }];
+  const tabs: { key: GuideKey; label: string }[] = [{ key: 'intent', label: '想確認什麼' }, { key: 'tips', label: '回答方式' }, { key: 'avoid', label: '要避免' }];
   return (
     <div className="mt-4 overflow-hidden rounded-field border-2 border-line">
-      <div className="chips border-b-2 border-line bg-base-200/60 !px-2 py-2" role="tablist" aria-label="作答提示">
+      {/* 三個分頁平均分配寬度，手機上不會被切掉 */}
+      <div className="grid grid-cols-3 gap-1.5 border-b-2 border-line bg-base-200/60 p-2" role="tablist" aria-label="作答提示">
         {tabs.map((t) => (
-          <button key={t.key} type="button" role="tab" aria-selected={k === t.key} className={`chip ${k === t.key ? 'chip-on' : ''}`} onClick={() => setK(t.key)}>{t.label}</button>
+          <button key={t.key} type="button" role="tab" aria-selected={k === t.key} className={`chip min-w-0 !px-1.5 text-center whitespace-nowrap ${k === t.key ? 'chip-on' : ''}`} onClick={() => setK(t.key)}>{t.label}</button>
         ))}
       </div>
       <div key={k} className="enter px-4 py-3.5 text-[0.9375rem] leading-relaxed">

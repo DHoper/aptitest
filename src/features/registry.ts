@@ -1,7 +1,8 @@
 import type { FeatureModule } from '../core/types';
 import { STAGES, type StageKey } from '../core/stages';
 import { tests } from './tests/manifest';
-import { resume, worksim } from './building';
+import { worksim } from './building';
+import { resume } from './resume/manifest';
 import { answers, interview } from './interview/manifest';
 
 /**
