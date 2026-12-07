@@ -69,15 +69,15 @@ export function matrixQ(rng: Rng, level: Level = 2): Question {
 // ================= 圖形推理：指針序列 =================
 function Dial({ thin, thick, size }: { thin: number; thick: number; size?: number }) {
   const P = (a: number, l: number): [number, number] => [50 + l * Math.sin((a * Math.PI) / 180), 50 - l * Math.cos((a * Math.PI) / 180)];
-  const [tx, ty] = P(thin, 30);
-  const [kx, ky] = P(thick, 19);
+  const [tx, ty] = P(thin, 32);
+  // 粗指針畫成藍色寬箭頭，和細指針的形狀、長度都明顯不同，避免被當成時鐘的時針分針
+  const wedge = [P(thick, 25), P(thick + 90, 6.5), P(thick - 90, 6.5)].map((x) => x.join(',')).join(' ');
   return (
-    <Fig size={size} label={`細指針 ${thin} 度，粗指針 ${thick} 度`}>
+    <Fig size={size} label={`黃點細針 ${thin} 度，藍色箭頭 ${thick} 度`}>
       <circle cx={50} cy={50} r={40} fill="#fff" {...strokeProps} />
-      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const [x1, y1] = P(a, 33); const [x2, y2] = P(a, 38); return <Line key={a} x1={x1} y1={y1} x2={x2} y2={y2} w={1.6} />; })}
-      <Line x1={50} y1={50} x2={kx} y2={ky} w={9} />
-      <Line x1={50} y1={50} x2={kx} y2={ky} w={5} color={BLUE} />
-      <Line x1={50} y1={50} x2={tx} y2={ty} w={2.6} />
+      {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => { const [x1, y1] = P(a, 35); const [x2, y2] = P(a, 38); return <Line key={a} x1={x1} y1={y1} x2={x2} y2={y2} w={1.4} />; })}
+      <polygon points={wedge} fill={BLUE} {...strokeProps} />
+      <Line x1={50} y1={50} x2={tx} y2={ty} w={2.4} />
       <circle cx={tx} cy={ty} r={4.2} fill={YELLOW} {...strokeProps} />
       <circle cx={50} cy={50} r={3.4} fill={INK} />
     </Fig>
@@ -102,14 +102,14 @@ export function dialQ(rng: Rng, level: Level = 2): Question {
     if (ds.length < 4) throw new Error('few');
     const { items, answer } = assemble(rng, frames[4], ds, (v) => v.join());
     const turn = (d: number) => (d === 0 ? '不動' : d === 180 ? '轉 180 度' : `${d > 0 ? '順' : '逆'}時針轉 ${Math.abs(d)} 度`);
-    const thinText = level === 3 ? '細指針依序順時針轉 45、90、135、180 度（每次多轉 45 度）' : `細指針每次${turn(dThin)}`;
+    const thinText = level === 3 ? '黃點細針依序順時針轉 45、90、135、180 度（每次多轉 45 度）' : `黃點細針每次${turn(dThin)}`;
     void lastStep;
     return {
-      id: qid('dial'), tag: `dial-${dThin}-${dThick}`, dim: 'logic', type: '圖形推理', level, prompt: '依照規律，空格處應為下列哪一個圖形？', layout: 'grid',
+      id: qid('dial'), tag: `dial-${dThin}-${dThick}`, dim: 'logic', type: '圖形推理', level, prompt: '圖中的藍色箭頭與黃點細針各自依規律轉動，空格處應為下列哪一個圖形？', layout: 'grid',
       stem: <Board cols={5} cell={100} cells={[...frames.slice(0, 4).map(([x, y], i) => <Dial key={i} thin={x} thick={y} />), null]} />,
       options: items.map(([x, y]) => <Dial thin={x} thick={y} size={84} />),
       optionKeys: items.map((v) => v.join()), answer,
-      explain: `${thinText}，藍色粗指針每次${turn(dThick)}。`,
+      explain: `${thinText}，藍色箭頭每次${turn(dThick)}。`,
     };
   });
 }
