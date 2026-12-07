@@ -5,6 +5,7 @@ import { LEVEL_NAME, type Level } from '../../engine/core';
 import { QuestionView } from '../../question/QuestionView';
 import { NotFoundPage } from '../../shell/pages';
 import { createPractice, mmss, saveHistory, score, setCurrent, type Session } from './session';
+import { Crumbs } from '../../ui/layout';
 import { RunnerLayout, SideBlock, StudyPhase, useNow } from './Runner';
 
 export function PracticePage() {
@@ -58,7 +59,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
   live.current = { next, answer, revealed, needStudy, n: q.options.length };
   useEffect(() => {
     if (!isRightNow(run.answers[qi], q.answer, revealed)) return;
-    const t = window.setTimeout(() => live.current.next(), def.autoAdvance ? 500 : 1100);
+    const t = window.setTimeout(() => live.current.next(), def.autoAdvance ? 1200 : 2200);
     return () => window.clearTimeout(t);
   }, [revealed, qi]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
@@ -80,7 +81,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
   const slow = qSec > pace && !revealed;
   const isRight = revealed && selected === q.answer;
   // 答對後自動換題的等待時間：知覺速度題很短，其他題留時間看一眼解析
-  const autoMs = def.autoAdvance ? 500 : 1100;
+  const autoMs = def.autoAdvance ? 1200 : 2200;
   const actionBtn = revealed ? (
     <button className="btn btn-primary relative min-w-32 overflow-hidden" onClick={next}>
       {last ? '看練習結果' : '下一題'}<IconArrowRight size={18} />
@@ -91,6 +92,8 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
   );
 
   return (
+    <>
+    <Crumbs items={[{ label: '職能測驗', to: '/tests' }, { label: def.name, to: `/tests/${def.key}` }, { label: `練習・${LEVEL_NAME[level]}` }]} />
     <RunnerLayout
       bar={
         <>
@@ -168,5 +171,6 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
         </div>
       )}
     </RunnerLayout>
+    </>
   );
 }

@@ -5,6 +5,7 @@ import { LEVEL_NAME, type Level } from '../../engine/core';
 import { QuestionView } from '../../question/QuestionView';
 import { getCurrent, mmss, pct, previousOf, score, type ResultSummary, type SectionRun, type SectionScore } from './session';
 import { SECTION_ICONS } from './sectionIcons';
+import { Crumbs, ProgressBar, SectionHead } from '../../ui/layout';
 
 export function ResultPage() {
   const session = getCurrent();
@@ -22,8 +23,10 @@ export function ResultPage() {
   const again = session.mode === 'mock' ? `/tests/mock/${session.target}?exam=${session.exam}${session.extras?.length ? `&extra=${session.extras.join(',')}` : ''}` : `/tests/practice/${session.sections[0].def.key}/${session.level}`;
 
   return (
-    <div className="space-y-8">
-      <header className="card-line grid gap-6 p-5 md:grid-cols-[1fr_auto] md:items-center md:p-8">
+    <div>
+    <Crumbs items={[{ label: '職能測驗', to: '/tests' }, { label: '作答結果' }]} />
+    <div className="space-y-10">
+      <header className="card-line grid gap-6 p-5 md:grid-cols-[1fr_auto] md:items-center md:p-7">
         <div>
           <p className="text-sm font-semibold text-muted">{result.label}・{new Date(result.finishedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}</p>
           <h1 className="mt-1 text-2xl font-bold md:text-3xl">答對 {result.correct} 題，共 {result.total} 題</h1>
@@ -42,13 +45,14 @@ export function ResultPage() {
       </header>
 
       <section>
-        <h2 className="text-xl font-bold md:text-2xl">各項表現</h2>
-        <div className="mt-4 grid gap-4 md:grid-cols-2">
+        <SectionHead title="各項表現" />
+        <div className="mt-5 grid gap-4 md:grid-cols-2">
           {result.sections.map((s) => <SectionCard key={s.key} s={s} prev={prev?.sections.find((x) => x.key === s.key)} />)}
         </div>
       </section>
 
       <Review sessionSections={session.sections} />
+    </div>
     </div>
   );
 }
@@ -64,11 +68,7 @@ function Delta({ now, before }: { now: number; before: number }) {
 }
 
 function Bar({ value }: { value: number }) {
-  return (
-    <div className="h-2.5 w-full overflow-hidden rounded-full border border-ink/20 bg-base-200" aria-hidden>
-      <div className={`h-full ${value >= 70 ? 'bg-success' : value >= 40 ? 'bg-primary' : 'bg-error'}`} style={{ width: `${value}%` }} />
-    </div>
-  );
+  return <ProgressBar value={value} max={100} tone={value >= 70 ? 'success' : value >= 40 ? 'primary' : 'error'} />;
 }
 
 function SectionCard({ s, prev }: { s: SectionScore; prev?: SectionScore }) {
@@ -107,16 +107,16 @@ function Review({ sessionSections }: { sessionSections: SectionRun[] }) {
   const items = sec.questions.map((q, i) => ({ q, i, a: sec.answers[i] })).filter((x) => !onlyWrong || x.a !== x.q.answer);
   return (
     <section>
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-bold md:text-2xl">逐題檢討</h2>
-          <p className="mt-1 text-muted">每題都附解析。重新整理頁面後就不會保留。</p>
-        </div>
-        <label className="label cursor-pointer gap-2">
-          <input type="checkbox" className="toggle toggle-primary" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} />
-          <span>只看答錯和沒作答的</span>
-        </label>
-      </div>
+      <SectionHead
+        title="逐題檢討"
+        desc="每題都附解析。重新整理頁面後就不會保留。"
+        action={
+          <label className="flex cursor-pointer items-center gap-2 text-[0.9375rem]">
+            <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} />
+            只看答錯和沒作答的
+          </label>
+        }
+      />
       {sessionSections.length > 1 && (
         <div role="tablist" className="tabs tabs-box mt-4 w-full flex-nowrap overflow-x-auto bg-base-100">
           {sessionSections.map((r) => (

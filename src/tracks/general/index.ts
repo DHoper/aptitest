@@ -5,8 +5,8 @@ import type { TestsContribution } from '../types';
 const tests: TestsContribution = {
   roles: [
     {
-      id: 'office', name: '一般職務', status: 'available',
-      summary: '行政、業務、客服、企劃等多數職缺。',
+      id: 'common', name: '通用', status: 'available',
+      summary: '不分產業，多數職缺都適用。',
       basis: '題數與時間依 104 職業智力測驗公布的結構：六項、160 題、65 分鐘。',
       sections: SECTIONS,
       optional: [{ section: JUDGMENT_SECTION, note: '管理、行政、客服等職缺常考' }],

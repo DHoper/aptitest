@@ -7,7 +7,7 @@ import { sectionOf } from './catalog';
 import { SECTION_ICONS } from './sectionIcons';
 import { QuestionView } from '../../question/QuestionView';
 import { NotFoundPage } from '../../shell/pages';
-import { ChoiceCard, FieldLabel, Meta, MetaRow, SectionHead, SplitCard } from '../../ui/layout';
+import { ChoiceCard, Crumbs, FieldLabel, Meta, MetaRow, SectionHead, SplitCard } from '../../ui/layout';
 
 /** 每一種題型各取一題當範例 */
 function samples(key: string, seed: number): Question[] {
@@ -46,14 +46,10 @@ export function SectionPage() {
   if (!def) return <NotFoundPage />;
 
   return (
-    <div className="space-y-8">
-      <div className="breadcrumbs text-sm">
-        <ul>
-          <li><Link to="/tests">職能測驗</Link></li>
-          <li>{def.name}</li>
-        </ul>
-      </div>
+    <div>
+      <Crumbs items={[{ label: '首頁', to: '/' }, { label: '職能測驗', to: '/tests' }, { label: def.name }]} />
 
+      <div className="space-y-10">
       <SplitCard
         panelWidth="22rem"
         main={
@@ -85,6 +81,7 @@ export function SectionPage() {
         />
         {list.map((q, i) => <Sample key={q.id} q={q} n={i + 1} />)}
       </section>
+      </div>
     </div>
   );
 }

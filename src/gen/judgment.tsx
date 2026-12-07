@@ -9,7 +9,6 @@ export function judgmentQ(rng: Rng, item: JudgmentItem): Question {
   return {
     id: qid('sjt'), dim: 'judgment', type: '情境判斷', level,
     prompt: worst ? '在這個情況下，下列哪一種做法最不適當？' : '在這個情況下，最適當的做法是什麼？',
-    note: worst ? '注意：這題要選「最不適當」的做法。' : undefined,
     layout: 'list',
     stem: <div className="stem">{scene}</div>,
     options: items, optionKeys: items, answer,

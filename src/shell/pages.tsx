@@ -3,6 +3,8 @@ import { IconArrowLeft, IconCheck, IconLock, IconTool, IconUserCircle } from '@t
 import type { FeatureModule } from '../core/types';
 import { useAuth } from '../core/auth';
 import searchScene from '../assets/scenes/search.webp';
+import { STAGES } from '../core/stages';
+import { Crumbs } from '../ui/layout';
 
 /** 依功能狀態與權限，決定顯示功能內容、開發中頁面或登入提示 */
 export function FeatureGate({ feature }: { feature: FeatureModule }) {
@@ -24,7 +26,8 @@ function BackHome() {
 export function BuildingPage({ feature }: { feature: FeatureModule }) {
   return (
     <div className={`mx-auto ${feature.scene ? 'max-w-5xl' : 'max-w-2xl'}`}>
-      <div className={`card-line p-6 md:p-10 ${feature.scene ? 'grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,24rem)]' : ''}`}>
+      <Crumbs items={[{ label: '首頁', to: '/' }, { label: STAGES.find((x) => x.key === feature.stage)?.name ?? '' }, { label: feature.name }]} />
+      <div className={`card-line p-6 md:p-8 2xl:p-10 ${feature.scene ? 'grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,24rem)]' : ''}`}>
         <div>
         <div className="flex items-center gap-4">
           {feature.illustration ? (
@@ -33,7 +36,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
             <span className="icon-tile size-14 bg-base-100"><feature.Icon size={28} stroke={1.9} /></span>
           )}
           <div>
-            <h1 className="text-2xl font-bold">{feature.name}</h1>
+            <h1 className="text-2xl font-bold md:text-3xl">{feature.name}</h1>
             <span className="badge badge-secondary mt-1 gap-1 border-ink">
               <IconTool size={14} />
               開發中
@@ -44,7 +47,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
         <p className="mt-2 text-ink/75">這個功能還在製作中，完成後會在這裡開放。</p>
         {feature.planned && (
           <>
-            <h2 className="mt-8 font-bold">預計會有</h2>
+            <h2 className="mt-8 text-lg font-bold">預計會有</h2>
             <ul className="mt-3 space-y-2.5">
               {feature.planned.map((p) => (
                 <li key={p} className="flex gap-2.5">
@@ -83,6 +86,7 @@ export function AccountPage() {
   const { user, accountsEnabled } = useAuth();
   return (
     <div className="mx-auto max-w-xl">
+      <Crumbs items={[{ label: '首頁', to: '/' }, { label: '帳號' }]} />
       <div className="card-line p-6 md:p-8">
         <div className="flex items-center gap-4">
           <span className="icon-tile size-14 bg-base-100">

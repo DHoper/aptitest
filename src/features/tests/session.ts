@@ -40,7 +40,7 @@ export function createMock(target: TargetKey, exam: string = DEFAULT_EXAM, extra
   const found = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
   const added = found.role.optional.filter((o) => extras.includes(o.section.key)).map((o) => o.section);
   const defs = [...found.role.sections, ...added];
-  const who = found.track.id === 'general' ? '通用' : `${found.track.name}${found.role.name}`;
+  const who = found.track.roles.length > 1 ? `${found.track.name}${found.role.name}` : found.track.name;
   return {
     id: `m${Date.now()}`, mode: 'mock', label: `模擬考・${who}・${t.name}${added.length ? `・加考${added.map((d) => d.name).join('、')}` : ''}`,
     target, exam: examOf(exam) ? exam : DEFAULT_EXAM, extras: added.map((d) => d.key), startedAt: Date.now(),

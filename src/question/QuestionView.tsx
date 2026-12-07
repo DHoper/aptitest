@@ -33,7 +33,7 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy, still }
 
   return (
     <div className={`space-y-6 ${still ? 'qv-still' : 'enter'}`}>
-      <p className="text-[1.0625rem] leading-relaxed font-semibold md:text-lg">{q.prompt}</p>
+      <p className="text-[1.0625rem] leading-relaxed font-semibold md:text-lg">{emphasize(q.prompt)}</p>
       {q.note && <p className="text-sm text-muted">{q.note}</p>}
       {q.study && !hideStudy && (
         <div className="rounded-box border-2 border-dashed border-line p-5">
@@ -67,5 +67,14 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy, still }
         </div>
       )}
     </div>
+  );
+}
+
+/** 題目裡容易看漏的關鍵字加上顏色：「最不適當」用紅色，「最適當」用藍色 */
+function emphasize(text: string) {
+  return text.split(/(最不適當|最適當|不正確|最不像|最不符合)/).map((part, i) =>
+    i % 2 === 0 ? part : (
+      <mark key={i} className={`rounded px-1 py-0.5 ${/不/.test(part) ? 'bg-error/15 text-error' : 'bg-primary/12 text-primary'}`}>{part}</mark>
+    ),
   );
 }

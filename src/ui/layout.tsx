@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
-import type { Icon } from '@tabler/icons-react';
+import { Link } from 'react-router';
+import { IconChevronLeft, IconChevronRight, type Icon } from '@tabler/icons-react';
 
 /*
  * 全站共用的版面元件。間距與層次規則：
@@ -107,5 +108,30 @@ export function ProgressBar({ value, max, tone = 'primary', className = '' }: { 
     <div className={`h-2 w-full overflow-hidden rounded-full bg-base-300/70 ${className}`} aria-hidden>
       <div className={`h-full rounded-full transition-[width] duration-300 ease-out ${color}`} style={{ width: `${w}%` }} />
     </div>
+  );
+}
+
+/**
+ * 頁面位置與返回。手機只顯示「‹ 上一層」，平板以上顯示完整路徑。
+ * items 最後一項是目前頁面（不可點）。
+ */
+export function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
+  const parent = [...items].reverse().find((x) => x.to);
+  return (
+    <nav aria-label="目前位置" className="mb-5 text-sm md:mb-6">
+      {parent && (
+        <Link to={parent.to!} className="inline-flex items-center gap-1 rounded-field py-1 pr-2 font-medium text-ink/70 hover:text-ink sm:hidden">
+          <IconChevronLeft size={18} stroke={2} />{parent.label}
+        </Link>
+      )}
+      <ol className="hidden flex-wrap items-center gap-1.5 text-muted sm:flex">
+        {items.map((x, i) => (
+          <li key={i} className="flex items-center gap-1.5">
+            {i > 0 && <IconChevronRight size={14} stroke={2} className="text-line" aria-hidden />}
+            {x.to ? <Link to={x.to} className="font-medium text-ink/70 underline-offset-4 hover:text-ink hover:underline">{x.label}</Link> : <span aria-current="page" className="text-ink">{x.label}</span>}
+          </li>
+        ))}
+      </ol>
+    </nav>
   );
 }

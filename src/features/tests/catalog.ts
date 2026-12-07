@@ -15,7 +15,7 @@ export const ALL_SECTIONS: ExamSection[] = [];
 for (const t of EXAM_TRACKS) for (const s of t.practice) if (!ALL_SECTIONS.some((x) => x.key === s.key)) ALL_SECTIONS.push(s);
 export const sectionOf = (key: string) => ALL_SECTIONS.find((s) => s.key === key);
 
-/** 考卷代號：<產業>-<職務>，例如 fab-operator */
+/** 考卷代號：<產業>-<職務>，例如 fab-common */
 export const examId = (track: string, role: string) => `${track}-${role}`;
 export function examOf(id: string | null | undefined): { track: ExamTrack; role: ExamRole } | undefined {
   for (const track of EXAM_TRACKS) for (const role of track.roles) if (examId(track.id, role.id) === id && role.status === 'available') return { track, role };

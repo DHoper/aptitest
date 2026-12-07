@@ -5,7 +5,7 @@ import { TARGETS, type TargetKey } from '../../gen/sections';
 import { DEFAULT_EXAM, EXAM_TRACKS, examId, examOf, loadExamChoice, saveExamChoice, type ExamTrack } from './catalog';
 import { SECTION_ICONS } from './sectionIcons';
 import { loadHistory, pct } from './session';
-import { ChoiceCard, FieldLabel, Meta, MetaRow, PageHeader, SectionHead, SplitCard } from '../../ui/layout';
+import { ChoiceCard, Crumbs, FieldLabel, Meta, MetaRow, PageHeader, SectionHead, SplitCard } from '../../ui/layout';
 
 export function TestsHome() {
   const [exam, setExam] = useState(loadExamChoice);
@@ -23,7 +23,10 @@ export function TestsHome() {
 
   return (
     <div className="space-y-12 md:space-y-14">
-      <PageHeader title="職能測驗" lead="企業招募時常用的筆試。先選你要應徵的產業和職務，考卷會換成那類職缺實際在考的項目。也可以只挑一項來練習。題目每次都會重新產生。" />
+      <div>
+      <Crumbs items={[{ label: '首頁', to: '/' }, { label: '職能測驗' }]} />
+      <PageHeader title="職能測驗" lead="企業招募時常用的筆試。先選你要應徵的產業，考卷會換成那類職缺實際在考的項目。也可以只挑一項來練習。題目每次都會重新產生。" />
+      </div>
 
       <SplitCard
         panelWidth="25rem"
@@ -38,7 +41,7 @@ export function TestsHome() {
             <p className="lead mt-2">各項依序作答，每一項都有時間限制，時間到自動交卷。中間不能暫停，建議找一段完整、不會被打擾的時間。</p>
 
             <fieldset className="mt-6">
-              <FieldLabel>應徵的產業</FieldLabel>
+              <FieldLabel hint="之後會陸續加入其他產業">應徵的產業</FieldLabel>
               <div className="flex flex-wrap gap-2">
                 {EXAM_TRACKS.map((t) => (
                   <button key={t.id} type="button" aria-pressed={t.id === track.id} onClick={() => chooseTrack(t)}
@@ -46,21 +49,17 @@ export function TestsHome() {
                 ))}
               </div>
             </fieldset>
-            <fieldset className="mt-5">
-              <FieldLabel>職務</FieldLabel>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {track.roles.map((r) => r.status === 'available' ? (
-                  <ChoiceCard key={r.id} name="role" checked={r.id === role.id} onChange={() => choose(examId(track.id, r.id))} title={r.name} desc={r.summary} />
-                ) : (
-                  <div key={r.id} className="choice cursor-default opacity-60 hover:border-line">
-                    <span className="min-w-0 flex-1">
-                      <span className="flex items-baseline justify-between gap-3"><span className="font-semibold">{r.name}</span><span className="badge badge-ghost badge-sm border-line text-muted">開發中</span></span>
-                      <span className="mt-0.5 block text-sm leading-snug text-muted">{r.summary}</span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </fieldset>
+            {track.roles.length > 1 && (
+              <fieldset className="mt-5">
+                <FieldLabel>職務</FieldLabel>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  {track.roles.filter((r) => r.status === 'available').map((r) => (
+                    <ChoiceCard key={r.id} name="role" checked={r.id === role.id} onChange={() => choose(examId(track.id, r.id))} title={r.name} desc={r.summary} />
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <p className="desc mt-3 text-sm">{role.summary}</p>
 
             <div className="mt-6 border-t-2 border-line pt-5">
               <p className="text-[0.9375rem] font-semibold">這份考卷的項目</p>

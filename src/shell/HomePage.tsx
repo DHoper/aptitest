@@ -3,6 +3,7 @@ import { IconArrowRight, IconDeviceLaptop } from '@tabler/icons-react';
 import { FEATURES_BY_STAGE } from '../features/registry';
 import { PLANNED_TRACKS, TRACKS } from '../core/tracks';
 import { SITE } from '../config/site';
+import { SectionHead } from '../ui/layout';
 import puzzleScene from '../assets/scenes/puzzle.webp';
 import tracksArt from '../assets/icons/tracks.webp';
 
@@ -28,8 +29,7 @@ export function HomePage() {
       </section>
 
       <section id="features" className="scroll-mt-28">
-        <h2 className="text-xl font-bold md:text-2xl">從投履歷到面試</h2>
-        <p className="mt-2 text-muted">依求職的三個階段整理。第一版先開放職能測驗，其他功能陸續上線。</p>
+        <SectionHead title="從投履歷到面試" desc="依求職的三個階段整理。第一版先開放職能測驗，其他功能陸續上線。" />
         <div className="mt-6 grid gap-8 lg:grid-cols-3 lg:gap-6 2xl:gap-8">
           {FEATURES_BY_STAGE.map(({ stage, features }, si) => (
             <div key={stage.key}>

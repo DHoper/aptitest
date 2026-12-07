@@ -7,7 +7,7 @@ import { createMock, saveHistory, score, setCurrent, type Session } from './sess
 import { ConfirmDialog, FlagButton, QuestionGrid, RunnerLayout, SideBlock, StudyPhase, TimerBadge, useCountdown } from './Runner';
 import { SECTION_ICONS } from './sectionIcons';
 import { NotFoundPage } from '../../shell/pages';
-import { Meta, MetaRow, ProgressBar } from '../../ui/layout';
+import { Crumbs, Meta, MetaRow, ProgressBar } from '../../ui/layout';
 
 type Phase = 'intro' | 'run';
 
@@ -88,6 +88,8 @@ function Mock({ target, exam, extras }: { target: TargetKey; exam?: string; extr
   // ---------- 分測驗說明 ----------
   if (phase === 'intro') {
     return (
+      <>
+      <Crumbs items={[{ label: '職能測驗', to: '/tests' }, { label: '模擬考' }]} />
       <div className="mx-auto max-w-3xl lg:grid lg:max-w-5xl lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8 2xl:max-w-6xl 2xl:grid-cols-[minmax(0,1fr)_19rem]">
         <div className="space-y-6">
           <div className="lg:hidden"><Steps session={session} current={sec} /></div>
@@ -123,6 +125,7 @@ function Mock({ target, exam, extras }: { target: TargetKey; exam?: string; extr
         </aside>
         <LeaveDialog blocker={blocker} />
       </div>
+      </>
     );
   }
 
@@ -137,6 +140,8 @@ function Mock({ target, exam, extras }: { target: TargetKey; exam?: string; extr
   );
 
   return (
+    <>
+    <Crumbs items={[{ label: '職能測驗', to: '/tests' }, { label: `模擬考・${def.name}` }]} />
     <RunnerLayout
       bar={
         <>
@@ -224,6 +229,7 @@ function Mock({ target, exam, extras }: { target: TargetKey; exam?: string; extr
       </ConfirmDialog>
       <LeaveDialog blocker={blocker} />
     </RunnerLayout>
+    </>
   );
 }
 
