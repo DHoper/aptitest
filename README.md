@@ -62,7 +62,7 @@ scripts/verify.ts       題目自動檢查
 職能測驗用的格式是 `TestsContribution`（`src/tracks/types.ts`）：一份固定內容的模擬考卷，以及這個產業自己帶來的分項練習。目前有：
 
 - `general`「綜合能力測驗」：依 104 職業智力測驗結構的六項（160 題、65 分鐘）。
-- `fab`「科技廠筆試」：英文單字、數理計算、邏輯推理、細心度、名詞記憶（170 題、59 分鐘），本身就是完整的一份，不需要另外做綜合能力測驗。
+- `fab`「科技廠筆試」：英文單字、英文閱讀、數理計算、邏輯推理、細心度、名詞記憶（190 題、74 分鐘），本身就是完整的一份，不需要另外做綜合能力測驗。
 
 考卷是自行設計的：先從各公司的完整應試流程歸納出實際在篩選的能力，再為每種能力設計題型、題數與時間。設計方法與各項理由記在 `docs/exam-standards.md`，不顯示在網站上。
 
@@ -116,3 +116,10 @@ python3 scripts/check-mobile.py   # 模擬 Android 手機，檢查有沒有元�
 - AI：`worker/` 是 Cloudflare Worker，呼叫 DeepSeek；提示詞在後端，前後端共用的資料格式在 `shared/ai.ts`。部署步驟見 `worker/README.md`。
 - 網站在建置時讀取 `VITE_AI_ENDPOINT`（GitHub Actions 的 `AI_ENDPOINT` 變數）；沒有設定時，這兩個功能顯示「尚未開放」，不會送出任何資料。
 - 本機測試：`npx tsx scripts/ai-dev-server.ts` 啟動模擬模式的後端。
+
+## 版面檢查
+
+先 `npm run build && npx vite preview --port 4173`，再執行：
+
+- `python3 scripts/check-mobile.py`：360～768px 有沒有元素把整頁撐寬。
+- `python3 scripts/check-clipping.py`：每個分項練習的每種題型範例，在手機與筆電上有沒有內容被外框裁切（例如圖形的編號、數字）。

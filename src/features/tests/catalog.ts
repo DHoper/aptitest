@@ -17,7 +17,7 @@ for (const t of EXAM_TRACKS) for (const s of t.practice) if (!ALL_SECTIONS.some(
 export const examId = (track: string, role: string) => `${track}-${role}`;
 /** 分項練習依能力分類（每個項目只屬於一類） */
 export const GROUPS: { key: string; name: string; keys: string[] }[] = [
-  { key: 'language', name: '語文與英文', keys: ['verbal', 'vocab'] },
+  { key: 'language', name: '語文與英文', keys: ['verbal', 'vocab', 'reading'] },
   { key: 'numeric', name: '數理', keys: ['numeric', 'prodmath'] },
   { key: 'reasoning', name: '推理與空間', keys: ['logic', 'spatial'] },
   { key: 'speed', name: '速度與記憶', keys: ['speed', 'care', 'memory', 'terms'] },

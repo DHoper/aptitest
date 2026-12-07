@@ -10,6 +10,7 @@ import { vocabQ } from './vocab';
 import { prodMathQ } from './prodmath';
 import { termsQ } from './terms';
 import { matchQ } from './care';
+import { passageQ, sentenceQ } from './reading';
 
 
 const vocab: ExamSection = {
@@ -19,6 +20,11 @@ const vocab: ExamSection = {
 const prodmath: ExamSection = {
   key: 'prodmath', name: '數理計算', summary: '產量、良率、工時與行程等應用計算，以及圖表判讀。', types: ['應用計算', '圖表判讀'], count: 12, minutes: 15, practice: 10,
   build: (rng, levels) => byGroups(rng, levels, [[9, prodMathQ], [3, chartQ]]),
+};
+/** 英文閱讀：單句填空與短文閱讀，仿企業英文測驗的閱讀部分 */
+const reading: ExamSection = {
+  key: 'reading', name: '英文閱讀', summary: '工廠與辦公室情境的英文：單句文法用字與短文閱讀。', types: ['單句填空', '短文閱讀'], count: 20, minutes: 15, practice: 12,
+  build: (rng, levels) => byGroups(rng, levels, [[10, sentenceQ], [10, passageQ]]),
 };
 const terms: ExamSection = {
   key: 'terms', name: '名詞記憶', summary: '記憶一組中英文專有名詞後，辨認出現過的詞與正確拼法。', types: ['名詞記憶'], count: 8, minutes: 6, practice: 8, noBack: true,
@@ -40,12 +46,12 @@ const tests: TestsContribution = {
   roles: [
     {
       id: 'common', name: '科技廠筆試', status: 'available',
-      summary: '英文、數理、邏輯推理、細心度與記憶五項，完整涵蓋半導體、封測、面板等科技廠筆試所測的能力。',
+      summary: '英文單字與閱讀、數理、邏輯推理、細心度與記憶六項，完整涵蓋半導體、封測、面板等科技廠筆試所測的能力。',
       basis: '設計規格見 docs/exam-standards.md。',
-      sections: [vocab, prodmath, pattern, care, terms],
+      sections: [vocab, reading, prodmath, pattern, care, terms],
     },
   ],
-  practice: [vocab, prodmath, care, terms],
+  practice: [vocab, reading, prodmath, care, terms],
 };
 
 /** 產業模組：科技製造業（半導體、封測、面板等） */

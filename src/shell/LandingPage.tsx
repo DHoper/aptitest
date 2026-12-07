@@ -131,10 +131,17 @@ export function LandingPage() {
               );
             })}
           </div>
-          <p className="mt-6 flex flex-wrap items-center gap-2 text-sm text-muted">
-            準備中的產業：
-            {PLANNED_TRACKS.map((t) => <span key={t.id} className="rounded-full border-2 border-dashed border-line px-2.5 py-0.5">{t.name}</span>)}
-          </p>
+          <div className="pick-grid mt-4 grid grid-cols-2 gap-3 md:grid-cols-4">
+            {PLANNED_TRACKS.map((t) => (
+              <div key={t.id} className="pick pick-off rounded-box !border-dashed !border-line" aria-disabled="true">
+                <img src={paperArt(t.id)} alt="" />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold leading-snug">{t.name}</span>
+                  <span className="block text-xs">開發中</span>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 

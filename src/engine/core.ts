@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 /** 分測驗代號。前七個是通用項目，後面是產業模組帶來的項目 */
-export type DimKey = 'verbal' | 'numeric' | 'spatial' | 'speed' | 'logic' | 'memory' | 'judgment' | 'vocab' | 'prodmath' | 'pattern' | 'terms' | 'care';
+export type DimKey = 'verbal' | 'numeric' | 'spatial' | 'speed' | 'logic' | 'memory' | 'judgment' | 'vocab' | 'prodmath' | 'pattern' | 'terms' | 'care' | 'reading';
 
 /** 難度：1 基礎、2 標準、3 進階 */
 export type Level = 1 | 2 | 3;

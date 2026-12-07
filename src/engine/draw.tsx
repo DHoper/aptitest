@@ -26,9 +26,10 @@ export function Shape({ kind, cx, cy, r, fill }: { kind: ShapeKind; cx: number; 
 }
 
 /** 100×100 的畫布，依 size 縮放，所以圖形永遠不會超出格子 */
-export function Fig({ size = 96, children, label }: { size?: number; children: ReactNode; label?: string }) {
+/** pad：四周多留的空間（數字標在圖形外緣時用，避免被裁切） */
+export function Fig({ size = 96, children, label, pad = 0 }: { size?: number; children: ReactNode; label?: string; pad?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={label ?? '圖形'} style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
+    <svg width={size} height={size} viewBox={`${-pad} ${-pad} ${100 + pad * 2} ${100 + pad * 2}`} role="img" aria-label={label ?? '圖形'} style={{ display: 'block', maxWidth: '100%', height: 'auto' }}>
       {children}
     </svg>
   );

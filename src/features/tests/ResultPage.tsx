@@ -6,7 +6,7 @@ import { QuestionView } from '../../question/QuestionView';
 import { getCurrent, mmss, pct, previousOf, score, type ResultSummary, type SectionRun, type SectionScore } from './session';
 import { SECTION_ICONS } from './sectionIcons';
 import resultScene from '../../assets/scenes/result.webp';
-import { ProgressBar, Segmented, Tabs } from '../../ui/layout';
+import { ProgressBar, Tabs } from '../../ui/layout';
 import { Empty, Page, Panel } from '../../ui/page';
 import emptyScene from '../../assets/scenes/empty.webp';
 
@@ -128,7 +128,11 @@ function Review({ sessionSections }: { sessionSections: SectionRun[] }) {
     <section>
       <div className="flex flex-wrap items-center justify-between gap-3">
         {sessionSections.length > 1 ? (
-          <Segmented label="測驗項目" value={sec.def.key} onChange={(k) => { setOpen(k); setShown(5); }} items={sessionSections.map((r) => ({ key: r.def.key, label: r.def.name }))} />
+          <div className="chips min-w-0 flex-1" role="tablist" aria-label="測驗項目">
+            {sessionSections.map((r) => (
+              <button key={r.def.key} type="button" role="tab" aria-selected={r.def.key === sec.def.key} className={`chip ${r.def.key === sec.def.key ? 'chip-on' : ''}`} onClick={() => { setOpen(r.def.key); setShown(5); }}>{r.def.name}</button>
+            ))}
+          </div>
         ) : <span />}
         <label className="flex cursor-pointer items-center gap-2 text-[0.9375rem]">
           <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={onlyWrong} onChange={(e) => { setOnlyWrong(e.target.checked); setShown(5); }} />

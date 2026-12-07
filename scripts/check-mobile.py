@@ -26,9 +26,14 @@ async def main() -> int:
                 wide = await page.evaluate('''() => {
                   const vw = document.documentElement.clientWidth;
                   return [...document.querySelectorAll('body *')]
-                    .filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.right > vw + 1; })
+                    .filter(e => { const r = e.getBoundingClientRect(); if (!(r.width > 0 && r.right > vw + 1)) return false;
+                      // 在可左右滑動（或會裁切）的容器裡，不會撐寬整頁
+                      for (let a = e.parentElement; a && a !== document.body; a = a.parentElement) { if (getComputedStyle(a).overflowX !== 'visible') return false; }
+                      return true; })
                     .slice(0, 3).map(e => e.tagName + '.' + String(e.className.baseVal ?? e.className).slice(0, 50));
                 }''')
+                if not wide and await page.evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth + 1'):
+                    wide = ['整頁寬度超出螢幕']
                 if wide:
                     bad += 1
                     print(f'✗ {w}px {path} 超出螢幕：{wide}')

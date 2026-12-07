@@ -123,9 +123,12 @@ function Detail({ sectionKey, lv, setLv, start }: { sectionKey: string; lv: Leve
         action={<button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}><IconRefresh size={16} />換一組</button>}
       >
         {list.length > 1 && (
-          <div className="mb-5">
-            <Segmented label="題型範例" value={String(i)} onChange={setPick}
-              items={list.map((x, k) => ({ key: String(k), label: list.filter((y) => y.type === x.type).length > 1 ? `${x.type} ${list.slice(0, k + 1).filter((y) => y.type === x.type).length}` : x.type }))} />
+          <div className="chips -mx-1 mb-5" role="tablist" aria-label="題型範例">
+            {list.map((x, k) => {
+              const same = list.filter((y) => y.type === x.type);
+              const label = same.length > 1 ? `${x.type} ${list.slice(0, k + 1).filter((y) => y.type === x.type).length}` : x.type;
+              return <button key={k} type="button" role="tab" aria-selected={k === i} className={`chip ${k === i ? 'chip-on' : ''}`} onClick={() => setPick(String(k))}>{label}</button>;
+            })}
           </div>
         )}
         {q && <Sample key={q.id} q={q} />}

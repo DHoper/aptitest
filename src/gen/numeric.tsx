@@ -76,7 +76,7 @@ export const TRI_RULES: TriRule[] = [
 
 function Tri({ a, b, c, mid, size = 120 }: { a: number; b: number; c: number; mid: number | null; size?: number }) {
   return (
-    <Fig size={size} label={`三角形，上方 ${a}，左下 ${b}，右下 ${c}，中間${mid === null ? '空格' : ` ${mid}`}`}>
+    <Fig size={size} pad={10} label={`三角形，上方 ${a}，左下 ${b}，右下 ${c}，中間${mid === null ? '空格' : ` ${mid}`}`}>
       <polygon points="50,14 12,84 88,84" fill="#fff" {...strokeProps} />
       <text x={50} y={9} className="fig-num" textAnchor="middle">{a}</text>
       <text x={7} y={96} className="fig-num" textAnchor="middle">{b}</text>
