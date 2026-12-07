@@ -26,7 +26,7 @@ export function AppLayout() {
         {/* 導覽列：和內容同寬、置中的白色膠囊，浮在頁面上 */}
         <header className="sticky top-0 z-30 bg-base-200/85 pt-3 pb-2 backdrop-blur">
           <div className="page-wrap px-3 md:px-6">
-            <div className="flex h-14 items-center gap-2 rounded-full border-2 border-line bg-base-100 pr-2 pl-2 shadow-[0_3px_0_var(--color-line)] md:pl-5">
+            <div className="flex h-14 items-center gap-2 rounded-full border-2 border-line bg-base-100 px-3 shadow-[0_3px_0_var(--color-line)]">
               <label htmlFor="nav-drawer" className="btn btn-ghost btn-circle btn-sm lg:hidden" aria-label="開啟選單">
                 <IconMenu2 size={22} stroke={1.8} />
               </label>

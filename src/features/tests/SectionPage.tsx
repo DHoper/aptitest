@@ -6,6 +6,7 @@ import { buildSection, levelsFor, sectionOf } from '../../gen/sections';
 import { SECTION_ICONS } from './sectionIcons';
 import { QuestionView } from '../../question/QuestionView';
 import { NotFoundPage } from '../../shell/pages';
+import { ChoiceCard, FieldLabel, Meta, MetaRow, SectionHead, SplitCard } from '../../ui/layout';
 
 /** 每一種題型各取一題當範例 */
 function samples(key: string, seed: number): Question[] {
@@ -23,7 +24,7 @@ function samples(key: string, seed: number): Question[] {
 function Sample({ q, n }: { q: Question; n: number }) {
   const [sel, setSel] = useState<number | null>(null);
   return (
-    <article className="card-line p-5 md:p-8">
+    <article className="card-line p-5 md:p-7">
       <div className="mb-5 flex items-center gap-2">
         <span className="badge badge-neutral">範例 {n}</span>
         <span className="badge badge-ghost border-line">{q.type}</span>
@@ -52,34 +53,35 @@ export function SectionPage() {
         </ul>
       </div>
 
-      <header className="card-line grid gap-6 p-5 md:p-8 lg:grid-cols-[1fr_20rem] lg:items-center">
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-          <img src={SECTION_ICONS[def.key]} alt="" className="size-20 shrink-0 md:size-24" />
-          <div>
-          <h1 className="font-serif text-2xl font-bold md:text-3xl">{def.name}</h1>
-          <p className="lead mt-3">{def.summary}</p>
-          <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-medium">
-            <span className="inline-flex items-center gap-1.5"><IconListNumbers size={18} />{def.count} 題</span>
-            <span className="inline-flex items-center gap-1.5"><IconClock size={18} />{def.minutes} 分鐘</span>
-            {def.types.map((t) => <span key={t} className="badge badge-ghost border-line">{t}</span>)}
+      <SplitCard
+        panelWidth="22rem"
+        main={
+          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+            <img src={SECTION_ICONS[def.key]} alt="" className="size-16 shrink-0 md:size-20" />
+            <div className="min-w-0">
+              <h1 className="text-2xl font-bold md:text-3xl">{def.name}</h1>
+              <p className="lead mt-2">{def.summary}</p>
+              <MetaRow className="mt-4">
+                <Meta icon={IconListNumbers}>正式測驗 {def.count} 題</Meta>
+                <Meta icon={IconClock}>{def.minutes} 分鐘</Meta>
+              </MetaRow>
+              <div className="mt-3 flex flex-wrap gap-1.5">
+                {def.types.map((t) => <span key={t} className="badge badge-ghost border-line">{t}</span>)}
+              </div>
+              {def.autoAdvance && <p className="desc mt-4 text-sm">選完答案會直接跳到下一題。</p>}
+              {def.noBack && <p className="desc mt-4 text-sm">每一題會先顯示要記的內容，時間到就遮住，作答後不能回頭修改。</p>}
+            </div>
           </div>
-          {def.autoAdvance && <p className="mt-3 text-sm text-muted">選完答案會直接跳到下一題。</p>}
-          {def.noBack && <p className="mt-3 text-sm text-muted">每一題會先顯示要記的內容，時間到就遮住，作答後不能回頭修改。</p>}
-          </div>
-        </div>
-        <PracticeStart sectionKey={def.key} count={def.practice} />
-      </header>
+        }
+        panel={<PracticeStart sectionKey={def.key} count={def.practice} />}
+      />
 
       <section className="space-y-5">
-        <div className="flex flex-wrap items-end justify-between gap-3">
-          <div>
-            <h2 className="font-serif text-xl font-bold md:text-2xl">題型範例</h2>
-            <p className="mt-1 text-muted">每種題型各一題，選一個答案就會顯示解答與說明。想多看幾題，可以按「再出一組範例題」，會出同樣題型的其他題目。</p>
-          </div>
-          <button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}>
-            <IconRefresh size={16} />再出一組範例題
-          </button>
-        </div>
+        <SectionHead
+          title="題型範例"
+          desc="每種題型各一題，選一個答案就會顯示解答與說明。想多看幾題，可以按「再出一組範例題」。"
+          action={<button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}><IconRefresh size={16} />再出一組範例題</button>}
+        />
         {list.map((q, i) => <Sample key={q.id} q={q} n={i + 1} />)}
       </section>
     </div>
@@ -96,19 +98,16 @@ function PracticeStart({ sectionKey, count }: { sectionKey: string; count: numbe
   const [lv, setLv] = useState<Level>(2);
   const navigate = useNavigate();
   return (
-    <form className="rounded-box border-2 border-line bg-base-200/60 p-4" onSubmit={(e) => { e.preventDefault(); navigate(`/tests/practice/${sectionKey}/${lv}`); }}>
+    <form className="flex h-full flex-col gap-6" onSubmit={(e) => { e.preventDefault(); navigate(`/tests/practice/${sectionKey}/${lv}`); }}>
       <fieldset>
-        <legend className="mb-2 font-semibold">練習難度</legend>
-        <div className="space-y-2">
+        <FieldLabel>練習難度</FieldLabel>
+        <div className="grid gap-2">
           {([1, 2, 3] as Level[]).map((l) => (
-            <label key={l} className={`flex cursor-pointer items-start gap-3 rounded-field border-2 bg-base-100 px-3 py-2 ${lv === l ? 'border-primary' : 'border-line'}`}>
-              <input type="radio" name="level" className="radio radio-primary radio-sm mt-1" checked={lv === l} onChange={() => setLv(l)} />
-              <span><b>{LEVEL_NAME[l]}</b><span className="block text-sm text-muted">{LEVEL_DESC[l]}</span></span>
-            </label>
+            <ChoiceCard key={l} name="level" checked={lv === l} onChange={() => setLv(l)} title={LEVEL_NAME[l]} desc={LEVEL_DESC[l]} />
           ))}
         </div>
       </fieldset>
-      <button type="submit" className="btn btn-primary mt-4 w-full">開始練習（{count} 題，不計時）</button>
+      <button type="submit" className="btn btn-primary btn-lg mt-auto w-full">開始練習（{count} 題，不計時）</button>
     </form>
   );
 }

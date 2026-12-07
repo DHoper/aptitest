@@ -33,7 +33,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
             <span className="icon-tile size-14 bg-base-100"><feature.Icon size={28} stroke={1.9} /></span>
           )}
           <div>
-            <h1 className="font-serif text-2xl font-bold">{feature.name}</h1>
+            <h1 className="text-2xl font-bold">{feature.name}</h1>
             <span className="badge badge-secondary mt-1 gap-1 border-ink">
               <IconTool size={14} />
               開發中
@@ -71,7 +71,7 @@ function AccessPage({ feature }: { feature: FeatureModule }) {
     <div className="mx-auto max-w-xl">
       <div className="card-line p-6 text-center md:p-8">
         <IconLock size={36} className="mx-auto" stroke={1.8} />
-        <h1 className="mt-4 font-serif text-2xl font-bold">{feature.name}需要{feature.access === 'paid' ? '付費方案' : '登入會員'}</h1>
+        <h1 className="mt-4 text-2xl font-bold">{feature.name}需要{feature.access === 'paid' ? '付費方案' : '登入會員'}</h1>
         <p className="mt-3 text-ink/70">會員功能還在製作中。</p>
         <div className="mt-6"><BackHome /></div>
       </div>
@@ -89,7 +89,7 @@ export function AccountPage() {
             <IconUserCircle size={30} stroke={1.8} />
           </span>
           <div>
-            <h1 className="font-serif text-2xl font-bold">{user.displayName}</h1>
+            <h1 className="text-2xl font-bold">{user.displayName}</h1>
             <p className="text-sm text-muted">目前以訪客身分使用</p>
           </div>
         </div>
@@ -111,7 +111,7 @@ export function NotFoundPage() {
     <div className="mx-auto max-w-xl">
       <div className="card-line p-6 text-center md:p-8">
         <img src={searchScene} alt="" className="mx-auto mb-6 w-full max-w-xs" />
-        <h1 className="font-serif text-2xl font-bold">找不到這個頁面</h1>
+        <h1 className="text-2xl font-bold">找不到這個頁面</h1>
         <p className="mt-3 text-ink/70">網址可能打錯了，或這個頁面已經移除。</p>
         <div className="mt-6"><BackHome /></div>
       </div>

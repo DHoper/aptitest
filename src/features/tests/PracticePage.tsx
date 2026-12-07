@@ -85,7 +85,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
         <>
           <div>
             <p className="text-xs font-semibold text-muted">練習・不計時</p>
-            <p className="font-serif text-lg font-bold">{title}</p>
+            <p className="text-lg font-bold">{title}</p>
           </div>
           <SideBlock label={`第 ${qi + 1} 題／共 ${run.questions.length} 題`}>
             <progress className="progress progress-primary h-1.5 w-full" value={qi + (revealed ? 1 : 0)} max={run.questions.length} aria-hidden />

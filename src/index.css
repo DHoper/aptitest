@@ -96,8 +96,15 @@ body {
   line-height: 1.75;
   text-size-adjust: 100%;
 }
-/* 說明文字：手機 16px，平板以上 18px */
+/* 標題一律用明體；表單、選項文字維持黑體 */
+:where(h1, h2, h3, h4) {
+  font-family: var(--font-serif);
+  line-height: 1.35;
+}
+
+/* 說明文字：手機 16px，平板以上 17px；一行最多約 40 字 */
 .lead {
+  max-width: 40em;
   font-size: 1rem;
   line-height: 1.8;
   color: color-mix(in oklab, var(--color-ink) 75%, transparent);
@@ -106,6 +113,13 @@ body {
   .lead {
     font-size: 1.0625rem;
   }
+}
+
+/* 區塊說明：灰字，一行最多約 44 字 */
+.desc {
+  max-width: 44em;
+  color: var(--color-muted);
+  line-height: 1.7;
 }
 
 /* 全站內容寬度：筆電 1152px 左右，大螢幕放寬 */
@@ -155,11 +169,37 @@ body {
   }
   a.card-line,
   button.card-line {
-    transition: border-color 0.12s ease, transform 0.12s ease;
+    transition: border-color 0.15s ease, transform 0.15s ease;
   }
   a.card-line:hover,
   button.card-line:hover {
     border-color: var(--color-ink);
+  }
+
+  /* 卡片式選項：控制項、標題、說明左緣固定 */
+  .choice {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.875rem 1rem;
+    border: 2px solid var(--color-line);
+    border-radius: var(--radius-field);
+    background: var(--color-base-100);
+    cursor: pointer;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+  .choice > input {
+    /* 20px 控制項，與 1.75 行高的第一行置中 */
+    margin-top: 0.25rem;
+    flex: none;
+  }
+  .choice:hover {
+    border-color: #c9c6bf;
+  }
+  .choice-on,
+  .choice-on:hover {
+    border-color: var(--color-primary);
+    background: color-mix(in oklab, var(--color-primary) 7%, white);
   }
 
   /* 圖示外框：白底黑線方塊 */
@@ -173,5 +213,63 @@ body {
 
   .badge {
     font-weight: 500;
+  }
+}
+
+/* ---------- 互動手感 ---------- */
+/* Tailwind 的基礎樣式把按鈕游標設成預設箭頭，這裡改回手指 */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]),
+[role="tab"],
+label:has(> input:not(:disabled)),
+summary,
+select {
+  cursor: pointer;
+}
+
+/* 可點的卡片：滑過時浮起，按下時下沉 */
+@media (hover: hover) {
+  a.card-line:hover,
+  button.card-line:hover {
+    transform: translateY(-2px);
+  }
+}
+a.card-line:active,
+button.card-line:active {
+  transform: translateY(1px);
+}
+
+/* 換題、換頁時淡入 */
+.enter {
+  animation: enter 0.22s ease-out both;
+}
+@keyframes enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+/* 下拉選單展開 */
+.pop-in {
+  animation: pop-in 0.14s ease-out both;
+  transform-origin: top left;
+}
+@keyframes pop-in {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+/* 剩不到一分鐘時，計時器輕微閃動 */
+.timer-warn {
+  animation: timer-warn 1s ease-in-out infinite;
+}
+@keyframes timer-warn {
+  50% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-error) 20%, transparent); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
   }
 }

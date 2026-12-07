@@ -29,7 +29,7 @@ export function useCountdown(endAt: number | null, onExpire: () => void) {
 export function TimerBadge({ seconds, label, warnBelow = 60 }: { seconds: number; label: string; warnBelow?: number }) {
   const warn = seconds <= warnBelow;
   return (
-    <div className={`flex items-center gap-2 rounded-field border-2 px-3 py-1.5 font-semibold tabular-nums ${warn ? 'border-error bg-error/10 text-error' : 'border-ink bg-base-100'}`} role="timer" aria-live={warn ? 'polite' : 'off'}>
+    <div className={`flex items-center gap-2 rounded-field border-2 px-3 py-1.5 font-semibold tabular-nums ${warn ? 'timer-warn border-error bg-error/10 text-error' : 'border-ink bg-base-100'}`} role="timer" aria-live={warn ? 'polite' : 'off'}>
       <span className="text-xs font-medium opacity-70">{label}</span>
       <span className="text-lg leading-none">{mmss(seconds)}</span>
     </div>
@@ -50,7 +50,7 @@ export function ConfirmDialog({ open, title, children, confirmText, cancelText =
   return (
     <dialog ref={ref} className="modal modal-bottom sm:modal-middle" onCancel={(e) => { e.preventDefault(); onCancel(); }}>
       <div className="modal-box border-2 border-ink">
-        <h3 className="font-serif text-xl font-bold">{title}</h3>
+        <h3 className="text-xl font-bold">{title}</h3>
         {children && <div className="lead mt-3">{children}</div>}
         <div className="modal-action">
           <button className="btn bg-base-100" onClick={onCancel}>{cancelText}</button>
@@ -89,7 +89,7 @@ export function RunnerLayout({ bar, side, children }: { bar: ReactNode; side: Re
     <div className="mx-auto max-w-3xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:gap-10">
       <div className="sticky top-[4.75rem] z-20 -mx-4 -mt-2 mb-5 border-b-2 border-line bg-base-200/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:hidden">{bar}</div>
       <div className="min-w-0">{children}</div>
-      <aside className="sticky top-24 hidden max-h-[calc(100vh-7.5rem)] flex-col gap-4 overflow-y-auto rounded-box border-2 border-line bg-base-100 p-5 lg:flex">{side}</aside>
+      <aside className="sticky top-24 hidden flex-col gap-4 rounded-box border-2 border-line bg-base-100 p-5 lg:flex">{side}</aside>
     </div>
   );
 }
@@ -108,10 +108,10 @@ export function SideBlock({ label, children }: { label: string; children: ReactN
 export function QuestionGrid({ count, current, answered, flags, onJump, disabled, dense }: {
   count: number; current: number; answered: boolean[]; flags: boolean[]; onJump: (i: number) => void; disabled?: boolean; dense?: boolean;
 }) {
-  const cols = dense ? (count > 30 ? 'grid-cols-8' : 'grid-cols-5') : 'grid-cols-8 sm:grid-cols-10';
-  const cell = dense && count > 30 ? 'h-7 rounded-md text-[0.6875rem]' : 'h-9 rounded-lg text-sm';
+  const cols = dense ? (count > 30 ? 'grid-cols-10' : 'grid-cols-5') : 'grid-cols-8 sm:grid-cols-10';
+  const cell = dense ? (count > 30 ? 'h-6 rounded-md text-[0.6875rem]' : 'h-8 rounded-lg text-[0.8125rem]') : 'h-9 rounded-lg text-sm';
   return (
-    <div className={`grid gap-1.5 ${cols}`} role="list" aria-label="題號">
+    <div className={`grid ${dense ? 'gap-1' : 'gap-1.5'} ${cols}`} role="list" aria-label="題號">
       {Array.from({ length: count }, (_, i) => (
         <button
           key={i}

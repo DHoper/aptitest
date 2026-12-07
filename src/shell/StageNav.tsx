@@ -37,7 +37,7 @@ export function StageNav() {
               <IconChevronDown size={15} stroke={2} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
             </button>
             {isOpen && (
-              <div className="absolute top-full left-0 z-40 mt-4 w-80 rounded-box border-2 border-ink bg-base-100 p-2 shadow-[0_4px_0_var(--color-ink)]" role="menu">
+              <div className="pop-in absolute top-full left-0 z-40 mt-4 w-80 rounded-box border-2 border-ink bg-base-100 p-2 shadow-[0_4px_0_var(--color-ink)]" role="menu">
                 <p className="px-3 pt-2 pb-1 text-xs font-semibold text-muted">{stage.summary}</p>
                 {features.map((f) => (
                   <NavLink
@@ -72,7 +72,7 @@ export function StageMenu() {
       <li><NavLink to="/" end className={({ isActive }) => (isActive ? 'menu-active' : '')}>首頁</NavLink></li>
       {FEATURES_BY_STAGE.map(({ stage, features }) => (
         <li key={stage.key}>
-          <h2 className="menu-title mt-2 text-sm">{stage.name}</h2>
+          <h2 className="menu-title mt-2 font-sans text-sm">{stage.name}</h2>
           <ul>
             {features.map((f) => (
               <li key={f.id}>

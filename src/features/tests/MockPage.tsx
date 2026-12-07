@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
 import { IconArrowLeft, IconArrowRight, IconClock, IconListNumbers, IconPlayerPlay } from '@tabler/icons-react';
 import { QuestionView } from '../../question/QuestionView';
@@ -7,6 +7,7 @@ import { createMock, saveHistory, score, setCurrent, type Session } from './sess
 import { ConfirmDialog, FlagButton, QuestionGrid, RunnerLayout, SideBlock, StudyPhase, TimerBadge, useCountdown } from './Runner';
 import { SECTION_ICONS } from './sectionIcons';
 import { NotFoundPage } from '../../shell/pages';
+import { Meta, MetaRow, ProgressBar } from '../../ui/layout';
 
 type Phase = 'intro' | 'run';
 
@@ -82,7 +83,7 @@ function Mock({ target, withJudgment }: { target: TargetKey; withJudgment: boole
     if (def.autoAdvance && qi < run.questions.length - 1) window.setTimeout(() => setQi((x) => x + 1), 120);
   };
   const go = (i: number) => { setQi(Math.max(0, Math.min(run.questions.length - 1, i))); setShowGrid(false); };
-  const unanswered = useMemo(() => run.answers.filter((a) => a === null).length, [run.answers, qi, phase]); // eslint-disable-line react-hooks/exhaustive-deps
+  const unanswered = run.answers.filter((a) => a === null).length;
 
   // ---------- 分測驗說明 ----------
   if (phase === 'intro') {
@@ -96,11 +97,11 @@ function Mock({ target, withJudgment }: { target: TargetKey; withJudgment: boole
               <img src={SECTION_ICONS[def.key]} alt="" className="size-20 shrink-0 lg:size-16 2xl:size-20" />
               <div>
                 <p className="text-sm font-semibold text-muted">第 {sec + 1} 項，共 {session.sections.length} 項</p>
-                <h1 className="font-serif text-2xl font-bold md:text-3xl lg:text-2xl 2xl:text-3xl">{def.name}</h1>
-                <div className="mt-2 flex flex-wrap gap-4 text-sm font-medium">
-                  <span className="inline-flex items-center gap-1.5"><IconListNumbers size={18} />{def.count} 題</span>
-                  <span className="inline-flex items-center gap-1.5"><IconClock size={18} />{def.minutes} 分鐘</span>
-                </div>
+                <h1 className="text-2xl font-bold md:text-3xl lg:text-2xl 2xl:text-3xl">{def.name}</h1>
+                <MetaRow className="mt-2">
+                  <Meta icon={IconListNumbers}>{def.count} 題</Meta>
+                  <Meta icon={IconClock}>{def.minutes} 分鐘</Meta>
+                </MetaRow>
               </div>
             </div>
             <ul className="lead mt-6 list-disc space-y-1.5 pl-5">
@@ -156,21 +157,18 @@ function Mock({ target, withJudgment }: { target: TargetKey; withJudgment: boole
         <>
           <div>
             <p className="text-xs font-semibold text-muted">第 {sec + 1} 項，共 {session.sections.length} 項</p>
-            <p className="font-serif text-lg font-bold">{def.name}</p>
+            <p className="text-lg font-bold">{def.name}</p>
           </div>
           <TimerBadge seconds={left} label="剩餘時間" />
           <SideBlock label={`已作答 ${answeredCount}／${run.questions.length} 題`}>
-            <progress className="progress progress-primary h-1.5 w-full" value={answeredCount} max={run.questions.length} aria-hidden />
+            <ProgressBar value={answeredCount} max={run.questions.length} />
           </SideBlock>
           {!def.noBack && (
             <SideBlock label="題號">
               <QuestionGrid dense count={run.questions.length} current={qi} answered={run.answers.map((a) => a !== null)} flags={run.flags} onJump={go} />
             </SideBlock>
           )}
-          <div className="mt-auto flex flex-col gap-2 border-t-2 border-line pt-4">
-            {!def.noBack && !def.autoAdvance && <FlagButton on={run.flags[qi]} onToggle={flagToggle} />}
-            <button className="btn btn-sm bg-base-100" onClick={() => setConfirmSubmit(true)}>{isLastSection ? '全部交卷' : '交出這一項'}</button>
-          </div>
+          <button className="btn btn-sm w-full bg-base-100" onClick={() => setConfirmSubmit(true)}>{isLastSection ? '全部交卷' : '交出這一項'}</button>
         </>
       }
     >
@@ -196,7 +194,10 @@ function Mock({ target, withJudgment }: { target: TargetKey; withJudgment: boole
               {def.noBack ? <span /> : (
                 <button className="btn bg-base-100" disabled={qi === 0} onClick={() => go(qi - 1)}><IconArrowLeft size={18} />上一題</button>
               )}
-              <span className="hidden text-sm text-muted tabular-nums lg:inline">第 {qi + 1} 題／共 {run.questions.length} 題</span>
+              <span className="hidden items-center gap-4 text-sm text-muted tabular-nums lg:flex">
+                第 {qi + 1} 題／共 {run.questions.length} 題
+                {!def.noBack && !def.autoAdvance && <FlagButton on={run.flags[qi]} onToggle={flagToggle} />}
+              </span>
               {nextBtn}
             </div>
           </div>

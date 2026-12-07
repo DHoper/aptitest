@@ -12,7 +12,7 @@ export function HomePage() {
     <div className="space-y-12 md:space-y-16">
       <section className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <h1 className="font-serif text-[1.75rem] leading-snug font-bold whitespace-pre-line md:text-[2.4rem] md:leading-tight xl:text-[2.6rem]">{SITE.headline}</h1>
+          <h1 className="text-[1.75rem] leading-snug font-bold whitespace-pre-line md:text-[2.4rem] md:leading-tight xl:text-[2.6rem]">{SITE.headline}</h1>
           <p className="lead mt-5 max-w-xl">{SITE.intro}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/tests" className="btn btn-primary btn-lg w-full sm:w-auto">
@@ -28,7 +28,7 @@ export function HomePage() {
       </section>
 
       <section id="features" className="scroll-mt-28">
-        <h2 className="font-serif text-xl font-bold md:text-2xl">從投履歷到面試</h2>
+        <h2 className="text-xl font-bold md:text-2xl">從投履歷到面試</h2>
         <p className="mt-2 text-muted">依求職的三個階段整理。第一版先開放職能測驗，其他功能陸續上線。</p>
         <div className="mt-6 grid gap-8 lg:grid-cols-3 lg:gap-6 2xl:gap-8">
           {FEATURES_BY_STAGE.map(({ stage, features }, si) => (
@@ -36,7 +36,7 @@ export function HomePage() {
               <div className="flex items-center gap-3 border-b-2 border-ink pb-3">
                 <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-white">{si + 1}</span>
                 <div className="min-w-0">
-                  <h3 className="font-serif text-lg font-bold leading-tight">{stage.name}</h3>
+                  <h3 className="text-lg font-bold leading-tight">{stage.name}</h3>
                   <p className="text-sm text-muted">{stage.summary}</p>
                 </div>
               </div>
@@ -74,7 +74,7 @@ export function HomePage() {
         <div className="card-line p-5 md:p-6">
           <div className="flex items-center gap-3">
             <img src={tracksArt} alt="" className="size-14" />
-            <h2 className="font-serif text-xl font-bold">職業模組</h2>
+            <h2 className="text-xl font-bold">職業模組</h2>
           </div>
           <p className="mt-2 leading-relaxed text-ink/70">
             目前所有內容都是各行各業通用的。之後會依職業加上專屬內容，例如該職業常考的實作題、常被問的面試問題，選好職業就會出現在各功能裡。
@@ -89,7 +89,7 @@ export function HomePage() {
         <div className="card-line p-5 md:p-6">
           <div className="flex items-center gap-3">
             <IconDeviceLaptop size={24} stroke={1.8} />
-            <h2 className="font-serif text-xl font-bold">不用註冊就能用</h2>
+            <h2 className="text-xl font-bold">不用註冊就能用</h2>
           </div>
           <p className="mt-2 leading-relaxed text-ink/70">
             目前以訪客身分使用，作答紀錄只存在這台裝置的瀏覽器裡，不會上傳。會員功能上線後，可以把紀錄同步到帳號。

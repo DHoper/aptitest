@@ -94,9 +94,11 @@ export const sectionOf = (k: string) => ALL_SECTIONS.find((s) => s.key === k);
 
 // ---------- 難度組合 ----------
 export type Mix = Record<Level, number>;
+/** 模擬考難度：和分項練習一樣分三級，每級是基礎／標準／進階題的比例 */
 export const TARGETS = {
-  general: { name: '一般企業', summary: '多數職缺的筆試程度，以基礎和標準題為主。', mix: { 1: 0.4, 2: 0.5, 3: 0.1 } as Mix },
-  advanced: { name: '大型企業、科技業', summary: '競爭較激烈的職缺，標準和進階題占多數。', mix: { 1: 0.1, 2: 0.5, 3: 0.4 } as Mix },
+  basic: { name: '基礎', summary: '第一次準備筆試，先熟悉流程與題型。', mix: { 1: 0.6, 2: 0.4, 3: 0 } as Mix },
+  general: { name: '標準', summary: '多數企業筆試的程度。', mix: { 1: 0.3, 2: 0.55, 3: 0.15 } as Mix },
+  advanced: { name: '進階', summary: '大型企業、科技業等競爭較激烈的職缺。', mix: { 1: 0.1, 2: 0.5, 3: 0.4 } as Mix },
 } as const;
 export type TargetKey = keyof typeof TARGETS;
 

@@ -12,7 +12,7 @@ export function ResultPage() {
   if (!session || !result) {
     return (
       <div className="mx-auto max-w-xl card-line p-6 text-center md:p-8">
-        <h1 className="font-serif text-2xl font-bold">沒有可以顯示的結果</h1>
+        <h1 className="text-2xl font-bold">沒有可以顯示的結果</h1>
         <p className="lead mt-3">重新整理頁面後，逐題檢討的內容就不會保留。歷次成績可以在職能測驗首頁查看。</p>
         <Link to="/tests" className="btn btn-primary mt-6">回職能測驗</Link>
       </div>
@@ -26,7 +26,7 @@ export function ResultPage() {
       <header className="card-line grid gap-6 p-5 md:grid-cols-[1fr_auto] md:items-center md:p-8">
         <div>
           <p className="text-sm font-semibold text-muted">{result.label}・{new Date(result.finishedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}</p>
-          <h1 className="mt-1 font-serif text-2xl font-bold md:text-3xl">答對 {result.correct} 題，共 {result.total} 題</h1>
+          <h1 className="mt-1 text-2xl font-bold md:text-3xl">答對 {result.correct} 題，共 {result.total} 題</h1>
           <p className="lead mt-2">
             整體答對率 {pct(result)}%
             {prev && <Delta now={pct(result)} before={pct(prev)} />}
@@ -42,7 +42,7 @@ export function ResultPage() {
       </header>
 
       <section>
-        <h2 className="font-serif text-xl font-bold md:text-2xl">各項表現</h2>
+        <h2 className="text-xl font-bold md:text-2xl">各項表現</h2>
         <div className="mt-4 grid gap-4 md:grid-cols-2">
           {result.sections.map((s) => <SectionCard key={s.key} s={s} prev={prev?.sections.find((x) => x.key === s.key)} />)}
         </div>
@@ -109,7 +109,7 @@ function Review({ sessionSections }: { sessionSections: SectionRun[] }) {
     <section>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-serif text-xl font-bold md:text-2xl">逐題檢討</h2>
+          <h2 className="text-xl font-bold md:text-2xl">逐題檢討</h2>
           <p className="mt-1 text-muted">每題都附解析。重新整理頁面後就不會保留。</p>
         </div>
         <label className="label cursor-pointer gap-2">
@@ -134,7 +134,7 @@ function Review({ sessionSections }: { sessionSections: SectionRun[] }) {
               <span className="badge badge-ghost border-line">{LEVEL_NAME[q.level]}</span>
               {a === null ? <span className="badge badge-warning">沒作答</span> : a === q.answer ? <span className="badge badge-success">答對</span> : <span className="badge badge-error">答錯</span>}
             </div>
-            <QuestionView q={q} selected={a} reveal />
+            <QuestionView q={q} selected={a} reveal still />
           </article>
         ))}
       </div>

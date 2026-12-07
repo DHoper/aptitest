@@ -136,12 +136,17 @@
   padding: 0.75rem;
   background: #fff;
   border: 2px solid var(--color-line);
-  border-bottom-width: 5px;
   border-radius: 14px;
+  /* 底部厚度用陰影做，按下時往下沉不會推動下方版面 */
+  box-shadow: 0 4px 0 var(--opt-depth, var(--color-line));
+  margin-bottom: 4px;
   font-size: 1rem;
   font-weight: 500;
   text-align: left;
-  transition: border-color 0.1s ease, background 0.1s ease;
+  transition: transform 0.09s ease, box-shadow 0.09s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+.opt:not(:disabled) {
+  cursor: pointer;
 }
 .opt[data-layout="grid"] {
   flex-direction: column;
@@ -150,20 +155,60 @@
 .opt[data-layout="list"] {
   justify-content: flex-start;
 }
-.opt:hover:not(:disabled) {
-  border-color: #c9c6bf;
+@media (hover: hover) {
+  .opt:hover:not(:disabled) {
+    --opt-depth: #c9c6bf;
+    border-color: #c9c6bf;
+    transform: translateY(-1px);
+    box-shadow: 0 5px 0 var(--opt-depth);
+  }
+}
+.opt:active:not(:disabled) {
+  transform: translateY(4px);
+  box-shadow: 0 0 0 var(--opt-depth, var(--color-line));
 }
 .opt[data-state="selected"] {
+  --opt-depth: var(--color-primary);
   border-color: var(--color-primary);
   background: #f1f4ff;
+  animation: opt-pop 0.22s ease-out;
 }
 .opt[data-state="correct"] {
+  --opt-depth: var(--color-success);
   border-color: var(--color-success);
   background: #eefaf4;
+  animation: opt-pop 0.3s ease-out;
 }
 .opt[data-state="wrong"] {
+  --opt-depth: var(--color-error);
   border-color: var(--color-error);
   background: #fdf0f0;
+  animation: opt-shake 0.36s ease-in-out;
+}
+.opt-letter {
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+.opt[data-state="correct"] .opt-letter {
+  background: var(--color-success);
+  border-color: var(--color-success);
+  color: #fff;
+}
+.opt[data-state="wrong"] .opt-letter {
+  background: var(--color-error);
+  border-color: var(--color-error);
+  color: #fff;
+}
+@keyframes opt-pop {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.035); }
+  100% { transform: scale(1); }
+}
+@keyframes opt-shake {
+  0%, 100% { transform: translateX(0); }
+  20% { transform: translateX(-5px); }
+  40% { transform: translateX(5px); }
+  60% { transform: translateX(-3px); }
+  80% { transform: translateX(3px); }
 }
 .opt-letter {
   flex: none;
@@ -192,4 +237,8 @@
 .stem,
 .pairs {
   width: 100%;
+}
+
+.qv-still .opt {
+  animation: none;
 }

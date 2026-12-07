@@ -7,11 +7,13 @@ type OptState = 'idle' | 'selected' | 'correct' | 'wrong';
  * 顯示一道題目。作答畫面、結果檢討、題型範例都用這個元件。
  * reveal = true 時標出正確答案（以及選錯的選項）。
  */
-export function QuestionView({ q, selected, onSelect, reveal, hideStudy }: {
+export function QuestionView({ q, selected, onSelect, reveal, hideStudy, still }: {
   q: Question;
   selected?: number | null;
   onSelect?: (i: number) => void;
   reveal?: boolean;
+  /** 檢討頁一次列出很多題，不播放動畫 */
+  still?: boolean;
   /** 記憶題作答時，題幹（要記的內容）已經遮住 */
   hideStudy?: boolean;
 }) {
@@ -30,7 +32,7 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy }: {
     n === 5 ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4';
 
   return (
-    <div className="space-y-6">
+    <div className={`space-y-6 ${still ? 'qv-still' : 'enter'}`}>
       <p className="text-[1.0625rem] leading-relaxed font-semibold md:text-lg">{q.prompt}</p>
       {q.note && <p className="text-sm text-muted">{q.note}</p>}
       {q.study && !hideStudy && (
@@ -59,7 +61,7 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy }: {
         ))}
       </div>
       {reveal && (
-        <div className="rounded-box border-2 border-success/40 bg-[#eefaf4] p-4 leading-relaxed">
+        <div className={`rounded-box border-2 border-success/40 bg-[#eefaf4] p-4 leading-relaxed ${still ? '' : 'enter'}`}>
           <span className="font-bold">答案 {LETTERS[q.answer]}。</span>
           {q.explain}
         </div>
