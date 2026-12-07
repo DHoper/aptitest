@@ -76,6 +76,6 @@ export function prodMathQ(rng: Rng, level: Level = 2): Question {
     const wrong = [...new Set(p.wrong.filter((w) => Number.isFinite(w) && Number.isInteger(w) && w !== p.ans && (p.unit === '' || w > 0)))];
     if (wrong.length < 3) throw new Error('few');
     const { items, answer } = assemble(rng, p.ans, rng.sample(wrong, 3), show);
-    return { id: qid('prod'), tag: `prod-${level}-${k}`, dim: 'prodmath', type: '產線計算', level, prompt: p.text, layout: 'row', options: items.map(show), optionKeys: items.map(show), answer, explain: p.why };
+    return { id: qid('prod'), tag: `prod-${level}-${k}`, dim: 'prodmath', type: '應用計算', level, prompt: p.text, layout: 'row', options: items.map(show), optionKeys: items.map(show), answer, explain: p.why };
   });
 }

@@ -52,7 +52,7 @@ for (const def of ALL_SECTIONS) {
       qs.forEach(checkQuestion);
       const sigs = qs.map((q) => q.prompt + q.optionKeys.join() + q.explain);
       if (new Set(sigs).size !== sigs.length) fail(`${def.name} ${label} seed ${seed}：出現完全相同的題目`);
-      if (label.startsWith('模擬考') && !def.autoAdvance && def.key !== 'memory' && def.key !== 'terms') { const tags = qs.map(tagOf); dupTag[def.key] = (dupTag[def.key] ?? 0) + (tags.length - new Set(tags).size); total[def.key] = (total[def.key] ?? 0) + tags.length; }
+      if (label.startsWith('模擬考') && !def.autoAdvance && !def.noBack) { const tags = qs.map(tagOf); dupTag[def.key] = (dupTag[def.key] ?? 0) + (tags.length - new Set(tags).size); total[def.key] = (total[def.key] ?? 0) + tags.length; }
       const lv = levelsFor(n, mix);
       if (qs.some((q, i) => q.level !== [...lv].sort()[i] && def.key !== 'verbal' && def.key !== 'speed' && false)) fail('level');
     }
@@ -69,7 +69,7 @@ const GENS: [string, (r: Rng, l: Level) => Question][] = [
   ['校對作業', proofQ], ['比較作業', compareQ],
   ['九宮格', matrixQ], ['指針', dialQ], ['找不同', oddOneQ], ['歸納推理', inductionQ], ['三段論', syllogismQ], ['排序', orderQ], ['條件排程', scheduleQ],
   ['數字記憶', digitQ], ['圖像記憶', imageQ],
-  ['產線計算', prodMathQ], ['名詞記憶', termsQ],
+  ['應用計算（科技業）', prodMathQ], ['名詞記憶', termsQ],
 ];
 // 題目的「內容指紋」：題目文字＋選項＋答案＋解析，再加上題幹的文字內容
 const textOf = (node: any): string => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(textOf).join('|') : node.props ? JSON.stringify(Object.fromEntries(Object.entries(node.props).filter(([k]) => k !== 'children'))) + textOf(node.props.children) : '';
