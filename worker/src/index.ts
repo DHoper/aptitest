@@ -12,8 +12,8 @@ import {
   LIMITS, type AnswerFeedback, type AnswerFeedbackRequest, type Dim, type InterviewReport, type Profile,
   type ReportRequest, type Turn, type TurnRequest, type TurnResponse,
 } from '../../shared/ai';
-import { answerFeedbackPrompt, reportPrompt, turnPrompt } from './prompts';
-import { mockFeedback, mockReport, mockTurn } from './mock';
+import { answerFeedbackPrompt, openingPrompt, reportPrompt, turnPrompt } from './prompts';
+import { mockFeedback, mockOpening, mockReport, mockTurn } from './mock';
 
 export interface Env {
   DEEPSEEK_API_KEY?: string;
@@ -100,11 +100,12 @@ function parseTurn(b: Record<string, unknown>): TurnRequest & ReportRequest {
     const x = (t ?? {}) as Record<string, unknown>;
     return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), followUp: x.followUp === true };
   });
-  return { profile: parseProfile(b.profile), setup: { kind: s.kind === 'hr' ? 'hr' : 'manager', total }, turns };
+  const plan = (Array.isArray(b.plan) ? b.plan : []).slice(0, LIMITS.total.max).map((x) => clean(x, 80)).filter(Boolean);
+  return { profile: parseProfile(b.profile), setup: { kind: s.kind === 'hr' ? 'hr' : 'manager', total }, turns, plan };
 }
 
 // ---------- 呼叫 DeepSeek ----------
-async function chat(env: Env, system: string, user: string, maxTokens: number): Promise<Record<string, unknown>> {
+async function chat(env: Env, system: string, user: string, maxTokens: number, temperature = 0.4): Promise<Record<string, unknown>> {
   if (!env.DEEPSEEK_API_KEY) throw new HttpError(503, 'AI 服務尚未設定金鑰。');
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch('https://api.deepseek.com/chat/completions', {
@@ -113,7 +114,7 @@ async function chat(env: Env, system: string, user: string, maxTokens: number): 
       body: JSON.stringify({
         model: env.MODEL || 'deepseek-flash',
         thinking: { type: 'disabled' },
-        temperature: 0.4,
+        temperature,
         max_tokens: maxTokens,
         response_format: { type: 'json_object' },
         messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
@@ -130,7 +131,7 @@ async function chat(env: Env, system: string, user: string, maxTokens: number): 
   throw new HttpError(502, 'AI 回覆格式有誤，請再試一次。');
 }
 
-const ask = (env: Env, p: { system: string; user: string }, maxTokens: number) => chat(env, p.system, p.user, maxTokens);
+const ask = (env: Env, p: { system: string; user: string }, maxTokens: number, temperature?: number) => chat(env, p.system, p.user, maxTokens, temperature);
 
 // ---------- 整理 AI 回覆：分數限制在 1～5、欄位一定存在 ----------
 const score = (v: unknown) => Math.max(1, Math.min(5, Math.round(Number(v)) || 3));
@@ -158,8 +159,12 @@ async function answerFeedback(r: AnswerFeedbackRequest, env: Env): Promise<Answe
 }
 
 async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
-  // 第一題固定是自我介紹，不需要呼叫 AI
-  if (!r.turns.length) return { done: false, question: '請先簡單自我介紹。', followUp: false };
+  // 開場：打招呼、請對方自我介紹，同時依履歷與職缺排好整場的提問方向
+  if (!r.turns.length) {
+    const raw = env.MOCK === '1' ? mockOpening(r) : await ask(env, openingPrompt(r), 500, 0.7);
+    const plan = list(raw.plan, r.setup.total).map((x) => x.slice(0, 80));
+    return { done: false, question: str(raw.opening, LIMITS.question) || '你好，謝謝你今天過來。先請你簡單自我介紹一下。', followUp: false, plan };
+  }
   const mainAsked = r.turns.filter((t) => !t.followUp).length;
   const last = r.turns[r.turns.length - 1];
   const follows = r.turns.filter((t) => t.followUp).length;
@@ -168,7 +173,7 @@ async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
   if (!mayFollow && !needMain) return { done: true };
   if (r.turns.length >= LIMITS.turns) return { done: true };
 
-  const raw = env.MOCK === '1' ? mockTurn(r, mayFollow, needMain) : await ask(env, turnPrompt(r, mayFollow, needMain, mainAsked), 200);
+  const raw = env.MOCK === '1' ? mockTurn(r, mayFollow, needMain) : await ask(env, turnPrompt(r, mayFollow, needMain, mainAsked), 300, 0.7);
   const question = str(raw.question, LIMITS.question);
   let followUp = raw.followUp === true;
   if (followUp && !mayFollow) followUp = false;

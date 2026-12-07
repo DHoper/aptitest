@@ -48,3 +48,10 @@ export function mockReport(r: ReportRequest): Record<string, unknown> {
     next: ['準備三個能重複使用的具體經驗。', '每題最後連回應徵的職務。'],
   };
 }
+
+export function mockOpening(r: TurnRequest): Record<string, unknown> {
+  return {
+    opening: `【測試】你好，謝謝你今天過來，我是這個部門的主管。先請你簡單介紹一下自己${r.profile.role ? `，特別是跟${r.profile.role}相關的經驗` : ''}。`,
+    plan: MAIN.slice(0, r.setup.total - 1),
+  };
+}

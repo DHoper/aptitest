@@ -64,9 +64,11 @@ export interface TurnRequest {
   profile: Profile;
   setup: InterviewSetup;
   turns: Turn[];
+  /** 開場時 AI 依履歷與職缺排好的主問題方向，之後每次都帶回來 */
+  plan?: string[];
 }
 
-export type TurnResponse = { done: true } | { done: false; question: string; followUp: boolean };
+export type TurnResponse = { done: true } | { done: false; question: string; followUp: boolean; plan?: string[] };
 
 export interface ReportRequest {
   profile: Profile;
@@ -88,7 +90,7 @@ export const LIMITS = {
   role: 40,
   resume: 3000,
   job: 1500,
-  question: 200,
+  question: 300,
   turns: 24,
   total: { min: 3, max: 8 },
 } as const;

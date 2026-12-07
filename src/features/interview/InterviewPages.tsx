@@ -115,6 +115,7 @@ export function InterviewRun() {
   const audios = useRef<(string | null)[]>([]);
   const finished = useRef(false);
   const retry = useRef<() => void>(() => {});
+  const plan = useRef<string[]>([]);
 
   const blocker = useBlocker(({ currentLocation, nextLocation }) => !finished.current && currentLocation.pathname !== nextLocation.pathname);
 
@@ -122,8 +123,9 @@ export function InterviewRun() {
     setPhase('thinking'); setErr('');
     retry.current = () => ask(list);
     try {
-      const r = await getTurn({ profile, setup, turns: list });
+      const r = await getTurn({ profile, setup, turns: list, plan: plan.current });
       if (r.done) return finish(list);
+      if (r.plan?.length) plan.current = r.plan;
       setQ({ text: r.question, followUp: r.followUp });
       setPhase('answering');
       if (voice) speak(r.question);
