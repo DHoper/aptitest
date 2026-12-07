@@ -43,7 +43,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
             )}
             <div className="mt-6 flex flex-wrap gap-3">
               <Link to="/tests/mock" className="btn btn-primary">先做模擬考</Link>
-              <Link to="/" className="btn bg-base-100">回首頁</Link>
+              <Link to="/dashboard" className="btn bg-base-100">回總覽</Link>
             </div>
           </div>
           {feature.scene && <img src={feature.scene} alt="" className="mx-auto hidden w-full max-w-64 md:block" />}
@@ -60,7 +60,7 @@ function AccessPage({ feature }: { feature: FeatureModule }) {
         <div className="py-6 text-center">
           <IconLock size={36} className="mx-auto" stroke={1.8} />
           <p className="mt-4 text-xl font-bold">需要{feature.access === 'paid' ? '付費方案' : '登入會員'}</p>
-          <Link to="/" className="btn mt-6 bg-base-100">回首頁</Link>
+          <Link to="/dashboard" className="btn mt-6 bg-base-100">回總覽</Link>
         </div>
       </Panel>
     </Page>
@@ -71,7 +71,7 @@ export function NotFoundPage() {
   return (
     <Page title="找不到頁面">
       <Panel>
-        <Empty art={searchScene} title="網址有誤，或頁面已移除。" action={<Link to="/" className="btn btn-primary">回首頁</Link>} />
+        <Empty art={searchScene} title="網址有誤，或頁面已移除。" action={<Link to="/dashboard" className="btn btn-primary">回總覽</Link>} />
       </Panel>
     </Page>
   );

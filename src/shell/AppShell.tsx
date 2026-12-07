@@ -73,7 +73,7 @@ function NavGroups({ onPick }: { onPick?: () => void }) {
 function Sidebar() {
   return (
     <aside className="sidebar" aria-label="主要導覽">
-      <Link to="/" className="sidebar-logo" aria-label="回首頁"><Logo /></Link>
+      <Link to="/" className="sidebar-logo" aria-label="網站首頁"><Logo /></Link>
       <nav className="sidebar-nav"><NavGroups /></nav>
       <div className="sidebar-foot">
         <NavRow item={{ to: '/about', label: '關於本站', Icon: IconInfoCircle }} />
@@ -158,42 +158,11 @@ function MoreSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   );
 }
 
-/** 頁尾：品牌、依階段分組的功能連結、說明與版權 */
-function Footer() {
-  const groups = getNav().filter((g) => g.title);
+/** 頁尾：一條白色細列，只放版權與版本 */
+export function Footer() {
   return (
     <footer className="site-foot">
-      <div className="site-foot-inner">
-        <div className="site-foot-brand">
-          <Logo />
-          <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">{SITE.tagline}。題目每次重新產生，作答後立即提供解析。</p>
-        </div>
-        {groups.map((g) => (
-          <div key={g.title}>
-            <p className="site-foot-title">{g.title}</p>
-            <ul className="mt-2 space-y-1.5">
-              {g.items.map((it) => (
-                <li key={it.to}>
-                  <Link to={it.to} className="site-foot-link">{it.label}{it.soon && <span className="nav-tag ml-2">開發中</span>}</Link>
-                </li>
-              ))}
-            </ul>
-          </div>
-        ))}
-        <div>
-          <p className="site-foot-title">說明</p>
-          <ul className="mt-2 space-y-1.5">
-            <li><Link to="/about" className="site-foot-link">關於本站</Link></li>
-            <li><Link to="/tests/history" className="site-foot-link">成績紀錄</Link></li>
-          </ul>
-        </div>
-      </div>
-      <div className="site-foot-bottom">
-        <div className="site-foot-inner !py-4">
-          <span>© {new Date().getFullYear()} {SITE.name}・版本 {SITE.version}</span>
-          <span>成績僅供練習參考，不代表任何企業的評分結果。作答紀錄只儲存在此瀏覽器。</span>
-        </div>
-      </div>
+      <div className="site-foot-inner">© {new Date().getFullYear()} {SITE.name}・版本 {SITE.version}</div>
     </footer>
   );
 }

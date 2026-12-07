@@ -11,10 +11,9 @@ import { paperArt } from '../features/tests/paperArt';
 import { APTITUDE_ICON, SECTION_ICONS } from '../features/tests/sectionIcons';
 import { Meta, MetaRow, ProgressBar } from '../ui/layout';
 import { Page, Panel } from '../ui/page';
-import puzzleScene from '../assets/scenes/puzzle.webp';
 
-/** 首頁：接續上次的考卷、最近成績、適性問卷與各項練習的入口 */
-export function HomePage() {
+/** 總覽：接續上次的考卷、最近成績、適性問卷與各項練習的入口 */
+export function DashboardPage() {
   const exam = loadExamChoice();
   const { track, role } = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
   const t = prefs.get<string>('target', 'general');
@@ -27,20 +26,8 @@ export function HomePage() {
   const cta = <Link to={start} className="btn btn-primary"><IconPlayerPlay size={18} />開始模擬考</Link>;
 
   return (
-    <Page title="首頁" sub={SITE.tagline} cta={cta}>
+    <Page title="總覽" sub={SITE.tagline} cta={cta}>
       <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
-        {!history.length && (
-          <Panel className="lg:col-span-3">
-            <div className="flex items-center gap-6">
-              <div className="min-w-0 flex-1">
-                <p className="text-xl font-bold md:text-2xl">歡迎使用 {SITE.name}</p>
-                <p className="desc mt-2">{SITE.intro}</p>
-              </div>
-              <img src={puzzleScene} alt="" className="hidden h-32 shrink-0 md:block" />
-            </div>
-          </Panel>
-        )}
-
         <Panel title={history.some((h) => h.mode === 'mock') ? '繼續模擬考' : '模擬考'} action={<Link to="/tests/mock" className="text-sm font-semibold text-primary hover:underline">更換考卷</Link>} className="lg:col-span-2">
           <div className="flex items-center gap-4">
             <img src={paperArt(track.id)} alt="" className="size-16 shrink-0 md:size-20" />

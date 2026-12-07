@@ -7,7 +7,8 @@ import { SITE } from './config/site';
 import { AuthProvider } from './core/auth';
 import { FEATURES } from './features/registry';
 import { AppShell } from './shell/AppShell';
-import { HomePage } from './shell/HomePage';
+import { DashboardPage } from './shell/DashboardPage';
+import { LandingPage } from './shell/LandingPage';
 import { FeatureGate, NotFoundPage } from './shell/pages';
 import { AboutPage } from './shell/AboutPage';
 
@@ -22,11 +23,12 @@ const featureRoutes: RouteObject[] = FEATURES.map((f) => ({
 
 // 用 hash 路由（#/tests），靜態網站（GitHub Pages）重新整理也不會 404
 const router = createHashRouter([
+  // 形象頁：不套用側欄外殼
+  { path: '/', element: <LandingPage /> },
   {
-    path: '/',
     element: <AppShell />,
     children: [
-      { index: true, element: <HomePage /> },
+      { path: 'dashboard', element: <DashboardPage /> },
       ...featureRoutes,
       { path: 'about', element: <AboutPage /> },
       { path: '*', element: <NotFoundPage /> },

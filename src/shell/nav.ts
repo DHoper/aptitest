@@ -1,4 +1,4 @@
-import { IconHome } from '@tabler/icons-react';
+import { IconLayoutDashboard } from '@tabler/icons-react';
 import type { ComponentType } from 'react';
 import type { IconProps } from '../core/types';
 import { FEATURES_BY_STAGE } from '../features/registry';
@@ -14,12 +14,12 @@ export interface NavLinkItem {
 export interface NavGroup { title?: string; items: NavLinkItem[] }
 
 /**
- * 側欄的完整結構：首頁，接著依求職階段分組。各功能自己的子項目由功能模組的 nav 提供。
+ * 側欄的完整結構：總覽，接著依求職階段分組。各功能自己的子項目由功能模組的 nav 提供。
  * 用函式在第一次使用時才建立，避免和功能模組互相引用時還沒載入完成。
  */
 let cache: NavGroup[] | null = null;
 export const getNav = (): NavGroup[] => (cache ??= [
-  { items: [{ to: '/', label: '首頁', Icon: IconHome, end: true }] },
+  { items: [{ to: '/dashboard', label: '總覽', Icon: IconLayoutDashboard }] },
   ...FEATURES_BY_STAGE.map(({ stage, features }) => ({
     title: stage.name,
     items: features.flatMap((f): NavLinkItem[] =>
@@ -33,4 +33,4 @@ export const getNav = (): NavGroup[] => (cache ??= [
 const pick = (to: string) => getNav().flatMap((g) => g.items).find((x) => x.to === to);
 
 /** 手機底部的分頁列：最常用的四項，其餘放在「更多」 */
-export const getTabs = (): NavLinkItem[] => ['/', '/tests/mock', '/tests/practice', '/tests/aptitude'].map(pick).filter((x): x is NavLinkItem => !!x);
+export const getTabs = (): NavLinkItem[] => ['/dashboard', '/tests/mock', '/tests/practice', '/tests/aptitude'].map(pick).filter((x): x is NavLinkItem => !!x);

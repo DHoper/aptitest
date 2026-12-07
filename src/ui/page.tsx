@@ -37,7 +37,7 @@ export function Page({ title, sub, back, actions, cta, wide, children }: {
               <span className="hidden lg:inline">{back.label}</span>
             </Link>
           ) : (
-            <Link to="/" className="lg:hidden" aria-label="回首頁"><LogoMark size={30} /></Link>
+            <Link to="/" className="lg:hidden" aria-label="網站首頁"><LogoMark size={30} /></Link>
           )}
           <div className="min-w-0 flex-1">
             <h1 className="page-title">{title}</h1>
