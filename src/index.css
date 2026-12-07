@@ -264,6 +264,22 @@ button.card-line:active {
   50% { box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-error) 20%, transparent); }
 }
 
+/* 答對後自動換題的倒數條，畫在「下一題」按鈕底部 */
+.auto-bar {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  height: 3px;
+  width: 100%;
+  background: rgb(255 255 255 / 0.85);
+  transform-origin: left;
+  animation: auto-bar linear both;
+}
+@keyframes auto-bar {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

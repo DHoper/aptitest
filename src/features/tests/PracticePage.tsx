@@ -1,6 +1,6 @@
-import { useReducer, useState } from 'react';
+import { useEffect, useReducer, useRef, useState } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { IconArrowRight, IconCheck } from '@tabler/icons-react';
+import { IconArrowRight } from '@tabler/icons-react';
 import { LEVEL_NAME, type Level } from '../../engine/core';
 import { QuestionView } from '../../question/QuestionView';
 import { NotFoundPage } from '../../shell/pages';
@@ -13,6 +13,8 @@ export function PracticePage() {
   if (![1, 2, 3].includes(lv)) return <NotFoundPage />;
   return <Practice key={`${section}-${lv}`} sectionKey={section} level={lv} />;
 }
+
+const isRightNow = (a: number | null, ans: number, revealed: boolean) => revealed && a === ans;
 
 function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
   const navigate = useNavigate();
@@ -50,18 +52,42 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
   };
   const qSec = (now - qStart) / 1000;
 
+  // 選了就直接對答案：答對自動進下一題，答錯停下來看解析
+  const answer = (i: number) => { run.answers[qi] = i; setRevealed(true); rerender(); };
+  const live = useRef({ next, answer, revealed, needStudy, n: q.options.length });
+  live.current = { next, answer, revealed, needStudy, n: q.options.length };
+  useEffect(() => {
+    if (!isRightNow(run.answers[qi], q.answer, revealed)) return;
+    const t = window.setTimeout(() => live.current.next(), def.autoAdvance ? 500 : 1100);
+    return () => window.clearTimeout(t);
+  }, [revealed, qi]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const c = live.current;
+      if (c.needStudy || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (c.revealed) { if (e.key === 'Enter' || e.key === ' ' || e.key === 'ArrowRight') { e.preventDefault(); c.next(); } return; }
+      const k = e.key.toLowerCase();
+      const idx = '1234567'.indexOf(k) >= 0 ? '1234567'.indexOf(k) : 'abcdefg'.indexOf(k);
+      if (idx >= 0 && idx < c.n) c.answer(idx);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
   const done = run.answers.slice(0, qi + (revealed ? 1 : 0));
   const correct = done.filter((a, i) => a === run.questions[i].answer).length;
   const title = `${def.name}練習・${LEVEL_NAME[level]}`;
   const slow = qSec > pace && !revealed;
-  const actionBtn = !revealed ? (
-    <button className="btn btn-primary min-w-32" disabled={selected === null} onClick={() => setRevealed(true)}>
-      <IconCheck size={18} />確認答案
+  const isRight = revealed && selected === q.answer;
+  // 答對後自動換題的等待時間：知覺速度題很短，其他題留時間看一眼解析
+  const autoMs = def.autoAdvance ? 500 : 1100;
+  const actionBtn = revealed ? (
+    <button className="btn btn-primary relative min-w-32 overflow-hidden" onClick={next}>
+      {last ? '看練習結果' : '下一題'}<IconArrowRight size={18} />
+      {isRight && <span className="auto-bar" style={{ animationDuration: `${autoMs}ms` }} aria-hidden />}
     </button>
   ) : (
-    <button className="btn btn-primary min-w-32" onClick={next}>
-      {last ? '看練習結果' : '下一題'}<IconArrowRight size={18} />
-    </button>
+    <span className="hidden text-sm text-muted lg:inline">點選項作答，也可以按鍵盤 1–{q.options.length}</span>
   );
 
   return (
@@ -123,7 +149,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
             key={qi}
             q={q}
             selected={selected}
-            onSelect={revealed ? undefined : (i) => { run.answers[qi] = i; rerender(); }}
+            onSelect={revealed ? undefined : answer}
             reveal={revealed}
             hideStudy
           />
@@ -135,7 +161,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
           <button className="btn btn-sm btn-ghost lg:hidden" onClick={finish}>結束練習</button>
           {revealed && (
             <p className={`order-last w-full text-center font-semibold lg:order-none lg:w-auto ${selected === q.answer ? 'text-success' : 'text-error'}`} role="status">
-              {selected === q.answer ? '答對了' : '這題答錯了，看一下上面的解析'}
+              {selected === q.answer ? '答對了' : '答錯了，看一下上面的解析'}
             </p>
           )}
           {actionBtn}
