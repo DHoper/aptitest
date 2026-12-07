@@ -30,17 +30,17 @@ interface Made { xs: number[]; ans: number; why: string }
 const SERIES_BY_LEVEL: Record<Level, number[]> = { 1: [0, 1], 2: [2, 3, 5], 3: [4, 6, 7] };
 function makeSeries(rng: Rng, level: Level): Made {
   const k = rng.pick(SERIES_BY_LEVEL[level]);
-  if (k === 0) { const a = rng.int(2, 30), d = rng.pick([2, 3, 4, 5, 6, 7, 8, 9, -3, -4, -5, -6]); const s = [0, 1, 2, 3, 4, 5].map((i) => a + d * i + (d < 0 ? 50 : 0)); return { xs: s.slice(0, 5), ans: s[5], why: `每一項都${d > 0 ? '加' : '減'} ${Math.abs(d)}。` }; }
-  if (k === 1) { const a = rng.int(1, 5), r = rng.pick([2, 3]); const s = [0, 1, 2, 3, 4, 5].map((i) => a * r ** i); return { xs: s.slice(0, 5), ans: s[5], why: `每一項都乘以 ${r}。` }; }
+  if (k === 0) { const a = rng.int(2, 30), d = rng.pick([2, 3, 4, 5, 6, 7, 8, 9, -3, -4, -5, -6]); const s = [0, 1, 2, 3, 4, 5].map((i) => a + d * i + (d < 0 ? 50 : 0)); return { xs: s.slice(0, 5), ans: s[5], why: `後一項比前一項${d > 0 ? '多' : '少'} ${Math.abs(d)}。` }; }
+  if (k === 1) { const a = rng.int(1, 5), r = rng.pick([2, 3]); const s = [0, 1, 2, 3, 4, 5].map((i) => a * r ** i); return { xs: s.slice(0, 5), ans: s[5], why: `後一項是前一項的 ${r} 倍。` }; }
   if (k === 2) { const a = rng.int(1, 20), d0 = rng.int(1, 5), dd = rng.int(1, 3); const s = [a]; for (let i = 0; i < 5; i++) s.push(s[i] + d0 + dd * i); return { xs: s.slice(0, 5), ans: s[5], why: `相鄰兩項的差依序是 ${diffs(s).join('、')}，每次多 ${dd}。` }; }
-  if (k === 3) { const a = rng.int(1, 6), b = rng.int(a, a + 6); const s = [a, b]; for (let i = 2; i < 6; i++) s.push(s[i - 1] + s[i - 2]); return { xs: s.slice(0, 5), ans: s[5], why: '從第三項開始，每一項都是前兩項相加。' }; }
+  if (k === 3) { const a = rng.int(1, 6), b = rng.int(a, a + 6); const s = [a, b]; for (let i = 2; i < 6; i++) s.push(s[i - 1] + s[i - 2]); return { xs: s.slice(0, 5), ans: s[5], why: '從第三項開始，每一項是前兩項的和。' }; }
   if (k === 4) {
     const a = rng.int(1, 9), d1 = rng.int(2, 5), b = rng.int(20, 40), d2 = -rng.int(2, 5);
     const s = [0, 1, 2, 3, 4, 5, 6].map((i) => (i % 2 === 0 ? a + d1 * (i / 2) : b + d2 * ((i - 1) / 2)));
     return { xs: s.slice(0, 6), ans: s[6], why: `單數項是 ${a} 起每次加 ${d1}，雙數項是 ${b} 起每次減 ${-d2}，兩組交錯排列。` };
   }
-  if (k === 5) { const off = rng.int(-3, 3), st = rng.int(1, 4); const s = [0, 1, 2, 3, 4, 5].map((i) => (st + i) ** 2 + off); return { xs: s.slice(0, 5), ans: s[5], why: `依序是 ${[0, 1, 2, 3, 4, 5].map((i) => `${st + i}²`).join('、')}${off ? `，再${off > 0 ? '加' : '減'} ${Math.abs(off)}` : ''}。` }; }
-  if (k === 6) { const a = rng.int(1, 4), m = rng.pick([2, 3]), c = rng.pick([1, -1, 2]); const s = [a]; for (let i = 0; i < 5; i++) s.push(s[i] * m + c); return { xs: s.slice(0, 5), ans: s[5], why: `每一項乘以 ${m} 再${c > 0 ? '加' : '減'} ${Math.abs(c)}。` }; }
+  if (k === 5) { const off = rng.int(-3, 3), st = rng.int(1, 4); const s = [0, 1, 2, 3, 4, 5].map((i) => (st + i) ** 2 + off); return { xs: s.slice(0, 5), ans: s[5], why: `依序是 ${[0, 1, 2, 3, 4, 5].map((i) => `${st + i}²`).join('、')}${off ? `，各${off > 0 ? '加' : '減'} ${Math.abs(off)}` : ''}。` }; }
+  if (k === 6) { const a = rng.int(1, 4), m = rng.pick([2, 3]), c = rng.pick([1, -1, 2]); const s = [a]; for (let i = 0; i < 5; i++) s.push(s[i] * m + c); return { xs: s.slice(0, 5), ans: s[5], why: `前一項乘以 ${m} 再${c > 0 ? '加' : '減'} ${Math.abs(c)}，得到下一項。` }; }
   const a = rng.int(1, 10), d0 = rng.pick([1, 2, 3]); const s = [a]; for (let i = 0; i < 5; i++) s.push(s[i] + d0 * 2 ** i);
   return { xs: s.slice(0, 5), ans: s[5], why: `相鄰兩項的差依序是 ${diffs(s).join('、')}，每次變成兩倍。` };
 }

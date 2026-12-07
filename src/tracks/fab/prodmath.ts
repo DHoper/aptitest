@@ -38,7 +38,7 @@ const CALC: Record<Level, ((rng: Rng) => Calc)[]> = {
       return { text: `一件商品打 ${label}後是 ${c(sale)} 元。原價是多少元？`, ans: orig, wrong: [Math.round((sale * pct) / 100), sale + (100 - pct), Math.round(sale * (1 + (100 - pct) / 100)), orig + 20], unit: '元', why: `原價×${pct / 100}＝${c(sale)}，原價＝${c(sale)}÷${pct / 100}＝${c(orig)} 元。` }; },
     (rng) => { const a = rng.int(25, 40) * 10, b = rng.int(41, 60) * 10, h = rng.int(6, 16), T = (a + b) * h - rng.int(1, 8) * 50, u = rng.pick(ITEM);
       if (Math.ceil(T / (a + b)) !== h) throw new Error('ceil');
-      return { text: `甲機台每小時生產 ${a} ${u}，乙機台每小時生產 ${b} ${u}。兩台同時運作，要達到 ${c(T)} ${u}的產量，至少需要生產幾小時？（以整數小時計）`, ans: h, wrong: [h - 1, h + 1, Math.ceil(T / a), Math.ceil(T / b)], unit: '小時', why: `兩台每小時合計 ${a + b} ${u}，${c(T)}÷${a + b}≈${(T / (a + b)).toFixed(1)}，不足一小時也要算一小時，所以至少 ${h} 小時。` }; },
+      return { text: `甲機台每小時生產 ${a} ${u}，乙機台每小時生產 ${b} ${u}。兩台同時運作，要達到 ${c(T)} ${u}的產量，至少需要生產幾小時？（以整數小時計）`, ans: h, wrong: [h - 1, h + 1, Math.ceil(T / a), Math.ceil(T / b)], unit: '小時', why: `兩台每小時合計 ${c(a + b)} ${u}，${c(T)}÷${c(a + b)}≈${(T / (a + b)).toFixed(1)}，不足一小時也要算一小時，所以至少 ${h} 小時。` }; },
     (rng) => { const r = rng.int(20, 45) * 10, h = rng.int(8, 14), D = r * h + rng.int(3, 25) * 50 + rng.int(1, 4) * 10, u = rng.pick(ITEM);
       return { text: `晶片一天需要生產 ${c(D)} ${u}，每小時可以生產 ${r} ${u}。生產 ${h} 小時後，還差多少${u}？`, ans: D - r * h, wrong: [r * h, D - r * (h - 1), D - r * (h + 1), D - r], unit: u, why: `${h} 小時生產 ${r}×${h}＝${c(r * h)} ${u}，${c(D)}－${c(r * h)}＝${c(D - r * h)} ${u}。` }; },
     (rng) => { const per = rng.pick([24, 25, 50]), need = rng.int(5, 40) * per + rng.int(1, per - 1);
@@ -63,7 +63,7 @@ const CALC: Record<Level, ((rng: Rng) => Calc)[]> = {
       return { text: `A 產線生產 ${c(a)} 片，良率 ${ya}%；B 產線生產 ${c(b)} 片，良率 ${yb}%。兩條產線合起來的良率是多少？`, ans, wrong: [(ya + yb) / 2 === ans ? ans + 1 : (ya + yb) / 2, Math.max(ya, yb), Math.min(ya, yb), Math.round(ans + 2)], unit: '', fmt: (n) => `${n}%`, why: `良品 ${c((a * ya) / 100)}＋${c((b * yb) / 100)}＝${c(good)} 片，總產量 ${c(a + b)} 片，${c(good)}÷${c(a + b)}≈${ans}%。產量不同時，不能直接把兩個良率平均。` }; },
     (rng) => { const r = rng.int(30, 60) * 10, hand = rng.pick([20, 30, 40]); const eff = 8 * 60 - hand; const ans = (3 * eff * r) / 60;
       if (!Number.isInteger(ans)) throw new Error('int');
-      return { text: `工廠三班制，每班 8 小時，每班開始時交接 ${hand} 分鐘不能生產。機台每小時生產 ${r} 片，一天最多生產多少片？`, ans, wrong: [24 * r, (3 * (8 * 60 - 2 * hand) * r) / 60, ans - r, ans + (hand * r) / 60], unit: '片', why: `每班實際生產 8 小時－${hand} 分鐘＝${eff} 分鐘，三班共 ${3 * eff} 分鐘＝${(3 * eff) / 60} 小時，${(3 * eff) / 60}×${r}＝${c(ans)} 片。` }; },
+      return { text: `工廠三班制，每班 8 小時，每班開始時交接 ${hand} 分鐘不能生產。機台每小時生產 ${r} 片，一天最多生產多少片？`, ans, wrong: [24 * r, (3 * (8 * 60 - 2 * hand) * r) / 60, ans - r, ans + (hand * r) / 60], unit: '片', why: `每班實際生產 8 小時－${hand} 分鐘＝${eff} 分鐘，三班共 ${c(3 * eff)} 分鐘＝${(3 * eff) / 60} 小時，${(3 * eff) / 60}×${r}＝${c(ans)} 片。` }; },
   ],
 };
 
