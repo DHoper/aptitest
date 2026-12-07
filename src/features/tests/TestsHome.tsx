@@ -5,6 +5,9 @@ import { TARGETS, type TargetKey } from '../../gen/sections';
 import { DEFAULT_EXAM, EXAM_TRACKS, examId, examOf, loadExamChoice, saveExamChoice, type ExamTrack } from './catalog';
 import { SECTION_ICONS } from './sectionIcons';
 import { loadHistory, pct } from './session';
+import { loadAptitude, flagsOf } from './aptitude/scoring';
+import { APTITUDE_ICON } from './sectionIcons';
+import { SUGGESTED_MINUTES } from './aptitude/bank';
 import { ChoiceCard, Crumbs, FieldLabel, Meta, MetaRow, PageHeader, SectionHead, SplitCard } from '../../ui/layout';
 
 export function TestsHome() {
@@ -104,6 +107,8 @@ export function TestsHome() {
         }
       />
 
+      <AptitudeCard />
+
       <section>
         <SectionHead title="分項練習" desc="選一項、選難度，不計時。每題作答後馬上顯示對錯和解析。" />
         {EXAM_TRACKS.map((t) => {
@@ -153,5 +158,32 @@ export function TestsHome() {
         </section>
       )}
     </div>
+  );
+}
+
+/** 適性問卷入口：沒有對錯的人格問卷，結果另外顯示 */
+function AptitudeCard() {
+  const last = loadAptitude();
+  const warn = last ? flagsOf(last).filter((f) => f.tone === 'warn').length : 0;
+  return (
+    <Link to="/tests/aptitude" className="card-line flex flex-col gap-5 p-5 sm:flex-row sm:items-center md:p-7">
+      <img src={APTITUDE_ICON} alt="" className="size-14 shrink-0" />
+      <div className="min-w-0 flex-1">
+        <MetaRow>
+          <span className="badge badge-ghost border-line">沒有標準答案</span>
+          <Meta icon={IconClock}>約 {SUGGESTED_MINUTES} 分鐘</Meta>
+        </MetaRow>
+        <h2 className="mt-2 text-xl font-bold">適性問卷</h2>
+        <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink/70">
+          企業筆試幾乎都會考的人格問卷。練習作答，看看自己在抗壓、團隊合作、責任感等面向的傾向，以及作答方式會不會被扣分。
+        </p>
+        {last && (
+          <p className="mt-2 text-sm text-muted">
+            上次作答：{new Date(last.at).toLocaleDateString('zh-TW')}，{warn ? `作答方式有 ${warn} 個地方要注意` : '作答方式沒有明顯問題'}
+          </p>
+        )}
+      </div>
+      <span className="btn btn-primary shrink-0">{last ? '看結果或重新作答' : '開始作答'}<IconArrowRight size={18} /></span>
+    </Link>
   );
 }

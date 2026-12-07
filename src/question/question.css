@@ -242,3 +242,40 @@
 .qv-still .opt {
   animation: none;
 }
+
+/* ---------- 五點量表（適性問卷） ---------- */
+.opt.likert {
+  justify-content: flex-start;
+  min-height: 3rem;
+  padding: 0.7rem 1rem;
+  font-weight: 600;
+}
+@media (min-width: 40rem) {
+  .opt.likert {
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 5.5rem;
+    padding: 0.8rem 0.4rem;
+    text-align: center;
+    font-size: 0.9375rem;
+  }
+}
+.likert-dot {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  background: #fff;
+  transition: background-color 0.15s ease, transform 0.15s ease;
+}
+/* 由不同意到同意，圓點逐漸變大，不用顏色暗示好壞 */
+.opt.likert[data-tone="1"] .likert-dot,
+.opt.likert[data-tone="5"] .likert-dot { width: 1.35rem; height: 1.35rem; }
+.opt.likert[data-tone="3"] .likert-dot { width: 0.85rem; height: 0.85rem; }
+.opt.likert[data-state="selected"] .likert-dot {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  transform: scale(1.15);
+}

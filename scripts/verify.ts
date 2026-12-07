@@ -7,6 +7,8 @@ import { buildSection, levelsFor, single, TARGETS } from '../src/gen/sections';
 import { ALL_SECTIONS, EXAM_TRACKS } from '../src/features/tests/catalog';
 import { prodMathQ } from '../src/tracks/fab/prodmath';
 import { VOCAB } from '../src/tracks/fab/vocab-bank';
+import { DIMS, IDEAL, ITEMS, PAIRS } from '../src/features/tests/aptitude/bank';
+import { buildOrder, score as scoreAptitude } from '../src/features/tests/aptitude/scoring';
 import { JUDGMENTS } from '../src/gen/judgment';
 import { foldNet, VALID_VIEWS } from '../src/gen/spatial';
 import { seriesAnswers, seriesQ, triangleQ, appliedQ, chartQ } from '../src/gen/numeric';
@@ -114,6 +116,23 @@ for (const t of EXAM_TRACKS) for (const r of t.roles) { if (r.status !== 'availa
   for (const tg of Object.values(TARGETS)) for (let seed = 1; seed <= 30; seed++) for (const d of [...r.sections, ...r.optional.map((o) => o.section)]) {
     try { buildSection(d, new Rng(seed * 31 + d.count), levelsFor(d.count, tg.mix)).forEach(checkQuestion); } catch (e) { fail(`${t.name}${r.name}・${d.name}: ${(e as Error).message}`); } }
   ok(`考卷「${t.name}・${r.name}」：${r.sections.map((x) => x.name).join('、')}`); }
+
+// 適性問卷：題目齊全、對照題在原題之後、反向題計分方向正確
+{
+  for (let seed = 1; seed <= 200; seed++) {
+    const o = buildOrder(seed);
+    if (o.length !== ITEMS.length + PAIRS.length + IDEAL.length || new Set(o.map((x) => x.id)).size !== o.length) fail('適性問卷題目數量或重複');
+    for (const p of PAIRS) if (o.findIndex((x) => x.id === p.id) <= o.findIndex((x) => x.id === p.of)) fail(`適性問卷對照題 ${p.id} 出現在原題之前`);
+  }
+  const agreeAll = Object.fromEntries(buildOrder(1).map((x) => [x.id, 5]));
+  const r = scoreAptitude(agreeAll, 600);
+  if (r.dims.some((d) => d.score !== 63)) fail(`全部選「非常同意」時各向度應該是 63（5 題正向、3 題反向），得到 ${r.dims.map((d) => d.score)}`);
+  const ideal = Object.fromEntries(buildOrder(1).map((x) => { const it = ITEMS.find((i) => i.id === x.id); return [x.id, it ? (it.r ? 1 : 5) : x.id.startsWith('i') ? 2 : (ITEMS.find((i) => i.id === PAIRS.find((p) => p.id === x.id)!.of)!.r ? 1 : 5)]; }));
+  const r2 = scoreAptitude(ideal, 600);
+  if (r2.dims.some((d) => d.score !== 100) || r2.consistency !== 1) fail('照特質一致作答時應該是 100 分且完全一致');
+  if (DIMS.some((d) => ITEMS.filter((i) => i.dim === d.key).length !== 8)) fail('每個向度應該有 8 題');
+  ok(`適性問卷：${ITEMS.length + PAIRS.length + IDEAL.length} 題，順序與計分正確`);
+}
 
 if (fails) { console.error(`\n共 ${fails} 個問題`); process.exit(1); }
 console.log('\n全部通過');
