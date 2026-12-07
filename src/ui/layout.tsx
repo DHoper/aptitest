@@ -94,7 +94,7 @@ export function SplitCard({ main, panel, panelWidth = '24rem', className = '' }:
       className={`card-line grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_var(--panel-w)] ${className}`}
       style={{ ['--panel-w' as string]: panelWidth }}
     >
-      <div className="p-5 md:p-7">{main}</div>
+      <div className="flex flex-col justify-center p-5 md:p-7">{main}</div>
       <div className="border-t-2 border-line bg-base-200/50 p-5 md:p-7 lg:border-t-0 lg:border-l-2">{panel}</div>
     </section>
   );

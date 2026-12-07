@@ -1,3 +1,4 @@
+import { IconCircleCheckFilled, IconCircleXFilled } from '@tabler/icons-react';
 import type { Question } from '../engine/core';
 import { LETTERS } from '../engine/core';
 
@@ -26,6 +27,8 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy, still }
     return i === selected ? 'selected' : 'idle';
   };
   const n = q.options.length;
+  // 解析框標題：作答後顯示答對或答錯（檢討頁已有標籤，不重複顯示）
+  const verdict = reveal && !still ? (selected === q.answer ? 'right' : 'wrong') : null;
   const cols =
     q.layout === 'list' ? 'grid-cols-1' :
     q.layout === 'row' ? (n <= 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4') :
@@ -61,7 +64,13 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy, still }
         ))}
       </div>
       {reveal && (
-        <div className={`rounded-box border-2 border-success/40 bg-[#eefaf4] p-4 leading-relaxed ${still ? '' : 'enter'}`}>
+        <div className={`rounded-box border-2 p-4 leading-relaxed ${verdict === 'wrong' ? 'border-error/40 bg-[#fdf3f3]' : 'border-success/40 bg-[#eefaf4]'} ${still ? '' : 'enter'}`}>
+          {verdict && (
+            <p className={`mb-1.5 flex items-center gap-1.5 font-bold ${verdict === 'right' ? 'text-success' : 'text-error'}`}>
+              {verdict === 'right' ? <IconCircleCheckFilled size={20} /> : <IconCircleXFilled size={20} />}
+              {verdict === 'right' ? '答對' : selected == null ? '未作答' : `答錯，你選的是 ${LETTERS[selected ?? 0]}`}
+            </p>
+          )}
           <span className="font-bold">答案 {LETTERS[q.answer]}。</span>
           {q.explain}
         </div>

@@ -49,16 +49,15 @@ export function TestsHome() {
 }
 
 function MockTab() {
-  const [exam, setExam] = useState(loadExamChoice);
+  const [params] = useSearchParams();
+  const [exam, setExam] = useState(() => { const q = params.get('exam'); if (q && examOf(q)) { saveExamChoice(q); return q; } return loadExamChoice(); });
   const [target, setTarget] = useState<TargetKey>('general');
-  const [extras, setExtras] = useState<string[]>([]);
   const { track, role } = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
-  const choose = (id: string) => { setExam(id); setExtras([]); saveExamChoice(id); };
+  const choose = (id: string) => { setExam(id); saveExamChoice(id); };
   const chooseTrack = (id: string) => { const t = EXAM_TRACKS.find((x) => x.id === id)!; const first = t.roles.find((r) => r.status === 'available'); if (first) choose(examId(t.id, first.id)); };
-  const added = role.optional.filter((o) => extras.includes(o.section.key)).map((o) => o.section);
-  const paper = [...role.sections, ...added];
+  const paper = role.sections;
   const count = paper.reduce((n, x) => n + x.count, 0), minutes = paper.reduce((n, x) => n + x.minutes, 0);
-  const href = `/tests/mock/${target}?exam=${exam}${added.length ? `&extra=${added.map((x) => x.key).join(',')}` : ''}`;
+  const href = `/tests/mock/${target}?exam=${exam}`;
 
   return (
     <SplitCard
@@ -108,17 +107,6 @@ function MockTab() {
               ))}
             </div>
           </fieldset>
-          {role.optional.length > 0 && (
-            <fieldset>
-              <FieldLabel>加考項目</FieldLabel>
-              <div className="grid gap-2">
-                {role.optional.map(({ section: o, note }) => (
-                  <ChoiceCard key={o.key} type="checkbox" checked={extras.includes(o.key)} title={o.name} aside={`${o.count} 題・${o.minutes} 分`} desc={note}
-                    onChange={(v) => setExtras((xs) => (v ? [...xs, o.key] : xs.filter((k) => k !== o.key)))} />
-                ))}
-              </div>
-            </fieldset>
-          )}
           <Link to={href} className="btn btn-primary btn-lg mt-auto w-full">
             <IconPlayerPlay size={20} />開始模擬考
           </Link>

@@ -162,11 +162,6 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
       {!needStudy && (
         <div className="mt-5 flex flex-wrap items-center justify-between gap-3 lg:justify-end lg:gap-5">
           <button className="btn btn-sm btn-ghost lg:hidden" onClick={finish}>結束練習</button>
-          {revealed && (
-            <p className={`order-last w-full text-center font-semibold lg:order-none lg:w-auto ${selected === q.answer ? 'text-success' : 'text-error'}`} role="status">
-              {selected === q.answer ? '答對' : '答錯，請參考解析'}
-            </p>
-          )}
           {actionBtn}
         </div>
       )}

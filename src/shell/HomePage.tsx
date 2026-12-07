@@ -1,22 +1,14 @@
 import { Link } from 'react-router';
-import { IconArrowRight, IconClockHour4, IconTargetArrow, IconUserCheck } from '@tabler/icons-react';
-import { ALL_SECTIONS } from '../features/tests/catalog';
-import { IDEAL, ITEMS as APTITUDE_ITEMS, PAIRS } from '../features/tests/aptitude/bank';
+import { IconArrowRight, IconClock, IconListNumbers, IconTargetArrow, IconUserCheck } from '@tabler/icons-react';
+import { EXAM_TRACKS, examId } from '../features/tests/catalog';
 import { FEATURES_BY_STAGE } from '../features/registry';
 import { SITE } from '../config/site';
-import { SectionHead } from '../ui/layout';
+import { Meta, MetaRow, SectionHead } from '../ui/layout';
 import puzzleScene from '../assets/scenes/puzzle.webp';
 
 
-const TYPE_COUNT = new Set(ALL_SECTIONS.flatMap((s) => s.types)).size;
-const STATS = [
-  { value: `${ALL_SECTIONS.length} 項`, label: '測驗項目' },
-  { value: `${TYPE_COUNT} 種`, label: '題型' },
-  { value: '50 題以上', label: '每種題型、每個難度' },
-  { value: `${APTITUDE_ITEMS.length + PAIRS.length + IDEAL.length} 題`, label: '適性問卷' },
-];
+const PAPERS = EXAM_TRACKS.flatMap((track) => track.roles.map((role) => ({ id: examId(track.id, role.id), track, role })));
 const WAYS = [
-  { Icon: IconClockHour4, title: '完整模擬考', text: '依應徵產業組成考卷，各項限時作答，完成後提供答對率與逐題解析。', to: '/tests', cta: '選擇考卷' },
   { Icon: IconTargetArrow, title: '分項練習', text: '選擇單一項目與難度，不限時。每題作答後即時顯示答案與解析。', to: '/tests?tab=practice', cta: '選擇項目' },
   { Icon: IconUserCheck, title: '適性問卷', text: '企業常用的工作性格問卷，結果呈現七個面向的傾向與作答一致性。', to: '/tests?tab=aptitude', cta: '查看說明' },
 ];
@@ -41,13 +33,29 @@ export function HomePage() {
         <img src={puzzleScene} alt="一個人正把三角形拼圖放進圖形題目板" className="mx-auto w-full max-w-[26rem] lg:max-w-[30rem] 2xl:max-w-[34rem]" />
       </section>
 
-      <section aria-label="題庫概況" className="grid grid-cols-2 gap-px overflow-hidden rounded-box border-2 border-line bg-line lg:grid-cols-4">
-        {STATS.map((x) => (
-          <div key={x.label} className="bg-base-100 px-5 py-5 md:px-6">
-            <p className="font-serif text-2xl font-bold tabular-nums md:text-3xl">{x.value}</p>
-            <p className="mt-1 text-sm text-muted">{x.label}</p>
-          </div>
-        ))}
+      <section>
+        <SectionHead title="模擬考卷" desc="依應徵產業選擇考卷，題目與時間比照企業筆試。" />
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
+          {PAPERS.map(({ id, track, role }) => {
+            const count = role.sections.reduce((n, x) => n + x.count, 0), minutes = role.sections.reduce((n, x) => n + x.minutes, 0);
+            return (
+              <Link key={id} to={`/tests?exam=${id}`} className="card-line flex flex-col p-5 md:p-6">
+                <div className="flex items-start justify-between gap-3">
+                  <h3 className="text-xl font-bold">{track.id === 'general' ? '通用模擬考' : `${track.name}模擬考`}</h3>
+                  <MetaRow className="shrink-0 text-muted">
+                    <Meta icon={IconListNumbers}>{count} 題</Meta>
+                    <Meta icon={IconClock}>{minutes} 分鐘</Meta>
+                  </MetaRow>
+                </div>
+                <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink/70">{role.summary}</p>
+                <ol className="mt-4 flex flex-1 flex-wrap content-start gap-1.5">
+                  {role.sections.map((x) => <li key={x.key} className="badge badge-ghost border-line">{x.name}</li>)}
+                </ol>
+                <span className="mt-5 inline-flex items-center gap-1 border-t-2 border-line pt-4 text-sm font-semibold text-primary">選擇難度並開始<IconArrowRight size={16} /></span>
+              </Link>
+            );
+          })}
+        </div>
       </section>
 
       <section id="features" className="scroll-mt-28">
@@ -93,8 +101,8 @@ export function HomePage() {
       </section>
 
       <section>
-        <SectionHead title="三種練習方式" desc="建議先以分項練習熟悉題型，再以模擬考檢驗整體表現。" />
-        <div className="mt-6 grid gap-5 md:grid-cols-3">
+        <SectionHead title="其他練習" desc="先以分項練習熟悉題型，再以模擬考檢驗整體表現。" />
+        <div className="mt-6 grid gap-5 md:grid-cols-2">
           {WAYS.map((x) => (
             <Link key={x.title} to={x.to} className="card-line flex flex-col p-5 md:p-6">
               <span className="icon-tile size-11 bg-base-100"><x.Icon size={22} stroke={1.9} /></span>

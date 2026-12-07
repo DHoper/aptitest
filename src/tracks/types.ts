@@ -4,7 +4,7 @@ import type { FeatureStatus } from '../core/types';
 export type ExamSection = SectionDef & { practice: number };
 
 /**
- * 一種職務的模擬考卷。sections 是必考項目，optional 是可以加考的項目。
+ * 一份模擬考卷。sections 是考試項目，依序作答；考卷內容固定，考生不能自行增減。
  * basis 記錄這份考卷是依據哪些實際考試整理的（內部紀錄，不顯示給使用者）。
  */
 export interface ExamRole {
@@ -14,7 +14,6 @@ export interface ExamRole {
   basis: string;
   status: FeatureStatus;
   sections: ExamSection[];
-  optional: { section: ExamSection; note: string }[];
 }
 
 /** 產業模組提供給「職能測驗」的內容：有哪些職務的考卷、自己帶來哪些分項練習 */

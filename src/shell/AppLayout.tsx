@@ -13,6 +13,8 @@ export function AppLayout() {
   const [open, setOpen] = useState(false);
   const { user, accountsEnabled } = useAuth();
   const loc = useLocation();
+  // 作答中的畫面不顯示頁尾，避免分心
+  const focus = /^\/tests\/(mock|practice)\//.test(loc.pathname);
   useEffect(() => {
     setOpen(false);
     window.scrollTo(0, 0);
@@ -54,6 +56,7 @@ export function AppLayout() {
           <Outlet />
         </main>
 
+        {!focus && (
         <footer className="mt-8 border-t-2 border-line bg-base-100">
           <div className="page-wrap grid gap-8 px-4 py-10 md:grid-cols-[1.4fr_1fr_1fr] md:px-6">
             <div>
@@ -81,6 +84,7 @@ export function AppLayout() {
             </div>
           </div>
         </footer>
+        )}
       </div>
 
       <div className="drawer-side z-40">

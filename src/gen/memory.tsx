@@ -15,7 +15,9 @@ export function digitQ(rng: Rng, level: Level = 2): Question {
     const wrong = rng.sample([...new Set(pool)].filter((x) => x !== s), 3);
     if (wrong.length < 3) throw new Error('few');
     const { items, answer } = assemble(rng, s, wrong, (x) => x);
-    const group = (x: string) => x.replace(/(\d{3})(?=\d)/g, '$1 ');
+    // 分組方式：每組 3～4 位，不留下單獨一位（7 位是 4＋3，10 位是 3＋3＋4）
+    const sizes: Record<number, number[]> = { 5: [5], 6: [3, 3], 7: [4, 3], 8: [4, 4], 9: [3, 3, 3], 10: [3, 3, 4] };
+    const group = (x: string) => { let i = 0; return (sizes[x.length] ?? [x.length]).map((k) => { const part = x.slice(i, i + k); i += k; return part; }).join(' '); };
     return {
       id: qid('digit'), dim: 'memory', type: '數字記憶', level, prompt: '剛才看到的數字是下列哪一組？', layout: 'list',
       study: { node: <div className="study-digits">{group(s)}</div>, seconds: Math.round(len * 0.6 + 2), hint: `記住這 ${len} 個數字` },

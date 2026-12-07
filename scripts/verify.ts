@@ -120,7 +120,7 @@ for (const lv of LEVELS) { const xs = VOCAB.filter((v) => v.level === lv); for (
 // 每一份考卷（含全部加考項目）都要能出題
 for (const t of EXAM_TRACKS) for (const r of t.roles) { if (r.status !== 'available') continue;
   if (!r.sections.length) fail(`${t.name}${r.name} 沒有項目`);
-  for (const tg of Object.values(TARGETS)) for (let seed = 1; seed <= 30; seed++) for (const d of [...r.sections, ...r.optional.map((o) => o.section)]) {
+  for (const tg of Object.values(TARGETS)) for (let seed = 1; seed <= 30; seed++) for (const d of r.sections) {
     try { buildSection(d, new Rng(seed * 31 + d.count), levelsFor(d.count, tg.mix)).forEach(checkQuestion); } catch (e) { fail(`${t.name}${r.name}・${d.name}: ${(e as Error).message}`); } }
   ok(`考卷「${t.name}・${r.name}」：${r.sections.map((x) => x.name).join('、')}`); }
 

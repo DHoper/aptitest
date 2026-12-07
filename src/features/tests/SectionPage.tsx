@@ -7,7 +7,7 @@ import { sectionOf } from './catalog';
 import { SECTION_ICONS } from './sectionIcons';
 import { QuestionView } from '../../question/QuestionView';
 import { NotFoundPage } from '../../shell/pages';
-import { ChoiceCard, Crumbs, FieldLabel, Meta, MetaRow, SectionHead, SplitCard } from '../../ui/layout';
+import { ChoiceCard, Crumbs, FieldLabel, Meta, MetaRow, SectionHead, Segmented, SplitCard } from '../../ui/layout';
 
 /** 每一種題型各取一題當範例 */
 function samples(key: string, seed: number): Question[] {
@@ -43,6 +43,7 @@ export function SectionPage() {
   const def = sectionOf(section);
   const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
   const list = useMemo(() => (def ? samples(def.key, seed) : []), [def, seed]);
+  const [pick, setPick] = useState('0');
   if (!def) return <NotFoundPage />;
 
   return (
@@ -76,10 +77,14 @@ export function SectionPage() {
       <section className="space-y-5">
         <SectionHead
           title="題型範例"
-          desc="每種題型各一題，作答後顯示答案與解析。"
-          action={<button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}><IconRefresh size={16} />換一組範例</button>}
+          desc="每種題型一題，作答後顯示答案與解析。"
+          action={<button className="btn btn-sm bg-base-100" onClick={() => { setSeed((s) => s + 1); }}><IconRefresh size={16} />換一組範例</button>}
         />
-        {list.map((q, i) => <Sample key={q.id} q={q} n={i + 1} />)}
+        {list.length > 1 && (
+          <Segmented label="題型範例" value={String(Math.min(Number(pick), list.length - 1))} onChange={setPick}
+            items={list.map((q, i) => ({ key: String(i), label: list.filter((x) => x.type === q.type).length > 1 ? `${q.type} ${list.slice(0, i + 1).filter((x) => x.type === q.type).length}` : q.type }))} />
+        )}
+        {list[Math.min(Number(pick), list.length - 1)] && (() => { const i = Math.min(Number(pick), list.length - 1); const q = list[i]; return <div key={q.id} className="enter"><Sample q={q} n={i + 1} /></div>; })()}
       </section>
       </div>
     </div>

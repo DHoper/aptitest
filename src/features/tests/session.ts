@@ -20,9 +20,8 @@ export interface Session {
   mode: 'mock' | 'practice';
   label: string;
   target?: TargetKey;
-  /** 考卷代號（產業-職務）與加考項目 */
+  /** 考卷代號（產業-職務） */
   exam?: string;
-  extras?: string[];
   level?: Level;
   sections: SectionRun[];
   startedAt: number;
@@ -34,17 +33,15 @@ const newRun = (def: SectionDef, questions: Question[]): SectionRun => ({
 });
 const seed = () => Math.floor(Math.random() * 2 ** 31);
 
-export function createMock(target: TargetKey, exam: string = DEFAULT_EXAM, extras: string[] = []): Session {
+export function createMock(target: TargetKey, exam: string = DEFAULT_EXAM): Session {
   const rng = new Rng(seed());
   const t = TARGETS[target];
   const found = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
-  const added = found.role.optional.filter((o) => extras.includes(o.section.key)).map((o) => o.section);
-  const defs = [...found.role.sections, ...added];
   const who = found.track.roles.length > 1 ? `${found.track.name}${found.role.name}` : found.track.name;
   return {
-    id: `m${Date.now()}`, mode: 'mock', label: `模擬考・${who}・${t.name}${added.length ? `・加考${added.map((d) => d.name).join('、')}` : ''}`,
-    target, exam: examOf(exam) ? exam : DEFAULT_EXAM, extras: added.map((d) => d.key), startedAt: Date.now(),
-    sections: defs.map((def) => newRun(def, buildSection(def, rng, levelsFor(def.count, t.mix)))),
+    id: `m${Date.now()}`, mode: 'mock', label: `模擬考・${who}・${t.name}`,
+    target, exam: examOf(exam) ? exam : DEFAULT_EXAM, startedAt: Date.now(),
+    sections: found.role.sections.map((def) => newRun(def, buildSection(def, rng, levelsFor(def.count, t.mix)))),
   };
 }
 
