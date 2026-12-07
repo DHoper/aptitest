@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
-import { IconPlayerPlay, IconRefresh, IconSend, IconVolume, IconVolumeOff } from '@tabler/icons-react';
+import { IconPlayerPlay, IconRefresh, IconVolume, IconVolumeOff } from '@tabler/icons-react';
 import { LIMITS, type InterviewKind, type InterviewSetup, type Turn } from '../../../shared/ai';
 import { prefs } from '../../core/prefs';
 import { Empty, Page, Panel } from '../../ui/page';
@@ -64,7 +64,7 @@ export function InterviewHome() {
                   <span className="text-[0.9375rem]">朗讀面試官的問題</span>
                 </label>
               )}
-              <p className="well text-sm leading-relaxed text-ink/80">比照實際面試，以語音回答，每題說完按停止再送出。</p>
+              <p className="well text-sm leading-relaxed text-ink/80">比照實際面試，以語音回答；每題說完按停止鍵就會送出，不能跳過。</p>
               {!speechSupported && <p className="text-sm font-semibold text-error">語音作答需要使用 Chrome、Edge 或 Safari 瀏覽器。</p>}
               <div className="hidden lg:block">{cta}</div>
             </div>
@@ -109,11 +109,9 @@ export function InterviewRun() {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState<{ text: string; followUp: boolean } | null>(null);
   const [phase, setPhase] = useState<Phase>('thinking');
-  const [answer, setAnswer] = useState('');
   const [err, setErr] = useState('');
   const [leaving, setLeaving] = useState(false);
   const [voice, setVoice] = useState(settings.voice);
-  const [recording, setRecording] = useState(false);
   const audios = useRef<(string | null)[]>([]);
   const finished = useRef(false);
   const retry = useRef<() => void>(() => {});
@@ -127,7 +125,6 @@ export function InterviewRun() {
       const r = await getTurn({ profile, setup, turns: list });
       if (r.done) return finish(list);
       setQ({ text: r.question, followUp: r.followUp });
-      setAnswer('');
       setPhase('answering');
       if (voice) speak(r.question);
     } catch (e) {
@@ -148,10 +145,10 @@ export function InterviewRun() {
       setErr(e instanceof AiError ? e.message : '連線發生問題。'); setPhase('error');
     }
   };
-  const submit = () => {
+  const submit = (a: string) => {
     if (!q || phase !== 'answering') return;
     stopSpeaking();
-    const list = [...turns, { q: q.text, a: answer.trim(), followUp: q.followUp }];
+    const list = [...turns, { q: q.text, a: a.trim(), followUp: q.followUp }];
     audios.current[turns.length] ??= null;
     setTurns(list);
     ask(list);
@@ -176,9 +173,6 @@ export function InterviewRun() {
               {voice ? <IconVolume size={18} /> : <IconVolumeOff size={18} />}<span className="hidden sm:inline">{voice ? '朗讀中' : '朗讀'}</span>
             </button>
           )}
-          <span className="flex-1" />
-          <button type="button" className="btn btn-ghost" onClick={submit} disabled={recording}>略過</button>
-          <button type="button" className="btn btn-primary min-w-32" onClick={submit} disabled={recording || !answer.trim()}><IconSend size={18} />送出回答</button>
         </>
       ) : undefined}
     >
@@ -210,7 +204,7 @@ export function InterviewRun() {
 
         {phase === 'answering' && q && (
           <section className="panel enter p-5 md:p-6">
-            <VoiceAnswer key={turns.length} value={answer} onChange={setAnswer} max={LIMITS.answer} onListening={setRecording} onAudio={(u) => { audios.current[turns.length] = u; }} />
+            <VoiceAnswer key={turns.length} onDone={submit} max={LIMITS.answer} onAudio={(u) => { audios.current[turns.length] = u; }} />
           </section>
         )}
 

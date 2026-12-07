@@ -18,6 +18,8 @@ const SR = (typeof window !== 'undefined'
   ? ((window as unknown as Record<string, unknown>).SpeechRecognition ?? (window as unknown as Record<string, unknown>).webkitSpeechRecognition)
   : undefined) as (new () => Rec) | undefined;
 export const speechSupported = !!SR;
+// 手機瀏覽器的連續辨識會重複輸出，而且無法同時錄音；改為逐句辨識、自動接續，並且不錄音
+const MOBILE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 
 const ERRORS: Record<string, string> = {
   'not-allowed': '麥克風權限未開啟，請在瀏覽器網址列旁的設定中允許使用麥克風。',
@@ -26,7 +28,11 @@ const ERRORS: Record<string, string> = {
   network: '語音辨識需要網路連線。',
 };
 
-export function useDictation({ lang, record, onFinal, onAudio }: { lang: 'zh' | 'en'; record?: boolean; onFinal: (text: string) => void; onAudio?: (url: string) => void }) {
+export function useDictation({ lang, record, onFinal, onAudio, onStopped }: {
+  lang: 'zh' | 'en'; record?: boolean; onFinal: (text: string) => void; onAudio?: (url: string) => void;
+  /** 使用者按停止、辨識完全結束後呼叫（尚未定稿的文字會先送進 onFinal） */
+  onStopped?: () => void;
+}) {
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState('');
   const [error, setError] = useState('');
@@ -36,6 +42,10 @@ export function useDictation({ lang, record, onFinal, onAudio }: { lang: 'zh' | 
   const media = useRef<{ mr: MediaRecorder; stream: MediaStream; chunks: Blob[] } | null>(null);
   const final = useRef(onFinal);
   final.current = onFinal;
+  const stopped = useRef(onStopped);
+  stopped.current = onStopped;
+  const pending = useRef('');
+  const ended = useRef<(() => void) | null>(null);
   // 錄音在停止後才產生檔案，可能已經換到下一題，所以用最後一次的回呼
   const audioCb = useRef(onAudio);
   audioCb.current = onAudio;
@@ -53,7 +63,8 @@ export function useDictation({ lang, record, onFinal, onAudio }: { lang: 'zh' | 
     setError('');
     want.current = true;
     setListening(true);
-    if (record && typeof MediaRecorder !== 'undefined') {
+    pending.current = '';
+    if (record && !MOBILE && typeof MediaRecorder !== 'undefined') {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
         const mr = new MediaRecorder(stream);
@@ -66,7 +77,7 @@ export function useDictation({ lang, record, onFinal, onAudio }: { lang: 'zh' | 
     }
     const r = new SR();
     r.lang = lang === 'en' ? 'en-US' : 'zh-TW';
-    r.continuous = true;
+    r.continuous = !MOBILE;
     r.interimResults = true;
     r.onresult = (e) => {
       let text = '';
@@ -75,32 +86,45 @@ export function useDictation({ lang, record, onFinal, onAudio }: { lang: 'zh' | 
         if (res.isFinal) final.current(res[0].transcript.trim());
         else text += res[0].transcript;
       }
+      pending.current = text;
       setInterim(text);
     };
     r.onerror = (e) => {
       if (e.error === 'no-speech' || e.error === 'aborted') return;
       // 部分手機無法同時錄音與辨識：放棄錄音，只做辨識
       if (e.error === 'audio-capture' && media.current) { stopMedia(); return; }
-      setError(ERRORS[e.error] ?? '語音辨識發生問題，請改用打字或再試一次。');
+      setError(ERRORS[e.error] ?? '語音辨識發生問題，請再試一次。');
       want.current = false;
     };
     // 瀏覽器停頓一陣子會自動結束，使用者還沒按停止就重新開始
     r.onend = () => {
-      setInterim('');
-      if (want.current) { try { r.start(); return; } catch { /* 略過 */ } }
+      if (want.current) { try { r.start(); return; } catch { /* 無法接續就結束 */ } }
       want.current = false;
       setListening(false);
       stopMedia();
+      finishUp();
     };
     rec.current = r;
     try { r.start(); } catch { want.current = false; setListening(false); }
   };
 
+  // 停止後：把還沒定稿的文字補進去，再通知外層（只做一次）
+  const finishUp = () => {
+    const f = ended.current;
+    ended.current = null;
+    if (pending.current) { final.current(pending.current.trim()); pending.current = ''; }
+    setInterim('');
+    if (f) f();
+  };
+
   const stop = () => {
     want.current = false;
-    rec.current?.stop();
-    stopMedia();
+    ended.current = () => stopped.current?.();
     setListening(false);
+    stopMedia();
+    try { rec.current?.stop(); } catch { /* 已結束 */ }
+    // 部分瀏覽器停止後不會觸發 onend
+    window.setTimeout(() => { if (ended.current) finishUp(); }, 1500);
   };
 
   useEffect(() => () => { want.current = false; rec.current?.abort(); stopMedia(); }, []);
@@ -170,51 +194,68 @@ export const stopSpeaking = () => { if (typeof speechSynthesis !== 'undefined') 
 export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
 /**
- * 只用語音作答（模擬面試）：按下開始說話，辨識的文字顯示在下方，說完按停止。
- * 不提供打字，比照實際面試要開口回答。
+ * 只用語音作答（模擬面試）：按下麥克風開始說，說完按「回答完畢」就送出，
+ * 比照實際面試不能打字、不能跳過。
  */
-export function VoiceAnswer({ value, onChange, onAudio, max, onListening }: {
-  value: string; onChange: (v: string) => void; onAudio?: (url: string) => void; max: number; onListening?: (on: boolean) => void;
+export function VoiceAnswer({ onDone, onAudio, max }: {
+  onDone: (text: string) => void; onAudio?: (url: string) => void; max: number;
 }) {
-  const live = useRef(value);
-  live.current = value;
+  const text = useRef('');
+  const [shown, setShown] = useState('');
   const [startAt, setStartAt] = useState(0);
   const [now, setNow] = useState(0);
+  const [empty, setEmpty] = useState(false);
+  const [sending, setSending] = useState(false);
   const d = useDictation({
     lang: 'zh', record: true, onAudio: (u) => onAudio?.(u),
     onFinal: (t) => {
-      const cur = live.current;
+      if (!t) return;
+      const cur = text.current;
       const sep = cur && !/[\s，。！？、,.!?]$/.test(cur) ? '，' : '';
-      onChange((cur + sep + t).slice(0, max));
+      text.current = (cur + sep + t).slice(0, max);
+      setShown(text.current);
+    },
+    onStopped: () => {
+      const t = text.current.trim();
+      if (!t) { setEmpty(true); setSending(false); return; }
+      onDone(t);
     },
   });
-  useEffect(() => { onListening?.(d.listening); }, [d.listening]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!d.listening) return;
     const t = window.setInterval(() => setNow(Date.now()), 500);
     return () => window.clearInterval(t);
   }, [d.listening]);
   const sec = d.listening ? Math.max(0, Math.floor((now - startAt) / 1000)) : 0;
-  const start = () => { setStartAt(Date.now()); setNow(Date.now()); d.start(); };
+  const start = () => { stopSpeaking(); setEmpty(false); setStartAt(Date.now()); setNow(Date.now()); d.start(); };
+  const done = () => { setSending(true); d.stop(); };
 
   if (!d.supported) {
     return <p className="text-center text-[0.9375rem] font-semibold text-error">語音作答需要使用 Chrome、Edge 或 Safari 瀏覽器。</p>;
   }
   return (
     <div className="grid justify-items-center gap-4">
-      <button type="button" className={`voice-btn ${d.listening ? 'voice-on' : ''}`} onClick={d.listening ? d.stop : start} aria-pressed={d.listening} aria-label={d.listening ? '停止回答' : '開始回答'}>
-        {d.listening ? <IconPlayerStopFilled size={34} /> : <IconMicrophone size={34} />}
-      </button>
-      <p className="text-[0.9375rem] font-semibold tabular-nums" role="status">
-        {d.listening ? <span className="text-error">回答中 {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}・說完請按停止</span> : value ? '可以送出，或按麥克風繼續補充' : '按下麥克風開始回答'}
+      {d.listening ? (
+        <button type="button" className="voice-btn voice-on" onClick={done} aria-label="回答完畢，送出">
+          <IconPlayerStopFilled size={34} />
+        </button>
+      ) : (
+        <button type="button" className="voice-btn" onClick={start} disabled={sending} aria-label="開始回答">
+          <IconMicrophone size={34} />
+        </button>
+      )}
+      <p className="text-center text-[0.9375rem] font-semibold tabular-nums" role="status">
+        {sending ? '送出中…'
+          : d.listening ? <span className="text-error">回答中 {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}・說完按停止鍵就會送出</span>
+          : '按下麥克風開始回答'}
       </p>
-      {(value || d.interim) && (
+      {(shown || d.interim) && (
         <div className="well w-full text-[0.9375rem] leading-relaxed">
-          {value}<span className="text-muted">{d.interim}</span>
+          {shown}<span className="text-muted">{d.interim}</span>
         </div>
       )}
-      {value && !d.listening && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { onChange(''); d.clearAudio(); }}>清除，重新回答</button>}
-      {d.error && <p className="text-sm text-error">{d.error}</p>}
+      {empty && <p className="text-center text-sm text-error">沒有收到你的回答，請確認麥克風後再按一次開始。</p>}
+      {d.error && <p className="text-center text-sm text-error">{d.error}</p>}
     </div>
   );
 }
