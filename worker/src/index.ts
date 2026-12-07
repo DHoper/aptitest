@@ -82,7 +82,8 @@ function parseProfile(v: unknown): Profile {
     role: clean(p.role, LIMITS.role),
     track: p.track === 'fab' ? 'fab' : 'general',
     seniority: p.seniority === 'experienced' ? 'experienced' : 'fresh',
-    background: clean(p.background, LIMITS.background),
+    resume: clean(p.resume ?? p.background, LIMITS.resume),
+    job: clean(p.job, LIMITS.job),
   };
 }
 function parseAnswer(b: Record<string, unknown>): AnswerFeedbackRequest {

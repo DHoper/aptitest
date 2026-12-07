@@ -2,7 +2,8 @@
 var LIMITS = {
   answer: 1500,
   role: 40,
-  background: 400,
+  resume: 3e3,
+  job: 1500,
   question: 200,
   turns: 24,
   total: { min: 3, max: 8 }
@@ -21,7 +22,8 @@ function profileBlock(p) {
     `<role>${p.role || "未填寫"}</role>`,
     `<industry>${TRACK[p.track]}</industry>`,
     `<seniority>${SENIORITY[p.seniority]}</seniority>`,
-    `<background>${p.background || "未填寫"}</background>`
+    `<resume>${p.resume || "未提供"}</resume>`,
+    `<job>${p.job || "未提供"}</job>`
   ].join("\n");
 }
 function answerFeedbackPrompt(r) {
@@ -32,7 +34,7 @@ ${SAFE}
 - relevance 切題：是否直接回答問題、回應面試官真正想確認的事。
 - evidence 具體例子：是否有具體的事例、數字或做法，而不是空泛形容詞。
 - structure 結構：是否先講結論、再舉例、最後連回這份工作，長度是否適中（口說約 1～2 分鐘）。
-- fit 職務連結：內容是否和應徵的職務、產業需求連結。
+- fit 職務連結：內容是否和應徵的職務、產業需求連結；有提供職缺內容（job）時，以職缺列出的工作內容與條件為準。
 - tone 態度與用詞：是否誠懇、正面，沒有批評前公司、抱怨或不恰當的說法。
 規則：
 - 回答太短、離題或沒有內容時，照實給低分，並說明缺什麼。
@@ -64,6 +66,8 @@ ${SAFE}
 規則：
 - 一次只問一個問題，用口語、簡短（不超過 60 字），像真正的面試官，不要評論或稱讚求職者的回答。
 - 問題要依求職者的應徵職務、產業與經歷調整，不要和已經問過的問題重複。
+- 有提供履歷（resume）時，至少一半的主問題要針對履歷上具體的經歷、專題或技能提問（例如「你在某某公司負責的…是怎麼做的？」），但不要逐字唸出履歷內容。
+- 有提供職缺內容（job）時，要涵蓋職缺列出的主要工作內容與條件（例如輪班、證照、軟體、英文），確認求職者是否符合。
 - ${mayFollow ? "如果求職者上一個回答太籠統、缺少例子，或有值得深入的地方，可以針對它追問一次（followUp 設為 true）；否則問下一個主問題。" : "這一題不能再追問，必須問一個新的主問題（followUp 設為 false）。"}
 ${needMain ? "" : "- 主問題已經問完，只能選擇追問上一題（followUp 為 true），或結束（question 為空字串）。"}
 只輸出 JSON：{"followUp":true或false,"question":"問題內容"}`;
@@ -85,7 +89,7 @@ ${SAFE}
 評分標準（每項 1～5 分，3 分代表一般求職者的水準）：
 - clarity 表達清楚：先講結論、條理清楚、長度適中。
 - evidence 內容具體：有實際事例、做法或數字。
-- fit 職務適配：內容與應徵職務、產業需求的連結。
+- fit 職務適配：內容與應徵職務、產業需求的連結；有提供職缺內容時，以職缺的要求為準，指出符合與不足的地方。
 - attitude 態度：誠懇、正面、穩定，沒有抱怨或批評前公司。
 - adapt 應變：被追問時能補充說明，而不是重複或卡住。
 規則：
@@ -201,7 +205,8 @@ function parseProfile(v) {
     role: clean(p.role, LIMITS.role),
     track: p.track === "fab" ? "fab" : "general",
     seniority: p.seniority === "experienced" ? "experienced" : "fresh",
-    background: clean(p.background, LIMITS.background)
+    resume: clean(p.resume ?? p.background, LIMITS.resume),
+    job: clean(p.job, LIMITS.job)
   };
 }
 function parseAnswer(b) {

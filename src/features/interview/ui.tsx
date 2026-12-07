@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
-import { IconCopy, IconEdit } from '@tabler/icons-react';
+import { IconCopy, IconEdit, IconUpload } from '@tabler/icons-react';
+import { readResume, RESUME_ACCEPT, ResumeError } from './resumeFile';
 import { LIMITS, type Dim, type Profile } from '../../../shared/ai';
 import { Segmented } from '../../ui/layout';
 import { EMPTY_PROFILE, loadProfile, saveProfile } from './store';
@@ -47,11 +48,12 @@ export const profileLine = (p: Profile) => [p.role || '未填應徵職務', TRAC
 /** 應徵資料：一列摘要＋編輯對話框。AI 回饋與面試問題會依這些資料調整 */
 export function ProfileBar({ profile, onChange }: { profile: Profile; onChange: (p: Profile) => void }) {
   const [open, setOpen] = useState(false);
+  const extra = [profile.job && '已填職缺', profile.resume && '已附履歷'].filter(Boolean).join('・');
   return (
     <>
       <div className="well flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="text-sm font-semibold text-muted">應徵資料</span>
-        <span className={`min-w-0 flex-1 truncate font-medium ${profile.role ? '' : 'text-muted'}`}>{profileLine(profile)}</span>
+        <span className={`min-w-0 flex-1 truncate font-medium ${profile.role ? '' : 'text-muted'}`}>{profileLine(profile)}{extra && <span className="ml-2 text-sm font-normal text-muted">{extra}</span>}</span>
         <button type="button" className="btn btn-sm bg-base-100" onClick={() => setOpen(true)}><IconEdit size={16} />{profile.role ? '編輯' : '填寫'}</button>
       </div>
       <ProfileDialog open={open} initial={profile} onClose={() => setOpen(false)} onSave={(p) => { saveProfile(p); onChange(p); setOpen(false); }} />
@@ -70,34 +72,82 @@ function ProfileDialog({ open, initial, onClose, onSave }: { open: boolean; init
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
   return (
     <dialog ref={ref} className="modal modal-bottom sm:modal-middle" onCancel={(e) => { e.preventDefault(); onClose(); }}>
-      <form className="modal-box border-2 border-ink" onSubmit={(e) => { e.preventDefault(); onSave({ ...p, role: p.role.trim(), background: p.background.trim() }); }}>
+      <form className="modal-box max-h-[90dvh] max-w-2xl border-2 border-ink" onSubmit={(e) => { e.preventDefault(); onSave(trimProfile(p)); }}>
         <h3 className="text-xl font-bold">應徵資料</h3>
         <p className="mt-1 text-sm text-muted">AI 會依這些資料調整面試問題與回饋。資料只儲存在此瀏覽器。</p>
-        <label className="mt-5 block">
-          <span className="text-[0.9375rem] font-semibold">應徵職務</span>
-          <input className="input mt-1.5 w-full" value={p.role} maxLength={LIMITS.role} onChange={(e) => setP({ ...p, role: e.target.value })} placeholder="例如：設備工程師、生產技術員、行政助理" />
-        </label>
-        <div className="mt-4 grid gap-4 sm:grid-cols-2">
-          <div>
-            <p className="mb-1.5 text-[0.9375rem] font-semibold">產業</p>
-            <Segmented label="產業" value={p.track} onChange={(v) => setP({ ...p, track: v })} items={[{ key: 'general', label: '一般企業' }, { key: 'fab', label: '科技廠' }]} />
-          </div>
-          <div>
-            <p className="mb-1.5 text-[0.9375rem] font-semibold">工作經驗</p>
-            <Segmented label="工作經驗" value={p.seniority} onChange={(v) => setP({ ...p, seniority: v })} items={[{ key: 'fresh', label: '新鮮人' }, { key: 'experienced', label: '有工作經驗' }]} />
-          </div>
+        <div className="mt-5 grid gap-6">
+          <JobFields p={p} setP={setP} />
+          <ResumeField p={p} setP={setP} />
         </div>
-        <label className="mt-4 block">
-          <span className="text-[0.9375rem] font-semibold">學經歷摘要<span className="ml-2 text-sm font-normal text-muted">選填</span></span>
-          <textarea className="textarea mt-1.5 w-full" rows={4} value={p.background} maxLength={LIMITS.background} onChange={(e) => setP({ ...p, background: e.target.value })} placeholder="例如：電機系畢業，專題做馬達控制；曾在餐廳打工兩年，擔任排班組長。" />
-          <span className="mt-1 block text-right text-xs text-muted tabular-nums">{p.background.length}／{LIMITS.background}</span>
-        </label>
         <div className="modal-action">
           <button type="button" className="btn bg-base-100" onClick={onClose}>取消</button>
           <button type="submit" className="btn btn-primary">儲存</button>
         </div>
       </form>
     </dialog>
+  );
+}
+
+export const trimProfile = (p: Profile): Profile => ({ ...p, role: p.role.trim(), resume: p.resume.trim(), job: p.job.trim() });
+
+/** 應徵職缺：職務名稱、產業、經驗、職缺內容 */
+export function JobFields({ p, setP }: { p: Profile; setP: (p: Profile) => void }) {
+  return (
+    <div className="grid gap-4">
+      <label className="block">
+        <span className="text-[0.9375rem] font-semibold">應徵職務</span>
+        <input className="input mt-1.5 w-full" value={p.role} maxLength={LIMITS.role} onChange={(e) => setP({ ...p, role: e.target.value })} placeholder="例如：設備工程師、生產技術員、行政助理" />
+      </label>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div>
+          <p className="mb-1.5 text-[0.9375rem] font-semibold">產業</p>
+          <Segmented label="產業" value={p.track} onChange={(v) => setP({ ...p, track: v })} items={[{ key: 'general', label: '一般企業' }, { key: 'fab', label: '科技廠' }]} />
+        </div>
+        <div>
+          <p className="mb-1.5 text-[0.9375rem] font-semibold">工作經驗</p>
+          <Segmented label="工作經驗" value={p.seniority} onChange={(v) => setP({ ...p, seniority: v })} items={[{ key: 'fresh', label: '新鮮人' }, { key: 'experienced', label: '有工作經驗' }]} />
+        </div>
+      </div>
+      <label className="block">
+        <span className="flex items-baseline justify-between gap-3">
+          <span className="text-[0.9375rem] font-semibold">職缺內容<span className="ml-2 text-sm font-normal text-muted">選填</span></span>
+          <span className="text-xs text-muted tabular-nums">{p.job.length}／{LIMITS.job}</span>
+        </span>
+        <textarea className="textarea mt-1.5 w-full" rows={5} value={p.job} maxLength={LIMITS.job} onChange={(e) => setP({ ...p, job: e.target.value })} placeholder="從職缺頁面複製「工作內容」與「條件要求」貼在這裡。" />
+      </label>
+    </div>
+  );
+}
+
+/** 履歷：上傳 PDF、Word、文字檔（在瀏覽器轉成文字），或直接貼上 */
+export function ResumeField({ p, setP }: { p: Profile; setP: (p: Profile) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState('');
+  const pick = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true); setMsg('');
+    try {
+      const text = await readResume(f);
+      setP({ ...p, resume: text.slice(0, LIMITS.resume) });
+      setMsg(text.length > LIMITS.resume ? `已讀取「${f.name}」，內容超過 ${LIMITS.resume} 字，只保留前 ${LIMITS.resume} 字，可自行刪減後再補上重點。` : `已讀取「${f.name}」，可在下方修改。`);
+    } catch (e) {
+      setMsg(e instanceof ResumeError ? e.message : '讀取檔案失敗。');
+    } finally { setBusy(false); }
+  };
+  return (
+    <div>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <span className="text-[0.9375rem] font-semibold">履歷<span className="ml-2 text-sm font-normal text-muted">選填</span></span>
+        <label className={`btn btn-sm bg-base-100 ${busy ? 'btn-disabled' : ''}`}>
+          <IconUpload size={16} />{busy ? '讀取中…' : '上傳檔案'}
+          <input type="file" accept={RESUME_ACCEPT} className="sr-only" disabled={busy} onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+        </label>
+      </div>
+      <p className="mt-1 text-xs text-muted">PDF、Word（.docx）或文字檔；檔案在瀏覽器裡轉成文字，不會上傳。</p>
+      {msg && <p className="mt-2 text-sm" role="status">{msg}</p>}
+      <textarea className="textarea mt-2 w-full" rows={7} value={p.resume} maxLength={LIMITS.resume} onChange={(e) => setP({ ...p, resume: e.target.value })} placeholder="或直接貼上履歷內容：學歷、工作經歷、專題、證照、技能。" />
+      <span className="mt-1 block text-right text-xs text-muted tabular-nums">{p.resume.length}／{LIMITS.resume}</span>
+    </div>
   );
 }
 

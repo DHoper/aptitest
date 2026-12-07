@@ -13,8 +13,10 @@ export interface Profile {
   role: string;
   track: TrackId;
   seniority: Seniority;
-  /** 學經歷摘要 */
-  background: string;
+  /** 履歷內容（上傳的檔案轉成文字，或直接貼上） */
+  resume: string;
+  /** 應徵職缺的內容（工作內容、條件），從職缺頁面複製貼上 */
+  job: string;
 }
 
 // ---------- 應答練習：單題回饋 ----------
@@ -84,7 +86,8 @@ export interface InterviewReport {
 export const LIMITS = {
   answer: 1500,
   role: 40,
-  background: 400,
+  resume: 3000,
+  job: 1500,
   question: 200,
   turns: 24,
   total: { min: 3, max: 8 },

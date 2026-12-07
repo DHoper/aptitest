@@ -4,8 +4,13 @@ import type { AnswerFeedback, InterviewReport, InterviewSetup, Profile, Turn } f
 /** 應答練習與模擬面試的本機資料：應徵資料、每題的作答紀錄、面試報告 */
 const store = createLocalStore('interview');
 
-export const EMPTY_PROFILE: Profile = { role: '', track: 'general', seniority: 'fresh', background: '' };
-export const loadProfile = (): Profile => ({ ...EMPTY_PROFILE, ...store.get<Partial<Profile>>('profile', {}) });
+export const EMPTY_PROFILE: Profile = { role: '', track: 'general', seniority: 'fresh', resume: '', job: '' };
+export const loadProfile = (): Profile => {
+  const p = store.get<Partial<Profile> & { background?: string }>('profile', {});
+  // 舊版的「學經歷摘要」改放進履歷
+  const { background, ...rest } = p;
+  return { ...EMPTY_PROFILE, ...rest, resume: rest.resume || background || '' };
+};
 export const saveProfile = (p: Profile) => store.set('profile', p);
 export const hasProfile = () => !!store.get<Partial<Profile>>('profile', {}).role;
 

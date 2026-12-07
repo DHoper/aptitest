@@ -8,9 +8,9 @@ import { Segmented } from '../../ui/layout';
 import { ConfirmDialog, FocusLayout } from '../tests/Runner';
 import { NotFoundPage } from '../../shell/pages';
 import { AiError, getReport, getTurn, useAiReady } from './ai';
-import { interviewOf, loadInterviews, loadProfile, saveInterview } from './store';
+import { interviewOf, loadInterviews, loadProfile, saveInterview, saveProfile } from './store';
 import { speak, speechSupported, stopSpeaking, ttsSupported, VoiceAnswer } from './speech';
-import { CopyButton, DimList, Dots, ProfileBar, profileLine, scoreWord, Thinking, useProfile } from './ui';
+import { CopyButton, DimList, Dots, JobFields, profileLine, ResumeField, scoreWord, Thinking, useProfile } from './ui';
 import interviewScene from '../../assets/scenes/interview.webp';
 
 const KINDS: Record<InterviewKind, { name: string; desc: string }> = {
@@ -36,52 +36,60 @@ export function InterviewHome() {
   const ok = aiReady && speechSupported;
   const cta = <Link to="/interview/run" className={`btn btn-primary ${ok ? '' : 'btn-disabled'}`} aria-disabled={!ok} tabIndex={ok ? undefined : -1}><IconPlayerPlay size={18} />開始面試</Link>;
 
-  return (
-    <Page title="模擬面試" sub="AI 擔任面試官，依你的應徵職務提問並追問，結束後提供逐題回饋。" cta={cta}>
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
-        <Panel title="面試設定">
-          <ProfileBar profile={profile} onChange={setProfile} />
-          <div className="mt-5 grid gap-5">
-            <div>
-              <p className="mb-1.5 text-[0.9375rem] font-semibold">面試類型</p>
-              <Segmented label="面試類型" value={s.kind} onChange={(k) => set({ kind: k })} items={(Object.keys(KINDS) as InterviewKind[]).map((k) => ({ key: k, label: KINDS[k].name }))} />
-              <p className="mt-1.5 text-sm text-muted">{KINDS[s.kind].desc}</p>
-            </div>
-            <div>
-              <p className="mb-1.5 text-[0.9375rem] font-semibold">題數</p>
-              <Segmented label="題數" value={String(s.total)} onChange={(v) => set({ total: Number(v) })} items={[3, 5, 8].map((n) => ({ key: String(n), label: `${n} 題` }))} />
-              <p className="mt-1.5 text-sm text-muted">不含追問，約 {s.total * 3}～{s.total * 4} 分鐘。</p>
-            </div>
-            {ttsSupported && (
-              <label className="flex cursor-pointer items-center gap-3">
-                <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={s.voice} onChange={(e) => set({ voice: e.target.checked })} />
-                <span className="text-[0.9375rem]">朗讀面試官的問題</span>
-              </label>
-            )}
-          </div>
-          <p className="well mt-5 text-sm leading-relaxed text-ink/80">比照實際面試，以語音回答，每題說完按停止再送出。</p>
-          {!speechSupported && <p className="mt-3 text-sm font-semibold text-error">語音作答需要使用 Chrome、Edge 或 Safari 瀏覽器。</p>}
-        </Panel>
+  const update = (p: typeof profile) => { setProfile(p); saveProfile(p); };
 
-        <Panel title="面試紀錄" bodyClass={records.length ? 'flush' : ''}>
-          {records.length ? (
-            <ul className="rows">
-              {records.map((r) => (
-                <li key={r.id}>
-                  <Link to={`/interview/report/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-base-200">
-                    <span className="min-w-0 flex-1">
-                      <span className="block font-medium">{KINDS[r.setup.kind].name}・{r.setup.total} 題</span>
-                      <span className="block truncate text-xs text-muted">{new Date(r.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}・{r.profile.role || '未填職務'}</span>
-                    </span>
-                    <Dots n={r.report.overall} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <Empty art={interviewScene} title="還沒有面試紀錄" text="完成一場模擬面試後，報告會保存在這裡。" />
-          )}
-        </Panel>
+  return (
+    <Page title="模擬面試" sub="AI 擔任面試官，依你的履歷與應徵職缺提問並追問，結束後提供逐題回饋。" cta={cta} wide>
+      <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-6">
+        <div className="grid min-w-0 gap-4 lg:gap-6">
+          <Panel title="應徵職缺"><JobFields p={profile} setP={update} /></Panel>
+          <Panel title="履歷"><ResumeField p={profile} setP={update} /></Panel>
+        </div>
+        <div className="grid content-start gap-4 lg:gap-6">
+          <Panel title="面試方式">
+            <div className="grid gap-5">
+              <div>
+                <p className="mb-1.5 text-[0.9375rem] font-semibold">面試類型</p>
+                <Segmented label="面試類型" value={s.kind} onChange={(k) => set({ kind: k })} items={(Object.keys(KINDS) as InterviewKind[]).map((k) => ({ key: k, label: KINDS[k].name }))} />
+                <p className="mt-1.5 text-sm text-muted">{KINDS[s.kind].desc}</p>
+              </div>
+              <div>
+                <p className="mb-1.5 text-[0.9375rem] font-semibold">題數</p>
+                <Segmented label="題數" value={String(s.total)} onChange={(v) => set({ total: Number(v) })} items={[3, 5, 8].map((n) => ({ key: String(n), label: `${n} 題` }))} />
+                <p className="mt-1.5 text-sm text-muted">不含追問，約 {s.total * 3}～{s.total * 4} 分鐘。</p>
+              </div>
+              {ttsSupported && (
+                <label className="flex cursor-pointer items-center gap-3">
+                  <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={s.voice} onChange={(e) => set({ voice: e.target.checked })} />
+                  <span className="text-[0.9375rem]">朗讀面試官的問題</span>
+                </label>
+              )}
+              <p className="well text-sm leading-relaxed text-ink/80">比照實際面試，以語音回答，每題說完按停止再送出。</p>
+              {!speechSupported && <p className="text-sm font-semibold text-error">語音作答需要使用 Chrome、Edge 或 Safari 瀏覽器。</p>}
+              <div className="hidden lg:block">{cta}</div>
+            </div>
+          </Panel>
+
+          <Panel title="面試紀錄" bodyClass={records.length ? 'flush' : ''}>
+            {records.length ? (
+              <ul className="rows">
+                {records.map((r) => (
+                  <li key={r.id}>
+                    <Link to={`/interview/report/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-base-200">
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-medium">{KINDS[r.setup.kind].name}・{r.setup.total} 題</span>
+                        <span className="block truncate text-xs text-muted">{new Date(r.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}・{r.profile.role || '未填職務'}</span>
+                      </span>
+                      <Dots n={r.report.overall} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <Empty art={interviewScene} title="還沒有面試紀錄" text="完成一場模擬面試後，報告會保存在這裡。" />
+            )}
+          </Panel>
+        </div>
       </div>
     </Page>
   );
