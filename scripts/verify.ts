@@ -6,6 +6,7 @@ import { Rng, LEVEL_NAME, type Level, type Question } from '../src/engine/core';
 import { buildSection, levelsFor, single, TARGETS } from '../src/gen/sections';
 import { ALL_SECTIONS, EXAM_TRACKS } from '../src/features/tests/catalog';
 import { prodMathQ } from '../src/tracks/fab/prodmath';
+import { termsQ } from '../src/tracks/fab/terms';
 import { VOCAB } from '../src/tracks/fab/vocab-bank';
 import { DIMS, IDEAL, ITEMS, PAIRS } from '../src/features/tests/aptitude/bank';
 import { buildOrder, score as scoreAptitude } from '../src/features/tests/aptitude/scoring';
@@ -62,7 +63,7 @@ const GENS: [string, (r: Rng, l: Level) => Question][] = [
   ['校對作業', proofQ], ['比較作業', compareQ],
   ['九宮格', matrixQ], ['指針', dialQ], ['找不同', oddOneQ], ['歸納推理', inductionQ], ['三段論', syllogismQ], ['排序', orderQ], ['條件排程', scheduleQ],
   ['數字記憶', digitQ], ['圖像記憶', imageQ],
-  ['產線計算', prodMathQ],
+  ['產線計算', prodMathQ], ['名詞記憶', termsQ],
 ];
 // 題目的「內容指紋」：題目文字＋選項＋答案＋解析，再加上題幹的文字內容
 const textOf = (node: any): string => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(textOf).join('|') : node.props ? JSON.stringify(Object.fromEntries(Object.entries(node.props).filter(([k]) => k !== 'children'))) + textOf(node.props.children) : '';
