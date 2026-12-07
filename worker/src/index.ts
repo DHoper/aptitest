@@ -14,6 +14,7 @@ import {
 } from '../../shared/ai';
 import { answerFeedbackPrompt, openingPrompt, reportPrompt, talkMessages } from './prompts';
 import { transcribe, type SpeechAI } from './transcribe';
+import { invented, quoted } from './grounding';
 import { inventsFacts, paceOf, repeats, stateOf, wandering } from './flow';
 import { mockFeedback, mockOpening, mockReport, mockTalk } from './mock';
 
@@ -178,15 +179,45 @@ function dims(v: unknown, names: [string, string][]): Dim[] {
   });
 }
 
+/* ---------- 正確性檢查：引用對不上原文、示範回答多了沒說過的事，就退回給模型改一次 ---------- */
+type Raw = Record<string, unknown>;
+type Point = { point?: unknown; quote?: unknown };
+const pts = (v: unknown) => (Array.isArray(v) ? (v as unknown[]) : []).map((x): { point: string; quote: string } =>
+  typeof x === 'string' ? { point: x, quote: '' } : { point: str((x as Point)?.point, 200), quote: str((x as Point)?.quote, 200) });
+const quoteOk = (p: { quote: string }, source: string, need: boolean) => (p.quote ? quoted(p.quote, source) : !need);
+
+/** 問一次；audit 找到問題就把問題列給模型、要它整份重寫一次（只重寫一次，之後由呼叫端把仍有問題的部分拿掉） */
+async function askChecked(env: Env, p: { system: string; user: string }, maxTokens: number, temperature: number, audit: (raw: Raw) => string[]): Promise<Raw> {
+  const first = await ask(env, p, maxTokens, temperature);
+  const problems = audit(first);
+  if (!problems.length) return first;
+  try {
+    return await chat(env, [
+      { role: 'system', content: p.system },
+      { role: 'user', content: p.user },
+      { role: 'assistant', content: JSON.stringify(first) },
+      { role: 'user', content: `上面的回覆有這些和原文不符的地方：\n${problems.map((x) => `- ${x}`).join('\n')}\n請修正：引用一定要是原文逐字摘錄，找不到就刪掉那一點或給空字串；示範回答裡求職者沒說過的內容改成【請補充：…】。其他部分維持原判斷，輸出完整 JSON。` },
+    ], maxTokens, temperature);
+  } catch { return first; }
+}
+
 async function answerFeedback(r: AnswerFeedbackRequest, env: Env): Promise<AnswerFeedback> {
-  const raw = env.MOCK === '1' ? mockFeedback(r) : await ask(env, answerFeedbackPrompt(r), 1400);
+  const facts = [r.answer, r.question, r.profile.role, r.profile.resume, r.profile.job].join('\n');
+  const audit = (raw: Raw) => [
+    ...pts(raw.strengths).filter((x) => !quoteOk(x, r.answer, true)).map((x) => `strengths「${x.point}」的 quote「${x.quote}」不在回答原文裡`),
+    ...pts(raw.improve).filter((x) => !quoteOk(x, r.answer, false)).map((x) => `improve「${x.point}」的 quote「${x.quote}」不在回答原文裡`),
+    ...invented(str(raw.revised, 1200), facts).map((w) => `revised 出現求職者沒說過的「${w}」`),
+  ];
+  const raw = env.MOCK === '1' ? mockFeedback(r) : await askChecked(env, answerFeedbackPrompt(r), 1800, 0.2, audit);
+  const revised = str(raw.revised, 1200);
   return {
     overall: score(raw.overall),
     verdict: str(raw.verdict, 120),
     dims: dims(raw.dims, [['relevance', '切題'], ['evidence', '具體例子'], ['structure', '結構'], ['fit', '職務連結'], ['tone', '態度與用詞']]),
-    strengths: list(raw.strengths, 3),
-    improve: list(raw.improve, 3),
-    revised: str(raw.revised, 1200),
+    strengths: pts(raw.strengths).filter((x) => x.point && quoteOk(x, r.answer, true)).map((x) => x.point).slice(0, 3),
+    improve: pts(raw.improve).filter((x) => x.point && quoteOk(x, r.answer, false)).map((x) => x.point).slice(0, 3),
+    // 改寫版還是多了沒說過的事：寧可不給
+    revised: invented(revised, facts).length ? '' : revised,
     followups: list(raw.followups, 3),
   };
 }
@@ -225,17 +256,39 @@ async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
 
 async function report(r: ReportRequest, env: Env): Promise<InterviewReport> {
   if (!r.turns.length) throw new HttpError(400, '沒有面試紀錄');
-  const raw = env.MOCK === '1' ? mockReport(r) : await ask(env, reportPrompt(r), 7000, 0.2);
-  const qs = Array.isArray(raw.questions) ? (raw.questions as Record<string, unknown>[]) : [];
+  const all = r.turns.map((t) => t.a).join('\n');
+  const facts = [...r.turns.flatMap((t) => [t.q, t.a]), r.profile.role, r.profile.resume, r.profile.job].join('\n');
+  /** 第 i 筆紀錄對應的 AI 回饋（依 n 對，沒有 n 才依順序） */
+  const pick = (raw: Raw, i: number) => {
+    const qs = Array.isArray(raw.questions) ? (raw.questions as Raw[]) : [];
+    return qs.find((x) => Number(x?.n) === i + 1) ?? (qs.some((x) => x?.n !== undefined) ? undefined : qs[i]);
+  };
+  const badQuote = (raw: Raw, i: number) => { const q = str(pick(raw, i)?.quote, 200); return !!q && !quoted(q, r.turns[i].a); };
+  const audit = (raw: Raw) => [
+    ...pts(raw.strengths).filter((x) => !quoteOk(x, all, true)).map((x) => `strengths「${x.point}」的 quote「${x.quote}」不在任何回答原文裡`),
+    ...r.turns.flatMap((t, i) => [
+      ...(badQuote(raw, i) ? [`第 ${i + 1} 筆的 quote「${str(pick(raw, i)?.quote, 200)}」不在這段回答原文裡`] : []),
+      ...invented(str(pick(raw, i)?.sample, 500), facts).map((w) => `第 ${i + 1} 筆的 sample 出現求職者沒說過的「${w}」`),
+    ]),
+  ];
+  const raw = env.MOCK === '1' ? mockReport(r) : await askChecked(env, reportPrompt(r), 8000, 0.2, audit);
   return {
     overall: score(raw.overall),
     verdict: str(raw.verdict, 160),
     summary: str(raw.summary, 400),
     dims: dims(raw.dims, [['clarity', '表達清楚'], ['evidence', '內容具體'], ['fit', '職務適配'], ['attitude', '態度'], ['adapt', '應變']]),
-    strengths: list(raw.strengths, 3),
+    strengths: pts(raw.strengths).filter((x) => x.point && quoteOk(x, all, true)).map((x) => x.point).slice(0, 3),
     questions: r.turns.map((_, i) => {
-      const q = qs.find((x) => Number(x?.n) === i + 1) ?? (qs.some((x) => x?.n !== undefined) ? undefined : qs[i]);
-      return { score: q ? score(q.score) : undefined, comment: str(q?.comment, 200), better: str(q?.better, 300), sample: str(q?.sample, 500) };
+      const q = pick(raw, i);
+      const sample = str(q?.sample, 600);
+      // 評語引用了回答裡沒有的話，代表它評的不是這段回答：拿掉評語與建議，只留分數
+      const wrong = badQuote(raw, i);
+      return {
+        score: q ? score(q.score) : undefined,
+        comment: wrong ? '' : str(q?.comment, 240),
+        better: wrong ? '' : str(q?.better, 400),
+        sample: invented(sample, facts).length ? '' : sample,
+      };
     }),
     next: list(raw.next, 3),
   };

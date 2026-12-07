@@ -4,6 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import worker from '../worker/src/index';
+import { invented, quoted } from '../worker/src/grounding';
 import { inventsFacts, paceOf, repeats, stateOf, wandering } from '../worker/src/flow';
 import { talkMessages } from '../worker/src/prompts';
 import { LIMITS, type Turn, type TurnRequest } from '../shared/ai';
@@ -52,4 +53,20 @@ assert.equal(stateOf(req(2), paceOf(req(2)), 'end'), 'end');
 assert.ok(repeats('你可以說說實習做了什麼嗎？', { ...req(0), turns: [{ q: '你可以說說實習做了什麼嗎', a: '' }] }));
 assert.ok(inventsFacts('新人訓練一到兩個月。', ''));
 assert.ok(!inventsFacts('這個我沒辦法確定。', ''));
+// 回饋的正確性檢查
+const said = '我在實習的時候，就是負責機台的保養，然後有異常就先停機回報工程師。';
+assert.ok(quoted('有異常就先停機回報工程師', said));
+assert.ok(quoted('有異常就停機回報工程師', said), '省略一兩個字仍算引用');
+assert.ok(!quoted('每天記錄溫度和壓力', said), '沒說過的話不算引用');
+assert.ok(!quoted('', said));
+assert.deepEqual(invented('我實習時負責機台保養，遇到異常會先停機回報。', said), []);
+assert.deepEqual(invented('我負責【請補充：保養的項目，例如 PM 檢查】，做了【請補充：多久，例如 3 個月】。', said), [], '提示裡的例子不算');
+assert.deepEqual(invented('我實習 6 個月，用 SPC 系統記錄數據。', said).sort(), ['6', 'SPC'].sort());
+assert.deepEqual(invented('我做了兩年。', said), ['兩年']);
+assert.deepEqual(invented('我做了兩年。', '做了兩年倉管'), []);
+// 單題回饋與報告：模擬模式也要通過檢查，欄位都在
+{
+  const f = await post('/v1/answer-feedback', { profile, question: '說說你的實習經驗', answer: said });
+  assert.ok(f.strengths.length && f.revised);
+}
 console.log('模擬面試流程：全部通過');

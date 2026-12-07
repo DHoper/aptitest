@@ -17,8 +17,9 @@ export function mockFeedback(r: AnswerFeedbackRequest): Record<string, unknown> 
       { key: 'fit', score: 2, comment: '沒有連回應徵的職務。' },
       { key: 'tone', score: 4, comment: '語氣誠懇。' },
     ],
-    strengths: ['語氣誠懇、態度正面。'],
-    improve: ['補一個實際發生過的例子。', '最後一句連回這份工作。'],
+    said: [r.answer.slice(0, 40)],
+    strengths: [{ point: '有直接回應題目。', quote: r.answer.slice(0, 8) }],
+    improve: [{ point: '補一個實際發生過的例子。', quote: '' }, { point: '最後一句連回這份工作。', quote: '' }],
     revised: `【測試資料】${r.answer.slice(0, 60)}……舉例來說，【請補充：一次實際的經驗】。這也是我認為自己適合這份工作的原因。`,
     followups: ['可以舉一個實際的例子嗎？', '這個經驗對你應徵這份工作有什麼幫助？'],
   };
@@ -44,8 +45,8 @@ export function mockReport(r: ReportRequest): Record<string, unknown> {
       { key: 'adapt', score: 3, comment: '追問時能補充。' },
     ],
     verdict: '【測試資料】有機會，但要補具體例子。',
-    strengths: ['語氣誠懇。'],
-    questions: r.turns.map((t, i) => ({ n: i + 1, score: t.a.length < 30 ? 2 : 4, sample: '【測試資料】我在實習時負責【請補充：工作內容】。', comment: t.a.length < 30 ? '回答太短。' : '方向正確。', better: '先講結論，再用一個實際例子支持。' })),
+    strengths: r.turns.some((t) => t.a.length >= 4) ? [{ point: '有回應面試官的問題。', quote: r.turns.find((t) => t.a.length >= 4)!.a.slice(0, 6) }] : [],
+    questions: r.turns.map((t, i) => ({ n: i + 1, said: t.a.slice(0, 30) || '沒有回答', quote: t.a.slice(0, 6), score: t.a.length < 30 ? 2 : 4, sample: '【測試資料】我在實習時負責【請補充：工作內容】。', comment: t.a.length < 30 ? '回答太短。' : '方向正確。', better: '先講結論，再用一個實際例子支持。' })),
     next: ['準備三個能重複使用的具體經驗。', '每題最後連回應徵的職務。'],
   };
 }

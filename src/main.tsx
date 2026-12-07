@@ -14,6 +14,13 @@ import { AboutPage } from './shell/AboutPage';
 
 document.title = SITE.name;
 
+/* 不支援 field-sizing 的瀏覽器（較舊的 Safari、Firefox）：輸入時讓多行輸入框跟著內容長高 */
+if (!CSS.supports('field-sizing', 'content')) {
+  const fit = (t: HTMLTextAreaElement) => { t.style.height = 'auto'; t.style.height = `${t.scrollHeight + 4}px`; };
+  document.addEventListener('input', (e) => { if (e.target instanceof HTMLTextAreaElement) fit(e.target); });
+  document.addEventListener('focusin', (e) => { if (e.target instanceof HTMLTextAreaElement) fit(e.target); });
+}
+
 // 每個功能模組的路由都從登記處自動產生，新增功能不用改這裡
 const featureRoutes: RouteObject[] = FEATURES.map((f) => ({
   path: f.id,

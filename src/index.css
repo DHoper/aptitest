@@ -457,13 +457,19 @@ button.card-line:active {
 .landing .site-foot-inner { max-width: 76rem; }
 @media (min-width: 48rem) { .landing .site-foot-inner { padding-inline: 2rem; } }
 
+/* 多行輸入框：隨內容自動長高，不出現框內的捲軸，整頁一起捲動 */
+textarea { resize: none; scrollbar-width: none; }
+textarea::-webkit-scrollbar { display: none; }
+textarea.textarea { min-height: 6lh; }
+@supports (field-sizing: content) { textarea { field-sizing: content; } }
+
 /* =====================================================================
  * 應答練習與模擬面試
  * ===================================================================== */
 .answer-box { border: 2px solid var(--color-line); border-radius: var(--radius-field); background: var(--color-base-100); transition: border-color 0.15s, box-shadow 0.15s; }
 .answer-box:focus-within { border-color: var(--color-ink); }
 .answer-live { border-color: var(--color-error); box-shadow: 0 0 0 4px color-mix(in oklab, var(--color-error) 14%, transparent); }
-.answer-text { display: block; width: 100%; resize: vertical; min-height: 8rem; padding: 0.875rem 1rem; background: transparent; font-size: 1rem; line-height: 1.8; outline: none; }
+.answer-text { display: block; width: 100%; resize: none; min-height: 8rem; padding: 0.875rem 1rem; background: transparent; font-size: 1rem; line-height: 1.8; outline: none; }
 .answer-tools { display: flex; align-items: center; gap: 0.5rem; padding: 0.5rem 0.75rem; border-top: 2px solid var(--color-line); }
 .rec-dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; background: #fff; animation: rec 1s ease-in-out infinite; }
 @keyframes rec { 50% { opacity: 0.25; } }
