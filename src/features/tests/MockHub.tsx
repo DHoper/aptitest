@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { IconClock, IconListNumbers, IconPlayerPlay } from '@tabler/icons-react';
+import { IconCheck, IconChecks, IconClock, IconListNumbers, IconPlayerPlay } from '@tabler/icons-react';
 import { TARGETS, type TargetKey } from '../../gen/sections';
 import { PLANNED_TRACKS } from '../../core/tracks';
 import { prefs } from '../../core/prefs';
@@ -82,7 +82,7 @@ export function MockHub() {
 
           <div className="mt-6 mb-2 flex items-baseline justify-between gap-3">
             <h3 className="font-sans text-[0.9375rem] font-semibold">考試項目</h3>
-            {partial && <button type="button" className="text-sm font-semibold text-primary hover:underline" onClick={() => setOff(new Set())}>全選</button>}
+            {partial && <button type="button" className="btn btn-xs h-7 gap-1 bg-base-100 px-2.5" onClick={() => setOff(new Set())}><IconChecks size={16} stroke={2.4} />全選</button>}
           </div>
           <ol className="rows overflow-hidden rounded-field border-2 border-line">
             {role.sections.map((x, i) => {
@@ -90,7 +90,8 @@ export function MockHub() {
               return (
                 <li key={x.key}>
                   <label className={`flex cursor-pointer items-center gap-3 px-3 py-2.5 transition-colors hover:bg-base-200/60 md:px-4 ${on ? '' : 'opacity-55'}`}>
-                    <input type="checkbox" className="checkbox checkbox-primary checkbox-sm" checked={on} onChange={() => toggle(x.key)} aria-label={`考${x.name}`} />
+                    <input type="checkbox" className="peer sr-only" checked={on} onChange={() => toggle(x.key)} aria-label={`考${x.name}`} />
+                    <span className="tick" aria-hidden><IconCheck size={15} stroke={3.2} /></span>
                     <span className="w-4 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>
                     <img src={SECTION_ICONS[x.key]} alt="" className="size-8 shrink-0" />
                     <span className="min-w-0 flex-1">
