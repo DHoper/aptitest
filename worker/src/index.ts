@@ -12,8 +12,9 @@ import {
   LIMITS, type AnswerFeedback, type AnswerFeedbackRequest, type Dim, type InterviewReport, type Profile,
   type ReportRequest, type Turn, type TurnRequest, type TurnResponse,
 } from '../../shared/ai';
-import { answerFeedbackPrompt, openingPrompt, reportPrompt, TURN_MARK, turnMessages, type TurnStage } from './prompts';
-import { mockFeedback, mockOpening, mockReport, mockTurnText } from './mock';
+import { answerFeedbackPrompt, judgePrompt, openingPrompt, reportPrompt, reversePrompt, speakMessages } from './prompts';
+import { buildPlan, decide, inventsFacts, mustAreas, toJudge } from './flow';
+import { mockFeedback, mockJudge, mockOpening, mockReport, mockReverse, mockSay } from './mock';
 
 export interface Env {
   DEEPSEEK_API_KEY?: string;
@@ -71,7 +72,7 @@ export default {
 // ---------- 輸入檢查 ----------
 async function readBody(req: Request): Promise<Record<string, unknown>> {
   const text = await req.text();
-  if (text.length > 30_000) throw new HttpError(413, '內容太長');
+  if (text.length > 60_000) throw new HttpError(413, '內容太長');
   try { return JSON.parse(text); } catch { throw new HttpError(400, '格式錯誤'); }
 }
 /** 去掉角括號，避免使用者的文字跳出提示詞裡的標籤 */
@@ -101,7 +102,7 @@ function parseTurn(b: Record<string, unknown>): TurnRequest & ReportRequest {
     return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), followUp: x.followUp === true, reverse: x.reverse === true };
   });
   const plan = (Array.isArray(b.plan) ? b.plan : []).slice(0, LIMITS.total.max).map((x) => clean(x, 80)).filter(Boolean);
-  return { profile: parseProfile(b.profile), setup: { kind: s.kind === 'hr' ? 'hr' : 'manager', total }, turns, plan };
+  return { profile: parseProfile(b.profile), setup: { kind: s.kind === 'hr' ? 'hr' : 'manager', style: s.style === 'easy' || s.style === 'strict' ? s.style : 'normal', total }, turns, plan };
 }
 
 // ---------- 呼叫 DeepSeek ----------
@@ -169,47 +170,75 @@ async function answerFeedback(r: AnswerFeedbackRequest, env: Env): Promise<Answe
   };
 }
 
+/** 面試官說的話：去掉括號說明、引號與多餘換行 */
+const spoken = (t: string) => t.replace(/[（(【[][^）)】\]]*[）)】\]]/g, '').replace(/#\S+/g, '').replace(/^["「『]|["」』]$/g, '').replace(/\s*\n+\s*/g, '').trim().slice(0, LIMITS.question);
+
+const CLOSING = {
+  manager: '好，那今天就先聊到這邊。謝謝你特地過來，後續有結果，人資會再跟你聯絡。',
+  hr: '好，那今天就先到這邊。謝謝你特地過來，後續有結果我會再跟你聯絡。',
+};
+const UNSURE = {
+  manager: '這部分我不想隨便跟你講，之後請人資跟你說明會比較準。',
+  hr: '這部分要等正式核定才能確定，錄取的話我會再跟你說明。',
+};
+
 async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
+  const mock = env.MOCK === '1';
   // 開場：打招呼、請對方自我介紹，同時依履歷與職缺排好整場的提問方向
   if (!r.turns.length) {
-    const raw = env.MOCK === '1' ? mockOpening(r) : await ask(env, openingPrompt(r), 500, 1.0);
-    const plan = list(raw.plan, r.setup.total).map((x) => x.slice(0, 80));
-    return { done: false, question: str(raw.opening, LIMITS.question) || '你好，謝謝你今天過來。先請你簡單自我介紹一下。', followUp: false, plan };
+    const raw = mock ? mockOpening(r) : await ask(env, openingPrompt(r, mustAreas(r)), 900, 0.8);
+    return { done: false, question: spoken(str(raw.opening)) || '你好，謝謝你今天過來。先請你簡單自我介紹一下。', followUp: false, plan: buildPlan(r, raw.plan) };
   }
-  const mainAsked = r.turns.filter((t) => !t.followUp && !t.reverse).length;
   const last = r.turns[r.turns.length - 1];
-  const follows = r.turns.filter((t) => t.followUp).length;
-  const mayFollow = !last.followUp && !last.reverse && follows < Math.ceil(r.setup.total / 2);
-  const needMain = mainAsked < r.setup.total;
-  // 流程：主問題（可追問）→ 收尾反問「有沒有想問的」→ 回應對方的問題並結束
-  const stage: TurnStage = last.reverse || r.turns.length >= LIMITS.turns - 1 ? 'closing' : needMain ? 'main' : mayFollow ? 'wrap' : 'reverse';
+  if (last.reverse) return answerReverse(r, env);
 
-  let text: string;
-  if (env.MOCK === '1') {
-    text = mockTurnText(r, stage, mayFollow);
-  } else {
-    const t = turnMessages(r, stage, mayFollow, mainAsked);
-    // DeepSeek 建議一般對話用 1.3；面試官要穩定一點，用 1.1
-    text = await complete(env, [{ role: 'system', content: t.system }, ...t.messages], 400, 1.1);
-  }
-  const said = text.replace(/#(追問|下一題|反問|結束)/g, '').replace(/[ \t]+\n/g, '\n').trim().slice(0, LIMITS.question);
-  if (stage === 'closing') return { done: true, closing: said || '好，今天就先到這邊，謝謝你過來，之後會再通知你結果。' };
-  const followUp = text.includes(TURN_MARK.follow) && mayFollow && stage !== 'reverse';
-  if (followUp) return { done: false, question: said, followUp: true };
-  if (stage === 'main') return { done: false, question: said || '好，那可以再多說一點你過去實際負責過的工作嗎？', followUp: false };
-  // wrap 沒有追問、或 reverse：進入反問
-  return { done: false, question: text.includes(TURN_MARK.reverse) && said ? said : '好，我這邊想了解的差不多了。你有沒有什麼想問我們的？', followUp: false, reverse: true };
+  // 沒有回答就不必判讀；判讀失敗時當成一般回答，面試照常進行
+  const judge = !last.a ? toJudge({ type: 'none' })
+    : toJudge(mock ? mockJudge(r) : await ask(env, judgePrompt(r), 120, 0.1).catch((e) => {
+      if (e instanceof HttpError && e.status !== 502) throw e;
+      return {};
+    }));
+  const task = decide(r, judge);
+  if (task.kind === 'reverse') return { done: false, question: '好，我這邊想了解的差不多了。你有沒有什麼想問我的？', followUp: false, reverse: true };
+  const say = spoken(mock ? mockSay(task) : await talk(env, speakMessages(r, task)));
+  const followUp = task.kind !== 'next';
+  return { done: false, question: say || (followUp ? '這部分可以再多說一點嗎？' : '那我們聊下一個部分，可以說說你過去最相關的一段經驗嗎？'), followUp };
+}
+
+const talk = (env: Env, t: { system: string; messages: Msg[] }) => complete(env, [{ role: 'system', content: t.system }, ...t.messages], 300, 0.9);
+
+/** 反問：回答對方的問題，最多兩輪，結語固定 */
+async function answerReverse(r: TurnRequest, env: Env): Promise<TurnResponse> {
+  const { kind } = r.setup;
+  const last = r.turns[r.turns.length - 1];
+  if (!last.a) return { done: true, closing: CLOSING[kind] };
+  const get = async () => (env.MOCK === '1' ? mockReverse(r) : await ask(env, reversePrompt(r), 300, 0.5));
+  // 回答裡的反問句拿掉，統一由後端接「還有其他想問的嗎」
+  const answerOf = (x: Record<string, unknown>) => (spoken(str(x.say)).match(/[^。！？!?]+[。！？!?]*/g) ?? []).filter((p) => !/[？?]/.test(p)).map((p) => (/[。！!]$/.test(p) ? p : `${p}。`)).join('');
+  let raw = await get();
+  if (raw.asked !== true) return { done: true, closing: CLOSING[kind] };
+  let say = answerOf(raw);
+  if (inventsFacts(say, r.profile.job)) { raw = await get(); say = answerOf(raw); }
+  if (!say || inventsFacts(say, r.profile.job)) say = UNSURE[kind];
+  const rounds = r.turns.filter((t) => t.reverse).length;
+  if (rounds < 2 && r.turns.length < LIMITS.turns - 1) return { done: false, question: `${say}還有其他想問的嗎？`, followUp: false, reverse: true };
+  return { done: true, closing: `${say}${CLOSING[kind]}`.slice(0, LIMITS.question) };
 }
 
 async function report(r: ReportRequest, env: Env): Promise<InterviewReport> {
   if (!r.turns.length) throw new HttpError(400, '沒有面試紀錄');
-  const raw = env.MOCK === '1' ? mockReport(r) : await ask(env, reportPrompt(r), 2200);
+  const raw = env.MOCK === '1' ? mockReport(r) : await ask(env, reportPrompt(r), 7000, 0.2);
   const qs = Array.isArray(raw.questions) ? (raw.questions as Record<string, unknown>[]) : [];
   return {
     overall: score(raw.overall),
+    verdict: str(raw.verdict, 160),
     summary: str(raw.summary, 400),
     dims: dims(raw.dims, [['clarity', '表達清楚'], ['evidence', '內容具體'], ['fit', '職務適配'], ['attitude', '態度'], ['adapt', '應變']]),
-    questions: r.turns.map((_, i) => ({ comment: str(qs[i]?.comment, 200), better: str(qs[i]?.better, 300) })),
+    strengths: list(raw.strengths, 3),
+    questions: r.turns.map((_, i) => {
+      const q = qs.find((x) => Number(x?.n) === i + 1) ?? (qs.some((x) => x?.n !== undefined) ? undefined : qs[i]);
+      return { score: q ? score(q.score) : undefined, comment: str(q?.comment, 200), better: str(q?.better, 300), sample: str(q?.sample, 500) };
+    }),
     next: list(raw.next, 3),
   };
 }

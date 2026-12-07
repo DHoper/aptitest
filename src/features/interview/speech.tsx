@@ -67,6 +67,8 @@ export function useDictation({ lang, record, onFinal, onAudio, onStopped }: {
     if (record && !MOBILE && typeof MediaRecorder !== 'undefined') {
       try {
         const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        // 等待麥克風時使用者已離開
+        if (!want.current) { stream.getTracks().forEach((t) => t.stop()); return; }
         const mr = new MediaRecorder(stream);
         const chunks: Blob[] = [];
         mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
@@ -175,87 +177,6 @@ export function AnswerBox({ value, onChange, lang = 'zh', max, record, onAudio, 
         <span className="ml-auto text-xs text-muted tabular-nums">{value.length}／{max}</span>
       </div>
       {d.error && <p className="border-t-2 border-line px-4 py-2 text-sm text-error">{d.error}</p>}
-    </div>
-  );
-}
-
-/** 朗讀文字（面試官的問題） */
-export function speak(text: string) {
-  if (typeof speechSynthesis === 'undefined') return;
-  speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
-  u.lang = 'zh-TW';
-  const v = speechSynthesis.getVoices().find((x) => x.lang === 'zh-TW') ?? speechSynthesis.getVoices().find((x) => x.lang.startsWith('zh'));
-  if (v) u.voice = v;
-  u.rate = 1;
-  speechSynthesis.speak(u);
-}
-export const stopSpeaking = () => { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); };
-export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
-
-/**
- * 只用語音作答（模擬面試）：按下麥克風開始說，說完按「回答完畢」就送出，
- * 比照實際面試不能打字、不能跳過。
- */
-export function VoiceAnswer({ onDone, onAudio, max }: {
-  onDone: (text: string) => void; onAudio?: (url: string) => void; max: number;
-}) {
-  const text = useRef('');
-  const [shown, setShown] = useState('');
-  const [startAt, setStartAt] = useState(0);
-  const [now, setNow] = useState(0);
-  const [empty, setEmpty] = useState(false);
-  const [sending, setSending] = useState(false);
-  const d = useDictation({
-    lang: 'zh', record: true, onAudio: (u) => onAudio?.(u),
-    onFinal: (t) => {
-      if (!t) return;
-      const cur = text.current;
-      const sep = cur && !/[\s，。！？、,.!?]$/.test(cur) ? '，' : '';
-      text.current = (cur + sep + t).slice(0, max);
-      setShown(text.current);
-    },
-    onStopped: () => {
-      const t = text.current.trim();
-      if (!t) { setEmpty(true); setSending(false); return; }
-      onDone(t);
-    },
-  });
-  useEffect(() => {
-    if (!d.listening) return;
-    const t = window.setInterval(() => setNow(Date.now()), 500);
-    return () => window.clearInterval(t);
-  }, [d.listening]);
-  const sec = d.listening ? Math.max(0, Math.floor((now - startAt) / 1000)) : 0;
-  const start = () => { stopSpeaking(); setEmpty(false); setStartAt(Date.now()); setNow(Date.now()); d.start(); };
-  const done = () => { setSending(true); d.stop(); };
-
-  if (!d.supported) {
-    return <p className="text-center text-[0.9375rem] font-semibold text-error">語音作答需要使用 Chrome、Edge 或 Safari 瀏覽器。</p>;
-  }
-  return (
-    <div className="grid justify-items-center gap-4">
-      {d.listening ? (
-        <button type="button" className="voice-btn voice-on" onClick={done} aria-label="回答完畢，送出">
-          <IconPlayerStopFilled size={34} />
-        </button>
-      ) : (
-        <button type="button" className="voice-btn" onClick={start} disabled={sending} aria-label="開始回答">
-          <IconMicrophone size={34} />
-        </button>
-      )}
-      <p className="text-center text-[0.9375rem] font-semibold tabular-nums" role="status">
-        {sending ? '送出中…'
-          : d.listening ? <span className="text-error">回答中 {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}・說完按停止鍵就會送出</span>
-          : '按下麥克風開始回答'}
-      </p>
-      {(shown || d.interim) && (
-        <div className="well w-full text-[0.9375rem] leading-relaxed">
-          {shown}<span className="text-muted">{d.interim}</span>
-        </div>
-      )}
-      {empty && <p className="text-center text-sm text-error">沒有收到你的回答，請確認麥克風後再按一次開始。</p>}
-      {d.error && <p className="text-center text-sm text-error">{d.error}</p>}
     </div>
   );
 }

@@ -1,7 +1,9 @@
 import { IconMessages, IconMicrophone } from '@tabler/icons-react';
 import type { FeatureModule } from '../../core/types';
 import { AnswersPage } from './AnswersPage';
-import { InterviewHome, InterviewReportPage, InterviewRun } from './InterviewPages';
+import { InterviewHome } from './InterviewHome';
+import { InterviewReportPage } from './InterviewReport';
+import { InterviewRun } from './InterviewRun';
 import interviewArt from '../../assets/icons/interview.webp';
 import practiceArt from '../../assets/icons/practice.webp';
 import interviewScene from '../../assets/scenes/interview.webp';

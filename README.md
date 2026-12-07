@@ -114,6 +114,7 @@ python3 scripts/check-mobile.py   # 模擬 Android 手機，檢查有沒有元�
 - 題庫：`src/features/interview/bank.ts`（通用＋科技廠常見面試題，每題附面試官想確認的事、回答方式、常見地雷）。
 - 作答：打字，或用瀏覽器內建的語音辨識（繁體中文；英文題改用英文辨識）。模擬面試同時錄音，可在報告中回放，只保留到關閉頁面。
 - AI：`worker/` 是 Cloudflare Worker，呼叫 DeepSeek；提示詞在後端，前後端共用的資料格式在 `shared/ai.ts`。部署步驟見 `worker/README.md`。
+- 模擬面試的流程（追問、換題、反問、結束）由 `worker/src/flow.ts` 決定，模型只判讀回答與說話；`npx tsx scripts/interview-check.ts` 檢查流程（已包含在 `npm run check`）。
 - 網站在建置時讀取 `VITE_AI_ENDPOINT`（GitHub Actions 的 `AI_ENDPOINT` 變數）；沒有設定時，這兩個功能顯示「尚未開放」，不會送出任何資料。
 - 本機測試：`npx tsx scripts/ai-dev-server.ts` 啟動模擬模式的後端。
 

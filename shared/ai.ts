@@ -6,6 +6,8 @@
 export type TrackId = 'general' | 'fab';
 export type Seniority = 'fresh' | 'experienced';
 export type InterviewKind = 'manager' | 'hr';
+/** 面試官風格：親切、一般、嚴謹（追問較多） */
+export type InterviewStyle = 'easy' | 'normal' | 'strict';
 
 /** 使用者的應徵資料（存在瀏覽器） */
 export interface Profile {
@@ -58,6 +60,8 @@ export interface Turn {
 
 export interface InterviewSetup {
   kind: InterviewKind;
+  /** 沒有設定時為 normal */
+  style?: InterviewStyle;
   /** 主問題數（不含追問） */
   total: number;
 }
@@ -84,7 +88,12 @@ export interface InterviewReport {
   overall: number;
   summary: string;
   dims: Dim[];
-  questions: { comment: string; better: string }[];
+  /** 如果這是真的面試，會不會進下一關（舊紀錄沒有） */
+  verdict?: string;
+  /** 表現好的地方（舊紀錄沒有） */
+  strengths?: string[];
+  /** score、sample 舊紀錄沒有；sample 是依原意整理的示範回答 */
+  questions: { comment: string; better: string; score?: number; sample?: string }[];
   next: string[];
 }
 
