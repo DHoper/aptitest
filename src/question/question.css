@@ -1,0 +1,188 @@
+/* 題目的版面：題目格子、選項、題幹。所有題型共用。 */
+
+.board {
+  display: grid;
+  border: 2.2px solid var(--color-ink);
+  background: var(--color-ink);
+  gap: 2.2px;
+  width: max-content;
+  max-width: 100%;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.board-cell {
+  background: #fff;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  padding: 8%;
+}
+.board-empty {
+  background: repeating-linear-gradient(135deg, #fff 0 7px, #e6e4df 7px 9px);
+}
+.chip-text {
+  font-size: clamp(1.05rem, 3.6vw, 1.5rem);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.fig-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  justify-content: center;
+  align-items: flex-end;
+}
+.fig-num {
+  font: 700 13px "Noto Sans TC", sans-serif;
+  fill: var(--color-ink);
+}
+.fold-steps .fold-step {
+  position: relative;
+}
+.fold-steps .fold-step > span {
+  position: absolute;
+  left: -6px;
+  top: -6px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+}
+
+/* 文字題的題幹：左邊一條黑線 */
+.stem {
+  border-left: 4px solid var(--color-ink);
+  padding: 0.25rem 0 0.25rem 1rem;
+  line-height: 2;
+  font-size: 1.05rem;
+}
+
+.analogy {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-size: clamp(1.15rem, 4vw, 1.5rem);
+  font-weight: 700;
+}
+.analogy span {
+  border: 2px solid var(--color-ink);
+  border-radius: 10px;
+  padding: 0.3rem 0.8rem;
+  background: #fff;
+  min-width: 3.2em;
+  text-align: center;
+}
+.analogy i {
+  font-style: normal;
+  color: var(--color-muted);
+}
+.analogy b {
+  margin: 0 0.4rem;
+}
+.analogy .analogy-blank {
+  min-height: 2.4rem;
+  background: repeating-linear-gradient(135deg, #fff 0 7px, #e6e4df 7px 9px);
+}
+
+.pairs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.pairs span {
+  border: 2px solid var(--color-ink);
+  border-radius: 12px;
+  background: #fff;
+  padding: 0.9rem 0.75rem;
+  text-align: center;
+  font-size: clamp(1rem, 3.4vw, 1.25rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.04em;
+}
+
+.study-digits {
+  font-size: clamp(1.8rem, 8vw, 3rem);
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ---------- 選項 ---------- */
+.opt {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3.25rem;
+  padding: 0.75rem;
+  background: #fff;
+  border: 2px solid var(--color-line);
+  border-bottom-width: 5px;
+  border-radius: 14px;
+  font-size: 1.05rem;
+  font-weight: 500;
+  text-align: left;
+  transition: border-color 0.1s ease, background 0.1s ease;
+}
+.opt[data-layout="grid"] {
+  flex-direction: column;
+  padding: 1.6rem 0.6rem 0.8rem;
+}
+.opt[data-layout="list"] {
+  justify-content: flex-start;
+}
+.opt:hover:not(:disabled) {
+  border-color: #c9c6bf;
+}
+.opt[data-state="selected"] {
+  border-color: var(--color-primary);
+  background: #f1f4ff;
+}
+.opt[data-state="correct"] {
+  border-color: var(--color-success);
+  background: #eefaf4;
+}
+.opt[data-state="wrong"] {
+  border-color: var(--color-error);
+  background: #fdf0f0;
+}
+.opt-letter {
+  flex: none;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  border: 2px solid var(--color-ink);
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: grid;
+  place-items: center;
+  background: #fff;
+}
+.opt[data-layout="grid"] .opt-letter {
+  position: absolute;
+  top: 0.45rem;
+  left: 0.5rem;
+}
+.opt[data-state="selected"] .opt-letter {
+  background: var(--color-primary);
+  border-color: var(--color-primary);
+  color: #fff;
+}
+
+/* 文字題幹佔滿整列，不要置中 */
+.stem,
+.pairs {
+  width: 100%;
+}

@@ -1,0 +1,85 @@
+import { useMemo, useState } from 'react';
+import { Link, useParams } from 'react-router';
+import { IconClock, IconListNumbers, IconRefresh } from '@tabler/icons-react';
+import { Rng, type Question } from '../../engine/core';
+import { buildSection, sectionOf } from '../../gen/sections';
+import { QuestionView } from '../../question/QuestionView';
+import { NotFoundPage } from '../../shell/pages';
+
+/** 每一種題型各取一題當範例 */
+function samples(key: string, seed: number): Question[] {
+  const def = sectionOf(key)!;
+  const qs = buildSection(def, new Rng(seed));
+  const seen = new Map<string, Question>();
+  for (const q of qs) {
+    // 同一題型但畫法不同（例如九宮格與指針）也各放一題
+    const k = `${q.type}:${q.id.split('-')[0]}`;
+    if (!seen.has(k)) seen.set(k, q);
+  }
+  return [...seen.values()];
+}
+
+function Sample({ q, n }: { q: Question; n: number }) {
+  const [sel, setSel] = useState<number | null>(null);
+  return (
+    <article className="card-line p-6 md:p-8">
+      <div className="mb-5 flex items-center gap-2">
+        <span className="badge badge-neutral">範例 {n}</span>
+        <span className="badge badge-ghost border-line">{q.type}</span>
+      </div>
+      <QuestionView q={q} selected={sel} onSelect={sel === null ? setSel : undefined} reveal={sel !== null} />
+      {sel !== null && (
+        <button className="btn btn-sm mt-4 bg-base-100" onClick={() => setSel(null)}>重新作答</button>
+      )}
+    </article>
+  );
+}
+
+export function SectionPage() {
+  const { section = '' } = useParams();
+  const def = sectionOf(section);
+  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
+  const list = useMemo(() => (def ? samples(def.key, seed) : []), [def, seed]);
+  if (!def) return <NotFoundPage />;
+
+  return (
+    <div className="space-y-8">
+      <div className="breadcrumbs text-sm">
+        <ul>
+          <li><Link to="/tests">職能測驗</Link></li>
+          <li>{def.name}</li>
+        </ul>
+      </div>
+
+      <header className="card-line grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-8">
+        <div>
+          <h1 className="font-serif text-3xl font-bold">{def.name}</h1>
+          <p className="mt-3 text-lg leading-relaxed text-ink/75">{def.summary}</p>
+          <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-medium">
+            <span className="inline-flex items-center gap-1.5"><IconListNumbers size={18} />{def.count} 題</span>
+            <span className="inline-flex items-center gap-1.5"><IconClock size={18} />{def.minutes} 分鐘</span>
+            {def.types.map((t) => <span key={t} className="badge badge-ghost border-line">{t}</span>)}
+          </div>
+          {def.autoAdvance && <p className="mt-3 text-sm text-muted">選完答案會直接跳到下一題。</p>}
+          {def.noBack && <p className="mt-3 text-sm text-muted">每一題會先顯示要記的內容，時間到就遮住，作答後不能回頭修改。</p>}
+        </div>
+        <div className="tooltip" data-tip="作答畫面製作中">
+          <button className="btn btn-primary btn-lg" disabled>開始作答</button>
+        </div>
+      </header>
+
+      <section className="space-y-5">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h2 className="font-serif text-2xl font-bold">題型範例</h2>
+            <p className="mt-1 text-muted">選一個答案就會顯示解答與說明。</p>
+          </div>
+          <button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}>
+            <IconRefresh size={16} />換一組範例
+          </button>
+        </div>
+        {list.map((q, i) => <Sample key={q.id} q={q} n={i + 1} />)}
+      </section>
+    </div>
+  );
+}

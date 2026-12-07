@@ -1,0 +1,42 @@
+import { StrictMode } from 'react';
+import { createRoot } from 'react-dom/client';
+import { createHashRouter, RouterProvider, type RouteObject } from 'react-router';
+import './index.css';
+import './question/question.css';
+import { SITE } from './config/site';
+import { AuthProvider } from './core/auth';
+import { FEATURES } from './features/registry';
+import { AppLayout } from './shell/AppLayout';
+import { HomePage } from './shell/HomePage';
+import { AccountPage, FeatureGate, NotFoundPage } from './shell/pages';
+
+document.title = SITE.name;
+
+// 每個功能模組的路由都從登記處自動產生，新增功能不用改這裡
+const featureRoutes: RouteObject[] = FEATURES.map((f) => ({
+  path: f.id,
+  element: <FeatureGate feature={f} />,
+  children: f.routes ?? [],
+}));
+
+// 用 hash 路由（#/tests），靜態網站（GitHub Pages）重新整理也不會 404
+const router = createHashRouter([
+  {
+    path: '/',
+    element: <AppLayout />,
+    children: [
+      { index: true, element: <HomePage /> },
+      ...featureRoutes,
+      { path: 'account', element: <AccountPage /> },
+      { path: '*', element: <NotFoundPage /> },
+    ],
+  },
+]);
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <AuthProvider>
+      <RouterProvider router={router} />
+    </AuthProvider>
+  </StrictMode>,
+);

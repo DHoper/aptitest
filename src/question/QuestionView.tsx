@@ -1,0 +1,69 @@
+import type { Question } from '../engine/core';
+import { LETTERS } from '../engine/core';
+
+type OptState = 'idle' | 'selected' | 'correct' | 'wrong';
+
+/**
+ * 顯示一道題目。作答畫面、結果檢討、題型範例都用這個元件。
+ * reveal = true 時標出正確答案（以及選錯的選項）。
+ */
+export function QuestionView({ q, selected, onSelect, reveal, hideStudy }: {
+  q: Question;
+  selected?: number | null;
+  onSelect?: (i: number) => void;
+  reveal?: boolean;
+  /** 記憶題作答時，題幹（要記的內容）已經遮住 */
+  hideStudy?: boolean;
+}) {
+  const stateOf = (i: number): OptState => {
+    if (reveal) {
+      if (i === q.answer) return 'correct';
+      if (i === selected) return 'wrong';
+      return 'idle';
+    }
+    return i === selected ? 'selected' : 'idle';
+  };
+  const n = q.options.length;
+  const cols =
+    q.layout === 'list' ? 'grid-cols-1' :
+    q.layout === 'row' ? (n <= 2 ? 'grid-cols-2' : 'grid-cols-2 sm:grid-cols-4') :
+    n === 5 ? 'grid-cols-3 sm:grid-cols-5' : 'grid-cols-2 sm:grid-cols-4';
+
+  return (
+    <div className="space-y-6">
+      <p className="text-lg leading-relaxed font-semibold">{q.prompt}</p>
+      {q.note && <p className="text-sm text-muted">{q.note}</p>}
+      {q.study && !hideStudy && (
+        <div className="rounded-box border-2 border-dashed border-line p-5">
+          <p className="mb-3 text-sm text-muted">作答前會先顯示 {q.study.seconds} 秒：{q.study.hint}</p>
+          <div className="flex justify-center">{q.study.node}</div>
+        </div>
+      )}
+      {q.stem && <div className="flex justify-center overflow-x-auto">{q.stem}</div>}
+      <div className={`grid gap-3 ${cols}`} role="radiogroup" aria-label="選項">
+        {q.options.map((o, i) => (
+          <button
+            key={q.optionKeys[i]}
+            type="button"
+            role="radio"
+            aria-checked={selected === i}
+            className="opt"
+            data-layout={q.layout}
+            data-state={stateOf(i)}
+            disabled={!onSelect}
+            onClick={() => onSelect?.(i)}
+          >
+            <span className="opt-letter">{LETTERS[i]}</span>
+            <span className="flex min-w-0 justify-center">{o}</span>
+          </button>
+        ))}
+      </div>
+      {reveal && (
+        <div className="rounded-box border-2 border-success/40 bg-[#eefaf4] p-4 leading-relaxed">
+          <span className="font-bold">答案 {LETTERS[q.answer]}。</span>
+          {q.explain}
+        </div>
+      )}
+    </div>
+  );
+}

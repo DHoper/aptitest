@@ -1,0 +1,122 @@
+@import "tailwindcss";
+@source "./";
+
+/* 只用自訂主題，不載入 daisyUI 內建的其他主題 */
+@plugin "daisyui" {
+  themes: false;
+}
+
+/*
+ * 全站主題「線條」：細黑描邊、平塗色、按鈕與卡片底部有一條線條陰影。
+ * 顏色、框線、圓角都在這裡統一設定，元件一律使用 daisyUI。
+ */
+@plugin "daisyui/theme" {
+  name: "line";
+  default: true;
+  prefersdark: false;
+  color-scheme: light;
+
+  --color-base-100: #ffffff;
+  --color-base-200: #f4f3f1;
+  --color-base-300: #e3e1dc;
+  --color-base-content: #1c1c1c;
+
+  --color-primary: #5b7cfa;
+  --color-primary-content: #ffffff;
+  --color-secondary: #ffd23f;
+  --color-secondary-content: #1c1c1c;
+  --color-accent: #ff8a5b;
+  --color-accent-content: #1c1c1c;
+  --color-neutral: #1c1c1c;
+  --color-neutral-content: #ffffff;
+
+  --color-info: #5b7cfa;
+  --color-info-content: #ffffff;
+  --color-success: #2fb37a;
+  --color-success-content: #ffffff;
+  --color-warning: #ffd23f;
+  --color-warning-content: #1c1c1c;
+  --color-error: #e5484d;
+  --color-error-content: #ffffff;
+
+  --radius-selector: 0.5rem;
+  --radius-field: 0.75rem;
+  --radius-box: 1.25rem;
+  --size-selector: 0.25rem;
+  --size-field: 0.25rem;
+  --border: 2px;
+  --depth: 0;
+  --noise: 0;
+}
+
+@theme {
+  --font-sans: "Noto Sans TC", system-ui, -apple-system, "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --font-serif: "Noto Serif TC", "Songti TC", serif;
+  --color-ink: #1c1c1c;
+  --color-muted: #8a8884;
+  --color-line: #e3e1dc;
+}
+
+html,
+body {
+  background: var(--color-base-200);
+}
+body {
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------- 線條陰影 ----------
+ * 按鈕用 daisyUI 的按鈕變數設定（不放在 layer 裡，才會蓋過 daisyUI 的預設）：
+ * 黑色描邊，底下一條黑色線條陰影；按下時往下沉。 */
+.btn {
+  --btn-border: var(--color-ink);
+  --btn-shadow: 0 3px 0 var(--color-ink);
+  --btn-inset: 0 0 0 transparent;
+  font-weight: 600;
+  transition: transform 0.08s ease, box-shadow 0.08s ease, background-color 0.12s ease;
+}
+.btn:not(:disabled):not(.btn-disabled):active {
+  transform: translateY(2px);
+  --btn-shadow: 0 1px 0 var(--color-ink);
+}
+.btn-ghost,
+.btn-link {
+  --btn-border: transparent;
+  --btn-shadow: 0 0 0 transparent;
+}
+.btn:disabled,
+.btn-disabled {
+  --btn-shadow: 0 0 0 transparent;
+  --btn-border: var(--color-line);
+}
+
+@layer components {
+  /* 卡片：淺灰描邊，底部加粗成線條陰影 */
+  .card-line {
+    background: var(--color-base-100);
+    border: 2px solid var(--color-line);
+    border-bottom-width: 5px;
+    border-radius: var(--radius-box);
+  }
+  a.card-line,
+  button.card-line {
+    transition: border-color 0.12s ease, transform 0.12s ease;
+  }
+  a.card-line:hover,
+  button.card-line:hover {
+    border-color: var(--color-ink);
+  }
+
+  /* 圖示外框：白底黑線方塊 */
+  .icon-tile {
+    display: grid;
+    place-items: center;
+    border: 2px solid var(--color-ink);
+    border-radius: 0.85rem;
+    box-shadow: 0 3px 0 var(--color-ink);
+  }
+
+  .badge {
+    font-weight: 500;
+  }
+}
