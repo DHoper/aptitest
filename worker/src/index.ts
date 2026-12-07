@@ -12,7 +12,7 @@ import {
   LIMITS, type AnswerFeedback, type AnswerFeedbackRequest, type Dim, type InterviewReport, type Profile,
   type ReportRequest, type Turn, type TurnRequest, type TurnResponse,
 } from '../../shared/ai';
-import { answerFeedbackPrompt, openingPrompt, reportPrompt, turnPrompt } from './prompts';
+import { answerFeedbackPrompt, openingPrompt, reportPrompt, TURN_MARK, turnMessages } from './prompts';
 import { mockFeedback, mockOpening, mockReport, mockTurn } from './mock';
 
 export interface Env {
@@ -105,7 +105,19 @@ function parseTurn(b: Record<string, unknown>): TurnRequest & ReportRequest {
 }
 
 // ---------- 呼叫 DeepSeek ----------
+type Msg = { role: 'system' | 'user' | 'assistant'; content: string };
+
 async function chat(env: Env, system: string, user: string, maxTokens: number, temperature = 0.4): Promise<Record<string, unknown>> {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const content = await complete(env, [{ role: 'system', content: system }, { role: 'user', content: user }], maxTokens, temperature, true);
+    if (!content) continue;
+    try { return JSON.parse(content); } catch { continue; }
+  }
+  throw new HttpError(502, 'AI 回覆格式有誤，請再試一次。');
+}
+
+/** 送出一次對話，回傳文字（json 為 true 時要求 JSON 格式） */
+async function complete(env: Env, messages: Msg[], maxTokens: number, temperature: number, json = false): Promise<string> {
   if (!env.DEEPSEEK_API_KEY) throw new HttpError(503, 'AI 服務尚未設定金鑰。');
   for (let attempt = 0; attempt < 2; attempt++) {
     const res = await fetch('https://api.deepseek.com/chat/completions', {
@@ -116,8 +128,8 @@ async function chat(env: Env, system: string, user: string, maxTokens: number, t
         thinking: { type: 'disabled' },
         temperature,
         max_tokens: maxTokens,
-        response_format: { type: 'json_object' },
-        messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
+        ...(json ? { response_format: { type: 'json_object' } } : {}),
+        messages,
       }),
     });
     if (res.status === 429) throw new HttpError(429, 'AI 服務忙碌中，請稍後再試。');
@@ -125,10 +137,9 @@ async function chat(env: Env, system: string, user: string, maxTokens: number, t
     if (!res.ok) { console.error('deepseek', res.status, await res.text()); continue; }
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     const content = data.choices?.[0]?.message?.content?.trim();
-    if (!content) continue;
-    try { return JSON.parse(content); } catch { continue; }
+    if (content) return content;
   }
-  throw new HttpError(502, 'AI 回覆格式有誤，請再試一次。');
+  throw new HttpError(502, 'AI 暫時沒有回應，請再試一次。');
 }
 
 const ask = (env: Env, p: { system: string; user: string }, maxTokens: number, temperature?: number) => chat(env, p.system, p.user, maxTokens, temperature);
@@ -161,7 +172,7 @@ async function answerFeedback(r: AnswerFeedbackRequest, env: Env): Promise<Answe
 async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
   // 開場：打招呼、請對方自我介紹，同時依履歷與職缺排好整場的提問方向
   if (!r.turns.length) {
-    const raw = env.MOCK === '1' ? mockOpening(r) : await ask(env, openingPrompt(r), 500, 0.7);
+    const raw = env.MOCK === '1' ? mockOpening(r) : await ask(env, openingPrompt(r), 500, 1.0);
     const plan = list(raw.plan, r.setup.total).map((x) => x.slice(0, 80));
     return { done: false, question: str(raw.opening, LIMITS.question) || '你好，謝謝你今天過來。先請你簡單自我介紹一下。', followUp: false, plan };
   }
@@ -173,12 +184,20 @@ async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
   if (!mayFollow && !needMain) return { done: true };
   if (r.turns.length >= LIMITS.turns) return { done: true };
 
-  const raw = env.MOCK === '1' ? mockTurn(r, mayFollow, needMain) : await ask(env, turnPrompt(r, mayFollow, needMain, mainAsked), 300, 0.7);
-  const question = str(raw.question, LIMITS.question);
-  let followUp = raw.followUp === true;
-  if (followUp && !mayFollow) followUp = false;
-  if (!followUp && !needMain) return { done: true };
-  if (!question) return needMain ? { done: false, question: '可以再多說一點你過去實際負責過的工作內容嗎？', followUp: false } : { done: true };
+  let text: string;
+  if (env.MOCK === '1') {
+    const m = mockTurn(r, mayFollow, needMain);
+    text = `${m.question}\n${m.followUp ? TURN_MARK.follow : m.question ? TURN_MARK.next : TURN_MARK.end}`;
+  } else {
+    const t = turnMessages(r, mayFollow, needMain, mainAsked);
+    // DeepSeek 建議一般對話用 1.3；面試官要穩定一點，用 1.1
+    text = await complete(env, [{ role: 'system', content: t.system }, ...t.messages], 400, 1.1);
+  }
+  const mark = text.includes(TURN_MARK.end) ? 'end' : text.includes(TURN_MARK.follow) ? 'follow' : 'next';
+  const question = text.replace(/#(追問|下一題|結束)/g, '').replace(/[ \t]+\n/g, '\n').trim().slice(0, LIMITS.question);
+  const followUp = mark === 'follow' && mayFollow;
+  if ((mark === 'end' && !needMain) || (!followUp && !needMain)) return { done: true };
+  if (!question) return needMain ? { done: false, question: '好，那可以再多說一點你過去實際負責過的工作嗎？', followUp: false } : { done: true };
   return { done: false, question, followUp };
 }
 
