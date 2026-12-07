@@ -1,0 +1,16 @@
+# Career Ready AI 後端（Cloudflare Workers）
+# 部署步驟見 worker/README.md
+name = "career-ready-ai"
+main = "src/index.ts"
+compatibility_date = "2025-06-01"
+
+[vars]
+# 允許呼叫的網站（逗號分隔）
+ALLOWED_ORIGINS = "https://dhoper.github.io,http://localhost:5173,http://localhost:4173"
+MODEL = "deepseek-flash"
+
+# 依 IP 限制次數：每分鐘 12 次
+[[ratelimits]]
+name = "LIMITER"
+namespace_id = "1001"
+simple = { limit = 12, period = 60 }

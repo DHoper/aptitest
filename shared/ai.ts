@@ -1,0 +1,91 @@
+/**
+ * 網站與 AI 後端（worker/）之間的資料格式。兩邊都引用這個檔案，改格式只改這裡。
+ * 後端只接受這些結構化的欄位，提示詞寫在後端，前端不能送任意提示詞。
+ */
+
+export type TrackId = 'general' | 'fab';
+export type Seniority = 'fresh' | 'experienced';
+export type InterviewKind = 'manager' | 'hr';
+
+/** 使用者的應徵資料（存在瀏覽器） */
+export interface Profile {
+  /** 應徵職務，例如「設備工程師」「生產技術員」「行政助理」 */
+  role: string;
+  track: TrackId;
+  seniority: Seniority;
+  /** 學經歷摘要 */
+  background: string;
+}
+
+// ---------- 應答練習：單題回饋 ----------
+export interface AnswerFeedbackRequest {
+  profile: Profile;
+  question: string;
+  /** 題庫裡這題面試官想確認的事（自訂題目時可空白） */
+  intent?: string;
+  answer: string;
+}
+
+export interface Dim {
+  key: string;
+  name: string;
+  score: number;
+  comment: string;
+}
+
+export interface AnswerFeedback {
+  /** 1～5 */
+  overall: number;
+  verdict: string;
+  dims: Dim[];
+  strengths: string[];
+  improve: string[];
+  /** 依原意改寫的回答；缺少的資訊用【　】標示 */
+  revised: string;
+  followups: string[];
+}
+
+// ---------- 模擬面試 ----------
+export interface Turn {
+  q: string;
+  a: string;
+  followUp: boolean;
+}
+
+export interface InterviewSetup {
+  kind: InterviewKind;
+  /** 主問題數（不含追問） */
+  total: number;
+}
+
+export interface TurnRequest {
+  profile: Profile;
+  setup: InterviewSetup;
+  turns: Turn[];
+}
+
+export type TurnResponse = { done: true } | { done: false; question: string; followUp: boolean };
+
+export interface ReportRequest {
+  profile: Profile;
+  setup: InterviewSetup;
+  turns: Turn[];
+}
+
+export interface InterviewReport {
+  overall: number;
+  summary: string;
+  dims: Dim[];
+  questions: { comment: string; better: string }[];
+  next: string[];
+}
+
+/** 長度上限：前端限制輸入，後端也會再檢查一次 */
+export const LIMITS = {
+  answer: 1500,
+  role: 40,
+  background: 400,
+  question: 200,
+  turns: 24,
+  total: { min: 3, max: 8 },
+} as const;
