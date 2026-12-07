@@ -15,9 +15,9 @@ const HERO: (Cell | null)[] = [
 export function HomePage() {
   return (
     <div className="space-y-16">
-      <section className="grid items-center gap-10 md:grid-cols-[1.2fr_1fr]">
+      <section className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
         <div>
-          <h1 className="font-serif text-3xl leading-snug font-bold whitespace-pre-line md:text-[2.6rem] md:leading-tight">{SITE.headline}</h1>
+          <h1 className="font-serif text-3xl leading-snug font-bold whitespace-pre-line md:text-[2.4rem] md:leading-tight xl:text-[2.6rem]">{SITE.headline}</h1>
           <p className="mt-5 max-w-xl text-lg leading-relaxed text-ink/75">{SITE.intro}</p>
           <div className="mt-8 flex flex-wrap gap-3">
             <Link to="/tests" className="btn btn-primary btn-lg">

@@ -13,7 +13,7 @@ export function FeatureGate({ feature }: { feature: FeatureModule }) {
 
 function BackHome() {
   return (
-    <Link to="/" className="btn btn-sm bg-base-100">
+    <Link to="/" className="btn bg-base-100">
       <IconArrowLeft size={16} />
       回首頁
     </Link>
@@ -53,7 +53,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
         )}
         <div className="mt-8 flex flex-wrap gap-3">
           <BackHome />
-          <Link to="/tests" className="btn btn-sm btn-primary">先去做職能測驗</Link>
+          <Link to="/tests" className="btn btn-primary">先去做職能測驗</Link>
         </div>
       </div>
     </div>
