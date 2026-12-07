@@ -47,6 +47,13 @@
 
 DeepSeek 金鑰存在 Cloudflare，自動部署不會動到它。
 
+## 沒有電腦時：在 Cloudflare 後台貼上單一檔案
+
+```
+npx esbuild worker/src/index.ts --bundle --format=esm --platform=neutral --charset=utf8 --external:node:* --outfile=worker-bundle.js
+```
+把 `worker-bundle.js` 的內容貼進 Cloudflare 後台 career-ready-ai 的「編輯程式碼」，按部署。變數、金鑰、AI 與速率限制的綁定都會保留。
+
 ## 調整
 
 - 換模型：`wrangler.toml` 的 `MODEL`（預設 `deepseek-flash`；`deepseek-v4-pro` 品質較好但較貴、較慢）。
