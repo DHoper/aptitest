@@ -26,8 +26,6 @@ export interface SectionDef {
   key: DimKey;
   name: string;
   summary: string;
-  /** 分測驗圖示（圖片網址） */
-  icon: string;
   types: string[];
   count: number;
   minutes: number;

@@ -1,6 +1,7 @@
 import { Link } from 'react-router';
 import { IconArrowRight, IconClock, IconListNumbers } from '@tabler/icons-react';
 import { SECTIONS, TOTAL_MINUTES } from '../../gen/sections';
+import { SECTION_ICONS } from './sectionIcons';
 
 const TOTAL_COUNT = SECTIONS.reduce((s, x) => s + x.count, 0);
 
@@ -36,7 +37,7 @@ export function TestsHome() {
           {SECTIONS.map((s, i) => (
             <Link key={s.key} to={`/tests/${s.key}`} className="card-line flex flex-col p-5 md:p-6">
               <div className="flex items-start justify-between">
-                <img src={s.icon} alt="" className="size-16 md:size-[72px]" />
+                <img src={SECTION_ICONS[s.key]} alt="" className="size-16 md:size-[72px]" />
                 <span className="text-sm font-medium text-muted">{s.count} 題・{s.minutes} 分鐘</span>
               </div>
               <h3 className="mt-4 text-xl font-bold"><span className="mr-1.5 text-muted">{i + 1}.</span>{s.name}</h3>

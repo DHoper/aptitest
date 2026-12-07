@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router';
 import { IconClock, IconListNumbers, IconRefresh } from '@tabler/icons-react';
 import { Rng, type Question } from '../../engine/core';
 import { buildSection, sectionOf } from '../../gen/sections';
+import { SECTION_ICONS } from './sectionIcons';
 import { QuestionView } from '../../question/QuestionView';
 import { NotFoundPage } from '../../shell/pages';
 
@@ -53,7 +54,7 @@ export function SectionPage() {
 
       <header className="card-line grid gap-6 p-5 md:grid-cols-[1fr_auto] md:items-center md:p-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
-          <img src={def.icon} alt="" className="size-20 shrink-0 md:size-24" />
+          <img src={SECTION_ICONS[def.key]} alt="" className="size-20 shrink-0 md:size-24" />
           <div>
           <h1 className="font-serif text-2xl font-bold md:text-3xl">{def.name}</h1>
           <p className="lead mt-3">{def.summary}</p>
