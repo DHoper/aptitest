@@ -89,12 +89,14 @@ export function Empty({ art, title, text, action }: { art?: string; title: strin
 function SubNav() {
   const loc = useLocation();
   const g = groupOf(loc.pathname);
-  if (!g || g.items.length < 2) return null;
+  // 只列已開放的功能（開發中的在「更多」與側欄），手機一行放得下
+  const items = g?.items.filter((x) => !x.soon) ?? [];
+  if (!g || items.length < 2) return null;
   return (
     <nav className="subnav" aria-label={`${g.title}功能`}>
-      {g.items.map((it) => (
+      {items.map((it) => (
         <NavLink key={it.to} to={it.to} className={({ isActive }) => `subnav-item ${isActive || loc.pathname.startsWith(`${it.to}/`) ? 'subnav-on' : ''}`}>
-          {it.label}{it.soon && <span className="nav-tag !ml-1">開發中</span>}
+          {it.label}
         </NavLink>
       ))}
     </nav>

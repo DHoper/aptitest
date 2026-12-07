@@ -486,3 +486,4 @@ button.card-line:active {
 .subnav-item { flex-shrink: 0; display: inline-flex; align-items: center; padding: 0.3rem 0.8rem; border-radius: 999px; border: 2px solid var(--color-line); background: var(--color-base-100); font-size: 0.875rem; font-weight: 500; color: color-mix(in oklab, var(--color-ink) 75%, transparent); }
 .subnav-on { background: var(--color-ink); border-color: var(--color-ink); color: #fff; font-weight: 600; }
 .subnav-on .nav-tag { color: rgb(255 255 255 / 0.8); border-color: rgb(255 255 255 / 0.4); }
+@media (max-width: 23rem) { .subnav-item { padding-inline: 0.6rem; font-size: 0.8125rem; } }
