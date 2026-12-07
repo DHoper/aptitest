@@ -25,12 +25,13 @@ export function mockFeedback(r: AnswerFeedbackRequest): Record<string, unknown> 
 
 const MAIN = ['為什麼想應徵這個職務？', '說一次你遇到困難、最後解決的經驗。', '你能接受輪班或加班嗎？', '和同事意見不合時你會怎麼處理？', '未來三到五年有什麼規劃？', '你最大的缺點是什麼？', '你還有什麼問題想問我們？'];
 
-export function mockTurn(r: TurnRequest, mayFollow: boolean, needMain: boolean): Record<string, unknown> {
-  const mainAsked = r.turns.filter((t) => !t.followUp).length;
+export function mockTurnText(r: TurnRequest, stage: string, mayFollow: boolean): string {
+  const mainAsked = r.turns.filter((t) => !t.followUp && !t.reverse).length;
   const last = r.turns[r.turns.length - 1];
-  if (mayFollow && last.a.length < 30) return { followUp: true, question: '【測試】可以再具體說明一下嗎？' };
-  if (!needMain) return { followUp: false, question: '' };
-  return { followUp: false, question: `【測試】${MAIN[(mainAsked - 1) % MAIN.length]}` };
+  if (stage === 'closing') return '【測試】好，今天就先到這邊，謝謝你過來，一週內會通知你結果。\n#結束';
+  if (mayFollow && last.a.length < 30) return '【測試】你剛剛講得比較簡短，可以舉一個實際的例子嗎？\n#追問';
+  if (stage !== 'main') return '【測試】好，我這邊想了解的差不多了。你有沒有什麼想問我們的？\n#反問';
+  return `【測試】嗯，那我們換個方向。${MAIN[(mainAsked - 1) % MAIN.length]}\n#下一題`;
 }
 
 export function mockReport(r: ReportRequest): Record<string, unknown> {

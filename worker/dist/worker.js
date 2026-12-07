@@ -92,13 +92,17 @@ ${STYLE}
 ${profileBlock(r.profile)}`;
   return { system, user };
 }
-var TURN_MARK = { follow: "#\u8FFD\u554F", next: "#\u4E0B\u4E00\u984C", end: "#\u7D50\u675F" };
-function turnMessages(r, mayFollow, needMain, mainAsked) {
+var TURN_MARK = { follow: "#\u8FFD\u554F", next: "#\u4E0B\u4E00\u984C", reverse: "#\u53CD\u554F", end: "#\u7D50\u675F" };
+function turnMessages(r, stage, mayFollow, mainAsked) {
   const plan = (r.plan ?? []).map((p, i) => `${i + 1}. ${p}`).join("\n") || "\uFF08\u4F9D\u6C42\u8077\u8005\u8CC7\u6599\u81EA\u884C\u6C7A\u5B9A\uFF09";
-  const choice = [
-    mayFollow ? `- \u5C0D\u65B9\u7684\u56DE\u7B54\u592A\u7C60\u7D71\u3001\u96E2\u984C\u3001\u53EA\u6709\u7A7A\u8A71\uFF0C\u6216\u6709\u503C\u5F97\u6DF1\u5165\u7684\u5730\u65B9\uFF08\u63D0\u5230\u7684\u505A\u6CD5\u3001\u6578\u5B57\u3001\u6A21\u7CCA\u5E36\u904E\u7684\u90E8\u5206\u3001\u548C\u8077\u7F3A\u8981\u6C42\u6709\u51FA\u5165\u7684\u5730\u65B9\uFF09\uFF1A\u91DD\u5C0D\u90A3\u4E00\u9EDE\u8FFD\u554F\uFF0C\u6700\u5F8C\u4E00\u884C\u5BEB\u300C${TURN_MARK.follow}\u300D\u3002` : "- \u9019\u6B21\u4E0D\u80FD\u518D\u8FFD\u554F\u3002",
-    needMain ? `- \u5426\u5247\u81EA\u7136\u8F49\u5230\u4E0B\u4E00\u500B\u4E3B\u554F\u984C\uFF08\u7167\u4F60\u7684\u6E96\u5099\u65B9\u5411\uFF0C\u5DF2\u7D93\u804A\u904E\u7684\u5C31\u8DF3\u904E\uFF09\uFF0C\u6700\u5F8C\u4E00\u884C\u5BEB\u300C${TURN_MARK.next}\u300D\u3002` : `- \u4E3B\u554F\u984C\u5DF2\u7D93\u554F\u5B8C\uFF1A\u5982\u679C\u6C92\u6709\u8981\u8FFD\u554F\uFF0C\u5C31\u7528\u4E00\u5169\u53E5\u8A71\u81EA\u7136\u5730\u7D50\u675F\u9762\u8A66\uFF08\u4F8B\u5982\u8B1D\u8B1D\u5C0D\u65B9\u3001\u8AAA\u4E4B\u5F8C\u6703\u901A\u77E5\uFF09\uFF0C\u6700\u5F8C\u4E00\u884C\u5BEB\u300C${TURN_MARK.end}\u300D\u3002`
-  ].join("\n");
+  const follow = `- \u5C0D\u65B9\u7684\u56DE\u7B54\u592A\u7C60\u7D71\u3001\u96E2\u984C\u3001\u53EA\u6709\u7A7A\u8A71\uFF0C\u6216\u6709\u503C\u5F97\u6DF1\u5165\u7684\u5730\u65B9\uFF08\u63D0\u5230\u7684\u505A\u6CD5\u3001\u6578\u5B57\u3001\u6A21\u7CCA\u5E36\u904E\u7684\u90E8\u5206\u3001\u548C\u8077\u7F3A\u8981\u6C42\u6709\u51FA\u5165\u7684\u5730\u65B9\uFF09\uFF1A\u91DD\u5C0D\u90A3\u4E00\u9EDE\u8FFD\u554F\uFF0C\u6700\u5F8C\u4E00\u884C\u5BEB\u300C${TURN_MARK.follow}\u300D\u3002`;
+  const reverse = `\u81EA\u7136\u5730\u6536\u5C3E\uFF08\u4F8B\u5982\u300C\u597D\uFF0C\u6211\u9019\u908A\u60F3\u4E86\u89E3\u7684\u5DEE\u4E0D\u591A\u4E86\u300D\uFF09\uFF0C\u7136\u5F8C\u554F\u5C0D\u65B9\u6709\u6C92\u6709\u4EC0\u9EBC\u60F3\u554F\u4F60\u5011\u7684\uFF0C\u6700\u5F8C\u4E00\u884C\u5BEB\u300C${TURN_MARK.reverse}\u300D\u3002`;
+  const choice = {
+    main: [mayFollow ? follow : "- \u9019\u6B21\u4E0D\u80FD\u518D\u8FFD\u554F\u3002", `- \u5426\u5247\u81EA\u7136\u8F49\u5230\u4E0B\u4E00\u500B\u4E3B\u554F\u984C\uFF08\u7167\u4F60\u7684\u6E96\u5099\u65B9\u5411\uFF0C\u5DF2\u7D93\u804A\u904E\u7684\u5C31\u8DF3\u904E\uFF09\uFF0C\u6700\u5F8C\u4E00\u884C\u5BEB\u300C${TURN_MARK.next}\u300D\u3002`],
+    wrap: [follow, `- \u5426\u5247\u4E3B\u554F\u984C\u5DF2\u7D93\u554F\u5B8C\uFF0C${reverse}`],
+    reverse: [`- \u4E3B\u554F\u984C\u5DF2\u7D93\u554F\u5B8C\uFF0C${reverse}`],
+    closing: [`- \u5C0D\u65B9\u525B\u525B\u56DE\u61C9\u4E86\u4F60\u554F\u7684\u300C\u6709\u6C92\u6709\u60F3\u554F\u7684\u300D\u3002\u5982\u679C\u5C0D\u65B9\u6709\u63D0\u554F\uFF0C\u7528\u4F60\u7684\u8EAB\u5206\u7C21\u77ED\u3001\u8AA0\u5BE6\u5730\u56DE\u7B54\uFF1B\u5177\u9AD4\u7684\u85AA\u8CC7\u6578\u5B57\u3001\u798F\u5229\u5236\u5EA6\u3001\u516C\u53F8\u5167\u90E8\u8CC7\u8A0A\u4F60\u4E0D\u6E05\u695A\u7684\uFF0C\u5C31\u8AAA\u4E4B\u5F8C\u4EBA\u8CC7\u6703\u518D\u8A73\u7D30\u8AAA\u660E\uFF0C\u4E0D\u8981\u7DE8\u9020\u3002\u5982\u679C\u5C0D\u65B9\u8AAA\u6C92\u6709\uFF0C\u5C31\u4E0D\u7528\u786C\u627E\u8A71\u984C\u3002`, `- \u7136\u5F8C\u8B1D\u8B1D\u5C0D\u65B9\u4ECA\u5929\u904E\u4F86\u3001\u8AAA\u660E\u4E4B\u5F8C\u6703\u600E\u9EBC\u901A\u77E5\u7D50\u679C\uFF0C\u7D50\u675F\u9019\u5834\u9762\u8A66\uFF0C\u6700\u5F8C\u4E00\u884C\u5BEB\u300C${TURN_MARK.end}\u300D\u3002`]
+  }[stage].join("\n");
   const system = `${persona(r)}
 ${LANG}
 ${SAFE}
@@ -136,6 +140,7 @@ ${SAFE}
 - adapt \u61C9\u8B8A\uFF1A\u88AB\u8FFD\u554F\u6642\u80FD\u88DC\u5145\u8AAA\u660E\uFF0C\u800C\u4E0D\u662F\u91CD\u8907\u6216\u5361\u4F4F\u3002
 \u898F\u5247\uFF1A
 - \u4F9D\u5BE6\u969B\u7684\u56DE\u7B54\u8A55\u5206\uFF1B\u56DE\u7B54\u5F88\u77ED\u6216\u6C92\u6709\u56DE\u7B54\u6642\u7167\u5BE6\u7D66\u4F4E\u5206\u3002
+- \u6536\u5C3E\u53CD\u554F\u90A3\u4E00\u984C\uFF1A\u8A55\u4F30\u6C42\u8077\u8005\u6709\u6C92\u6709\u6E96\u5099\u6709\u610F\u7FA9\u7684\u554F\u984C\uFF08\u4F8B\u5982\u5DE5\u4F5C\u5167\u5BB9\u3001\u5718\u968A\u3001\u8A13\u7DF4\uFF09\uFF0C\u53EA\u554F\u85AA\u8CC7\u4F11\u5047\u6216\u8AAA\u6C92\u6709\u554F\u984C\u90FD\u8981\u6307\u51FA\u3002
 - questions \u4F9D\u9762\u8A66\u7D00\u9304\u7684\u9806\u5E8F\uFF0C\u6BCF\u4E00\u984C\u4E00\u7B46\uFF1Acomment \u4E00\u53E5\u6307\u51FA\u9019\u984C\u56DE\u7B54\u7684\u4E3B\u8981\u554F\u984C\u6216\u512A\u9EDE\uFF0Cbetter \u4E00\u5230\u5169\u53E5\u5177\u9AD4\u7684\u6539\u9032\u505A\u6CD5\uFF08\u4E0D\u5F97\u634F\u9020\u6C42\u8077\u8005\u6C92\u63D0\u904E\u7684\u7D93\u6B77\uFF09\u3002
 - next \u5217 2\uFF5E3 \u500B\u63A5\u4E0B\u4F86\u6700\u8A72\u7DF4\u7FD2\u7684\u91CD\u9EDE\u3002
 \u53EA\u8F38\u51FA JSON\uFF1A{"overall":1-5,"summary":"\u5169\u4E09\u53E5\u6574\u9AD4\u8A55\u50F9","dims":[{"key":"clarity","name":"\u8868\u9054\u6E05\u695A","score":1-5,"comment":""},{"key":"evidence","name":"\u5167\u5BB9\u5177\u9AD4","score":1-5,"comment":""},{"key":"fit","name":"\u8077\u52D9\u9069\u914D","score":1-5,"comment":""},{"key":"attitude","name":"\u614B\u5EA6","score":1-5,"comment":""},{"key":"adapt","name":"\u61C9\u8B8A","score":1-5,"comment":""}],"questions":[{"comment":"","better":""}],"next":[""]}`;
@@ -143,7 +148,7 @@ ${SAFE}
 ${profileBlock(r.profile)}
 
 \u9762\u8A66\u7D00\u9304\uFF1A
-${r.turns.map((t, i) => `<turn n="${i + 1}" type="${t.followUp ? "\u8FFD\u554F" : "\u4E3B\u554F\u984C"}">
+${r.turns.map((t, i) => `<turn n="${i + 1}" type="${t.reverse ? "\u6536\u5C3E\u53CD\u554F\uFF1A\u6C42\u8077\u8005\u662F\u5426\u6709\u554F\u984C\u60F3\u554F\u516C\u53F8" : t.followUp ? "\u8FFD\u554F" : "\u4E3B\u554F\u984C"}">
 \u9762\u8A66\u5B98\uFF1A${t.q}
 \u6C42\u8077\u8005\uFF1A<answer>${t.a || "\uFF08\u6C92\u6709\u56DE\u7B54\uFF09"}</answer>
 </turn>`).join("\n")}`;
@@ -170,12 +175,14 @@ function mockFeedback(r) {
   };
 }
 var MAIN = ["\u70BA\u4EC0\u9EBC\u60F3\u61C9\u5FB5\u9019\u500B\u8077\u52D9\uFF1F", "\u8AAA\u4E00\u6B21\u4F60\u9047\u5230\u56F0\u96E3\u3001\u6700\u5F8C\u89E3\u6C7A\u7684\u7D93\u9A57\u3002", "\u4F60\u80FD\u63A5\u53D7\u8F2A\u73ED\u6216\u52A0\u73ED\u55CE\uFF1F", "\u548C\u540C\u4E8B\u610F\u898B\u4E0D\u5408\u6642\u4F60\u6703\u600E\u9EBC\u8655\u7406\uFF1F", "\u672A\u4F86\u4E09\u5230\u4E94\u5E74\u6709\u4EC0\u9EBC\u898F\u5283\uFF1F", "\u4F60\u6700\u5927\u7684\u7F3A\u9EDE\u662F\u4EC0\u9EBC\uFF1F", "\u4F60\u9084\u6709\u4EC0\u9EBC\u554F\u984C\u60F3\u554F\u6211\u5011\uFF1F"];
-function mockTurn(r, mayFollow, needMain) {
-  const mainAsked = r.turns.filter((t) => !t.followUp).length;
+function mockTurnText(r, stage, mayFollow) {
+  const mainAsked = r.turns.filter((t) => !t.followUp && !t.reverse).length;
   const last = r.turns[r.turns.length - 1];
-  if (mayFollow && last.a.length < 30) return { followUp: true, question: "\u3010\u6E2C\u8A66\u3011\u53EF\u4EE5\u518D\u5177\u9AD4\u8AAA\u660E\u4E00\u4E0B\u55CE\uFF1F" };
-  if (!needMain) return { followUp: false, question: "" };
-  return { followUp: false, question: `\u3010\u6E2C\u8A66\u3011${MAIN[(mainAsked - 1) % MAIN.length]}` };
+  if (stage === "closing") return "\u3010\u6E2C\u8A66\u3011\u597D\uFF0C\u4ECA\u5929\u5C31\u5148\u5230\u9019\u908A\uFF0C\u8B1D\u8B1D\u4F60\u904E\u4F86\uFF0C\u4E00\u9031\u5167\u6703\u901A\u77E5\u4F60\u7D50\u679C\u3002\n#\u7D50\u675F";
+  if (mayFollow && last.a.length < 30) return "\u3010\u6E2C\u8A66\u3011\u4F60\u525B\u525B\u8B1B\u5F97\u6BD4\u8F03\u7C21\u77ED\uFF0C\u53EF\u4EE5\u8209\u4E00\u500B\u5BE6\u969B\u7684\u4F8B\u5B50\u55CE\uFF1F\n#\u8FFD\u554F";
+  if (stage !== "main") return "\u3010\u6E2C\u8A66\u3011\u597D\uFF0C\u6211\u9019\u908A\u60F3\u4E86\u89E3\u7684\u5DEE\u4E0D\u591A\u4E86\u3002\u4F60\u6709\u6C92\u6709\u4EC0\u9EBC\u60F3\u554F\u6211\u5011\u7684\uFF1F\n#\u53CD\u554F";
+  return `\u3010\u6E2C\u8A66\u3011\u55EF\uFF0C\u90A3\u6211\u5011\u63DB\u500B\u65B9\u5411\u3002${MAIN[(mainAsked - 1) % MAIN.length]}
+#\u4E0B\u4E00\u984C`;
 }
 function mockReport(r) {
   return {
@@ -270,7 +277,7 @@ function parseTurn(b) {
   const total = Math.max(LIMITS.total.min, Math.min(LIMITS.total.max, Number(s.total) || 5));
   const turns = (Array.isArray(b.turns) ? b.turns : []).slice(0, LIMITS.turns).map((t) => {
     const x = t ?? {};
-    return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), followUp: x.followUp === true };
+    return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), followUp: x.followUp === true, reverse: x.reverse === true };
   });
   const plan = (Array.isArray(b.plan) ? b.plan : []).slice(0, LIMITS.total.max).map((x) => clean(x, 80)).filter(Boolean);
   return { profile: parseProfile(b.profile), setup: { kind: s.kind === "hr" ? "hr" : "manager", total }, turns, plan };
@@ -343,28 +350,25 @@ async function nextTurn(r, env) {
     const plan = list(raw.plan, r.setup.total).map((x) => x.slice(0, 80));
     return { done: false, question: str(raw.opening, LIMITS.question) || "\u4F60\u597D\uFF0C\u8B1D\u8B1D\u4F60\u4ECA\u5929\u904E\u4F86\u3002\u5148\u8ACB\u4F60\u7C21\u55AE\u81EA\u6211\u4ECB\u7D39\u4E00\u4E0B\u3002", followUp: false, plan };
   }
-  const mainAsked = r.turns.filter((t) => !t.followUp).length;
+  const mainAsked = r.turns.filter((t) => !t.followUp && !t.reverse).length;
   const last = r.turns[r.turns.length - 1];
   const follows = r.turns.filter((t) => t.followUp).length;
-  const mayFollow = !last.followUp && follows < Math.ceil(r.setup.total / 2);
+  const mayFollow = !last.followUp && !last.reverse && follows < Math.ceil(r.setup.total / 2);
   const needMain = mainAsked < r.setup.total;
-  if (!mayFollow && !needMain) return { done: true };
-  if (r.turns.length >= LIMITS.turns) return { done: true };
+  const stage = last.reverse || r.turns.length >= LIMITS.turns - 1 ? "closing" : needMain ? "main" : mayFollow ? "wrap" : "reverse";
   let text;
   if (env.MOCK === "1") {
-    const m = mockTurn(r, mayFollow, needMain);
-    text = `${m.question}
-${m.followUp ? TURN_MARK.follow : m.question ? TURN_MARK.next : TURN_MARK.end}`;
+    text = mockTurnText(r, stage, mayFollow);
   } else {
-    const t = turnMessages(r, mayFollow, needMain, mainAsked);
+    const t = turnMessages(r, stage, mayFollow, mainAsked);
     text = await complete(env, [{ role: "system", content: t.system }, ...t.messages], 400, 1.1);
   }
-  const mark = text.includes(TURN_MARK.end) ? "end" : text.includes(TURN_MARK.follow) ? "follow" : "next";
-  const question = text.replace(/#(追問|下一題|結束)/g, "").replace(/[ \t]+\n/g, "\n").trim().slice(0, LIMITS.question);
-  const followUp = mark === "follow" && mayFollow;
-  if (mark === "end" && !needMain || !followUp && !needMain) return { done: true };
-  if (!question) return needMain ? { done: false, question: "\u597D\uFF0C\u90A3\u53EF\u4EE5\u518D\u591A\u8AAA\u4E00\u9EDE\u4F60\u904E\u53BB\u5BE6\u969B\u8CA0\u8CAC\u904E\u7684\u5DE5\u4F5C\u55CE\uFF1F", followUp: false } : { done: true };
-  return { done: false, question, followUp };
+  const said = text.replace(/#(追問|下一題|反問|結束)/g, "").replace(/[ \t]+\n/g, "\n").trim().slice(0, LIMITS.question);
+  if (stage === "closing") return { done: true, closing: said || "\u597D\uFF0C\u4ECA\u5929\u5C31\u5148\u5230\u9019\u908A\uFF0C\u8B1D\u8B1D\u4F60\u904E\u4F86\uFF0C\u4E4B\u5F8C\u6703\u518D\u901A\u77E5\u4F60\u7D50\u679C\u3002" };
+  const followUp = text.includes(TURN_MARK.follow) && mayFollow && stage !== "reverse";
+  if (followUp) return { done: false, question: said, followUp: true };
+  if (stage === "main") return { done: false, question: said || "\u597D\uFF0C\u90A3\u53EF\u4EE5\u518D\u591A\u8AAA\u4E00\u9EDE\u4F60\u904E\u53BB\u5BE6\u969B\u8CA0\u8CAC\u904E\u7684\u5DE5\u4F5C\u55CE\uFF1F", followUp: false };
+  return { done: false, question: text.includes(TURN_MARK.reverse) && said ? said : "\u597D\uFF0C\u6211\u9019\u908A\u60F3\u4E86\u89E3\u7684\u5DEE\u4E0D\u591A\u4E86\u3002\u4F60\u6709\u6C92\u6709\u4EC0\u9EBC\u60F3\u554F\u6211\u5011\u7684\uFF1F", followUp: false, reverse: true };
 }
 async function report(r, env) {
   if (!r.turns.length) throw new HttpError(400, "\u6C92\u6709\u9762\u8A66\u7D00\u9304");

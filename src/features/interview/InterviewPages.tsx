@@ -107,7 +107,7 @@ export function InterviewRun() {
   const [settings] = useState(loadSettings);
   const setup: InterviewSetup = { kind: settings.kind, total: settings.total };
   const [turns, setTurns] = useState<Turn[]>([]);
-  const [q, setQ] = useState<{ text: string; followUp: boolean } | null>(null);
+  const [q, setQ] = useState<{ text: string; followUp: boolean; reverse?: boolean } | null>(null);
   const [phase, setPhase] = useState<Phase>('thinking');
   const [err, setErr] = useState('');
   const [leaving, setLeaving] = useState(false);
@@ -124,9 +124,13 @@ export function InterviewRun() {
     retry.current = () => ask(list);
     try {
       const r = await getTurn({ profile, setup, turns: list, plan: plan.current });
-      if (r.done) return finish(list);
+      if (r.done) {
+        // 面試官的結語：顯示並朗讀，同時開始整理回饋
+        if (r.closing) { setQ({ text: r.closing, followUp: false }); if (voice) speak(r.closing); }
+        return finish(list);
+      }
       if (r.plan?.length) plan.current = r.plan;
-      setQ({ text: r.question, followUp: r.followUp });
+      setQ({ text: r.question, followUp: r.followUp, reverse: r.reverse });
       setPhase('answering');
       if (voice) speak(r.question);
     } catch (e) {
@@ -150,7 +154,7 @@ export function InterviewRun() {
   const submit = (a: string) => {
     if (!q || phase !== 'answering') return;
     stopSpeaking();
-    const list = [...turns, { q: q.text, a: a.trim(), followUp: q.followUp }];
+    const list = [...turns, { q: q.text, a: a.trim(), followUp: q.followUp, reverse: q.reverse }];
     audios.current[turns.length] ??= null;
     setTurns(list);
     ask(list);
@@ -158,7 +162,7 @@ export function InterviewRun() {
 
   useEffect(() => { ask([]); return () => stopSpeaking(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
-  const mainNo = turns.filter((t) => !t.followUp).length + (q && !q.followUp && phase !== 'report' ? 1 : 0);
+  const mainNo = turns.filter((t) => !t.followUp && !t.reverse).length + (q && !q.followUp && !q.reverse && phase !== 'report' ? 1 : 0);
   if (aiReady === false || !speechSupported) return <NotFoundPage />;
 
   return (
@@ -166,8 +170,8 @@ export function InterviewRun() {
       onExit={() => setLeaving(true)}
       exitLabel="結束模擬面試"
       title={`模擬面試・${KINDS[settings.kind].name}`}
-      sub={phase === 'report' ? '產生面試回饋中' : `第 ${Math.max(1, Math.min(mainNo, settings.total))} 題，共 ${settings.total} 題${q?.followUp ? '・追問' : ''}`}
-      progress={turns.filter((t) => !t.followUp).length / settings.total}
+      sub={phase === 'report' ? '面試結束' : q?.reverse ? '最後：反問' : `第 ${Math.max(1, Math.min(mainNo, settings.total))} 題，共 ${settings.total} 題${q?.followUp ? '・追問' : ''}`}
+      progress={phase === 'report' ? 1 : turns.filter((t) => !t.followUp && !t.reverse).length / (settings.total + 1)}
       bottom={phase === 'answering' ? (
         <>
           {ttsSupported && (
@@ -197,7 +201,7 @@ export function InterviewRun() {
           <img src={interviewScene} alt="" className="hidden size-20 shrink-0 rounded-full border-2 border-ink bg-base-100 object-cover sm:block" />
           <div className="bubble min-w-0 flex-1">
             <p className="text-xs font-semibold text-muted">{q?.followUp ? '面試官追問' : '面試官'}</p>
-            {phase === 'thinking' && !q ? <Thinking text="面試官準備中…" /> : (
+            {phase === 'thinking' && !q ? <Thinking text="面試官看過你的資料，準備開始…" /> : (
               <p className="mt-1 text-xl leading-relaxed font-bold md:text-2xl">{q?.text}</p>
             )}
             {phase === 'thinking' && q && <div className="mt-2"><Thinking text="面試官正在聽你的回答…" /></div>}
@@ -210,7 +214,7 @@ export function InterviewRun() {
           </section>
         )}
 
-        {phase === 'report' && <section className="panel p-6"><Thinking text="面試結束，正在整理逐題回饋，約需十幾秒…" /></section>}
+        {phase === 'report' && <section className="panel p-6"><Thinking text="正在整理這場面試的逐題回饋，約需十幾秒…" /></section>}
 
         {phase === 'error' && (
           <section className="panel p-6 text-center">
@@ -273,7 +277,7 @@ export function InterviewReportPage() {
           <ol className="rows">
             {r.turns.map((t, i) => (
               <li key={i} className="p-4 md:p-5">
-                <p className="text-xs font-semibold text-muted">{t.followUp ? '追問' : `第 ${r.turns.slice(0, i + 1).filter((x) => !x.followUp).length} 題`}</p>
+                <p className="text-xs font-semibold text-muted">{t.reverse ? '反問' : t.followUp ? '追問' : `第 ${r.turns.slice(0, i + 1).filter((x) => !x.followUp && !x.reverse).length} 題`}</p>
                 <p className="mt-0.5 font-bold">{t.q}</p>
                 <div className="well mt-2">
                   <p className="text-xs font-semibold text-muted">你的回答</p>

@@ -98,18 +98,23 @@ ${profileBlock(r.profile)}`;
   return { system, user };
 }
 
-export const TURN_MARK = { follow: '#追問', next: '#下一題', end: '#結束' };
+export const TURN_MARK = { follow: '#追問', next: '#下一題', reverse: '#反問', end: '#結束' };
+export type TurnStage = 'main' | 'wrap' | 'reverse' | 'closing';
 
 /**
  * 面試進行中：用真正的多輪對話（面試官＝assistant、求職者＝user），
  * 讓模型順著對話往下講，而不是把紀錄塞成一段資料。
  */
-export function turnMessages(r: TurnRequest, mayFollow: boolean, needMain: boolean, mainAsked: number) {
+export function turnMessages(r: TurnRequest, stage: TurnStage, mayFollow: boolean, mainAsked: number) {
   const plan = (r.plan ?? []).map((p, i) => `${i + 1}. ${p}`).join('\n') || '（依求職者資料自行決定）';
-  const choice = [
-    mayFollow ? `- 對方的回答太籠統、離題、只有空話，或有值得深入的地方（提到的做法、數字、模糊帶過的部分、和職缺要求有出入的地方）：針對那一點追問，最後一行寫「${TURN_MARK.follow}」。` : '- 這次不能再追問。',
-    needMain ? `- 否則自然轉到下一個主問題（照你的準備方向，已經聊過的就跳過），最後一行寫「${TURN_MARK.next}」。` : `- 主問題已經問完：如果沒有要追問，就用一兩句話自然地結束面試（例如謝謝對方、說之後會通知），最後一行寫「${TURN_MARK.end}」。`,
-  ].join('\n');
+  const follow = `- 對方的回答太籠統、離題、只有空話，或有值得深入的地方（提到的做法、數字、模糊帶過的部分、和職缺要求有出入的地方）：針對那一點追問，最後一行寫「${TURN_MARK.follow}」。`;
+  const reverse = `自然地收尾（例如「好，我這邊想了解的差不多了」），然後問對方有沒有什麼想問你們的，最後一行寫「${TURN_MARK.reverse}」。`;
+  const choice = {
+    main: [mayFollow ? follow : '- 這次不能再追問。', `- 否則自然轉到下一個主問題（照你的準備方向，已經聊過的就跳過），最後一行寫「${TURN_MARK.next}」。`],
+    wrap: [follow, `- 否則主問題已經問完，${reverse}`],
+    reverse: [`- 主問題已經問完，${reverse}`],
+    closing: [`- 對方剛剛回應了你問的「有沒有想問的」。如果對方有提問，用你的身分簡短、誠實地回答；具體的薪資數字、福利制度、公司內部資訊你不清楚的，就說之後人資會再詳細說明，不要編造。如果對方說沒有，就不用硬找話題。`, `- 然後謝謝對方今天過來、說明之後會怎麼通知結果，結束這場面試，最後一行寫「${TURN_MARK.end}」。`],
+  }[stage].join('\n');
   const system = `${persona(r)}
 ${LANG}
 ${SAFE}
@@ -148,6 +153,7 @@ ${SAFE}
 - adapt 應變：被追問時能補充說明，而不是重複或卡住。
 規則：
 - 依實際的回答評分；回答很短或沒有回答時照實給低分。
+- 收尾反問那一題：評估求職者有沒有準備有意義的問題（例如工作內容、團隊、訓練），只問薪資休假或說沒有問題都要指出。
 - questions 依面試紀錄的順序，每一題一筆：comment 一句指出這題回答的主要問題或優點，better 一到兩句具體的改進做法（不得捏造求職者沒提過的經歷）。
 - next 列 2～3 個接下來最該練習的重點。
 只輸出 JSON：{"overall":1-5,"summary":"兩三句整體評價","dims":[{"key":"clarity","name":"表達清楚","score":1-5,"comment":""},{"key":"evidence","name":"內容具體","score":1-5,"comment":""},{"key":"fit","name":"職務適配","score":1-5,"comment":""},{"key":"attitude","name":"態度","score":1-5,"comment":""},{"key":"adapt","name":"應變","score":1-5,"comment":""}],"questions":[{"comment":"","better":""}],"next":[""]}`;
@@ -155,6 +161,6 @@ ${SAFE}
 ${profileBlock(r.profile)}
 
 面試紀錄：
-${r.turns.map((t, i) => `<turn n="${i + 1}" type="${t.followUp ? '追問' : '主問題'}">\n面試官：${t.q}\n求職者：<answer>${t.a || '（沒有回答）'}</answer>\n</turn>`).join('\n')}`;
+${r.turns.map((t, i) => `<turn n="${i + 1}" type="${t.reverse ? '收尾反問：求職者是否有問題想問公司' : t.followUp ? '追問' : '主問題'}">\n面試官：${t.q}\n求職者：<answer>${t.a || '（沒有回答）'}</answer>\n</turn>`).join('\n')}`;
   return { system, user };
 }

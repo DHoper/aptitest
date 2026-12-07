@@ -12,8 +12,8 @@ import {
   LIMITS, type AnswerFeedback, type AnswerFeedbackRequest, type Dim, type InterviewReport, type Profile,
   type ReportRequest, type Turn, type TurnRequest, type TurnResponse,
 } from '../../shared/ai';
-import { answerFeedbackPrompt, openingPrompt, reportPrompt, TURN_MARK, turnMessages } from './prompts';
-import { mockFeedback, mockOpening, mockReport, mockTurn } from './mock';
+import { answerFeedbackPrompt, openingPrompt, reportPrompt, TURN_MARK, turnMessages, type TurnStage } from './prompts';
+import { mockFeedback, mockOpening, mockReport, mockTurnText } from './mock';
 
 export interface Env {
   DEEPSEEK_API_KEY?: string;
@@ -98,7 +98,7 @@ function parseTurn(b: Record<string, unknown>): TurnRequest & ReportRequest {
   const total = Math.max(LIMITS.total.min, Math.min(LIMITS.total.max, Number(s.total) || 5));
   const turns: Turn[] = (Array.isArray(b.turns) ? b.turns : []).slice(0, LIMITS.turns).map((t) => {
     const x = (t ?? {}) as Record<string, unknown>;
-    return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), followUp: x.followUp === true };
+    return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), followUp: x.followUp === true, reverse: x.reverse === true };
   });
   const plan = (Array.isArray(b.plan) ? b.plan : []).slice(0, LIMITS.total.max).map((x) => clean(x, 80)).filter(Boolean);
   return { profile: parseProfile(b.profile), setup: { kind: s.kind === 'hr' ? 'hr' : 'manager', total }, turns, plan };
@@ -176,29 +176,29 @@ async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
     const plan = list(raw.plan, r.setup.total).map((x) => x.slice(0, 80));
     return { done: false, question: str(raw.opening, LIMITS.question) || '你好，謝謝你今天過來。先請你簡單自我介紹一下。', followUp: false, plan };
   }
-  const mainAsked = r.turns.filter((t) => !t.followUp).length;
+  const mainAsked = r.turns.filter((t) => !t.followUp && !t.reverse).length;
   const last = r.turns[r.turns.length - 1];
   const follows = r.turns.filter((t) => t.followUp).length;
-  const mayFollow = !last.followUp && follows < Math.ceil(r.setup.total / 2);
+  const mayFollow = !last.followUp && !last.reverse && follows < Math.ceil(r.setup.total / 2);
   const needMain = mainAsked < r.setup.total;
-  if (!mayFollow && !needMain) return { done: true };
-  if (r.turns.length >= LIMITS.turns) return { done: true };
+  // 流程：主問題（可追問）→ 收尾反問「有沒有想問的」→ 回應對方的問題並結束
+  const stage: TurnStage = last.reverse || r.turns.length >= LIMITS.turns - 1 ? 'closing' : needMain ? 'main' : mayFollow ? 'wrap' : 'reverse';
 
   let text: string;
   if (env.MOCK === '1') {
-    const m = mockTurn(r, mayFollow, needMain);
-    text = `${m.question}\n${m.followUp ? TURN_MARK.follow : m.question ? TURN_MARK.next : TURN_MARK.end}`;
+    text = mockTurnText(r, stage, mayFollow);
   } else {
-    const t = turnMessages(r, mayFollow, needMain, mainAsked);
+    const t = turnMessages(r, stage, mayFollow, mainAsked);
     // DeepSeek 建議一般對話用 1.3；面試官要穩定一點，用 1.1
     text = await complete(env, [{ role: 'system', content: t.system }, ...t.messages], 400, 1.1);
   }
-  const mark = text.includes(TURN_MARK.end) ? 'end' : text.includes(TURN_MARK.follow) ? 'follow' : 'next';
-  const question = text.replace(/#(追問|下一題|結束)/g, '').replace(/[ \t]+\n/g, '\n').trim().slice(0, LIMITS.question);
-  const followUp = mark === 'follow' && mayFollow;
-  if ((mark === 'end' && !needMain) || (!followUp && !needMain)) return { done: true };
-  if (!question) return needMain ? { done: false, question: '好，那可以再多說一點你過去實際負責過的工作嗎？', followUp: false } : { done: true };
-  return { done: false, question, followUp };
+  const said = text.replace(/#(追問|下一題|反問|結束)/g, '').replace(/[ \t]+\n/g, '\n').trim().slice(0, LIMITS.question);
+  if (stage === 'closing') return { done: true, closing: said || '好，今天就先到這邊，謝謝你過來，之後會再通知你結果。' };
+  const followUp = text.includes(TURN_MARK.follow) && mayFollow && stage !== 'reverse';
+  if (followUp) return { done: false, question: said, followUp: true };
+  if (stage === 'main') return { done: false, question: said || '好，那可以再多說一點你過去實際負責過的工作嗎？', followUp: false };
+  // wrap 沒有追問、或 reverse：進入反問
+  return { done: false, question: text.includes(TURN_MARK.reverse) && said ? said : '好，我這邊想了解的差不多了。你有沒有什麼想問我們的？', followUp: false, reverse: true };
 }
 
 async function report(r: ReportRequest, env: Env): Promise<InterviewReport> {

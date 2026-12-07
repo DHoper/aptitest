@@ -52,6 +52,8 @@ export interface Turn {
   q: string;
   a: string;
   followUp: boolean;
+  /** 收尾時「你有沒有什麼想問我們的？」這一輪 */
+  reverse?: boolean;
 }
 
 export interface InterviewSetup {
@@ -68,7 +70,9 @@ export interface TurnRequest {
   plan?: string[];
 }
 
-export type TurnResponse = { done: true } | { done: false; question: string; followUp: boolean; plan?: string[] };
+export type TurnResponse =
+  | { done: true; /** 面試官的結語 */ closing?: string }
+  | { done: false; question: string; followUp: boolean; reverse?: boolean; plan?: string[] };
 
 export interface ReportRequest {
   profile: Profile;
