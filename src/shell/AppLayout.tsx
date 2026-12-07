@@ -21,13 +21,16 @@ export function AppLayout() {
   }, [loc.pathname]);
 
   return (
-    <div className="drawer drawer-end">
+    <div className="drawer">
       <SvgDefs />
       <input id="nav-drawer" type="checkbox" className="drawer-toggle" checked={open} onChange={(e) => setOpen(e.target.checked)} />
 
       <div className="drawer-content flex min-h-screen flex-col">
         <header className="sticky top-0 z-30 border-b-2 border-line bg-base-200/95 backdrop-blur">
           <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 md:px-6">
+            <label htmlFor="nav-drawer" className="btn btn-ghost btn-square btn-sm -ml-1 lg:hidden" aria-label="開啟選單">
+              <IconMenu2 size={22} stroke={1.8} />
+            </label>
             <Link to="/" className="shrink-0" aria-label="回首頁">
               <Logo />
             </Link>
@@ -50,9 +53,6 @@ export function AppLayout() {
                 <IconUserCircle size={20} stroke={1.8} />
                 <span className="hidden sm:inline">{user.displayName}</span>
               </Link>
-              <label htmlFor="nav-drawer" className="btn btn-ghost btn-square btn-sm lg:hidden" aria-label="開啟選單">
-                <IconMenu2 size={22} stroke={1.8} />
-              </label>
             </div>
           </div>
         </header>
@@ -71,7 +71,7 @@ export function AppLayout() {
 
       <div className="drawer-side z-40">
         <label htmlFor="nav-drawer" className="drawer-overlay" aria-label="關閉選單" />
-        <div className="min-h-full w-72 border-l-2 border-ink bg-base-100 p-4">
+        <div className="min-h-full w-72 max-w-[85vw] border-r-2 border-ink bg-base-100 p-4">
           <div className="mb-4 flex items-center justify-between">
             <Logo />
             <label htmlFor="nav-drawer" className="btn btn-ghost btn-square btn-sm" aria-label="關閉選單">
