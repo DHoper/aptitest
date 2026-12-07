@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useBlocker, useNavigate, useParams } from 'react-router';
+import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
 import { IconPlayerPlay, IconRefresh, IconVolume, IconVolumeOff } from '@tabler/icons-react';
 import { LIMITS, type InterviewKind, type InterviewSetup, type Turn } from '../../../shared/ai';
 import { prefs } from '../../core/prefs';
@@ -116,6 +116,9 @@ export function InterviewRun() {
   const finished = useRef(false);
   const retry = useRef<() => void>(() => {});
   const plan = useRef<string[]>([]);
+  // 開發測試用：網址加 ?dev=type 可以打字回答（畫面上不提供入口）
+  const typing = useSearchParams()[0].get('dev') === 'type';
+  const [typed, setTyped] = useState('');
 
   const blocker = useBlocker(({ currentLocation, nextLocation }) => !finished.current && currentLocation.pathname !== nextLocation.pathname);
 
@@ -163,7 +166,7 @@ export function InterviewRun() {
   useEffect(() => { ask([]); return () => stopSpeaking(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mainNo = turns.filter((t) => !t.followUp && !t.reverse).length + (q && !q.followUp && !q.reverse && phase !== 'report' ? 1 : 0);
-  if (aiReady === false || !speechSupported) return <NotFoundPage />;
+  if (aiReady === false || (!speechSupported && !typing)) return <NotFoundPage />;
 
   return (
     <FocusLayout
@@ -210,7 +213,14 @@ export function InterviewRun() {
 
         {phase === 'answering' && q && (
           <section className="panel enter p-5 md:p-6">
-            <VoiceAnswer key={turns.length} onDone={submit} max={LIMITS.answer} onAudio={(u) => { audios.current[turns.length] = u; }} />
+            {typing ? (
+              <div className="grid gap-3">
+                <textarea className="answer-text well" rows={5} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label="測試回答" />
+                <button type="button" className="btn btn-primary justify-self-end" onClick={() => { const a = typed; setTyped(''); submit(a); }}>送出</button>
+              </div>
+            ) : (
+              <VoiceAnswer key={turns.length} onDone={submit} max={LIMITS.answer} onAudio={(u) => { audios.current[turns.length] = u; }} />
+            )}
           </section>
         )}
 
