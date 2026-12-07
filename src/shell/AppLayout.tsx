@@ -1,15 +1,12 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { IconMenu2, IconUserCircle, IconX } from '@tabler/icons-react';
-import { FEATURES } from '../features/registry';
 import { useAuth } from '../core/auth';
 import { SITE } from '../config/site';
 import { Logo } from './Logo';
 import { SvgDefs } from './SvgDefs';
+import { StageMenu, StageNav } from './StageNav';
 
-function StatusBadge({ building }: { building: boolean }) {
-  return building ? <span className="badge badge-ghost badge-xs border-line text-muted">開發中</span> : null;
-}
 
 export function AppLayout() {
   const [open, setOpen] = useState(false);
@@ -26,43 +23,33 @@ export function AppLayout() {
       <input id="nav-drawer" type="checkbox" className="drawer-toggle" checked={open} onChange={(e) => setOpen(e.target.checked)} />
 
       <div className="drawer-content flex min-h-screen flex-col">
-        <header className="sticky top-0 z-30 border-b-2 border-line bg-base-200/95 backdrop-blur">
-          <div className="mx-auto flex h-16 w-full max-w-6xl items-center gap-4 px-4 md:px-6">
-            <label htmlFor="nav-drawer" className="btn btn-ghost btn-square btn-sm -ml-1 lg:hidden" aria-label="開啟選單">
-              <IconMenu2 size={22} stroke={1.8} />
-            </label>
-            <Link to="/" className="shrink-0" aria-label="回首頁">
-              <Logo />
-            </Link>
-
-            <nav className="ml-4 hidden flex-1 lg:block" aria-label="主要功能">
-              <ul className="menu menu-horizontal gap-1 p-0">
-                {FEATURES.map((f) => (
-                  <li key={f.id}>
-                    <NavLink to={`/${f.id}`} className={({ isActive }) => (isActive ? 'menu-active font-semibold' : '')}>
-                      {f.name}
-                      <StatusBadge building={f.status === 'building'} />
-                    </NavLink>
-                  </li>
-                ))}
-              </ul>
-            </nav>
-
-            <div className="ml-auto flex items-center gap-1">
-              <Link to="/account" className="btn btn-ghost btn-sm gap-1.5" aria-label="帳號">
-                <IconUserCircle size={20} stroke={1.8} />
+        {/* 導覽列：和內容同寬、置中的白色膠囊，浮在頁面上 */}
+        <header className="sticky top-0 z-30 bg-base-200/85 pt-3 pb-2 backdrop-blur">
+          <div className="page-wrap px-3 md:px-6">
+            <div className="flex h-14 items-center gap-2 rounded-full border-2 border-line bg-base-100 pr-2 pl-2 shadow-[0_3px_0_var(--color-line)] md:pl-5">
+              <label htmlFor="nav-drawer" className="btn btn-ghost btn-circle btn-sm lg:hidden" aria-label="開啟選單">
+                <IconMenu2 size={22} stroke={1.8} />
+              </label>
+              <Link to="/" className="shrink-0" aria-label="回首頁">
+                <Logo />
+              </Link>
+              <nav className="ml-6 hidden flex-1 lg:block" aria-label="主要功能">
+                <StageNav />
+              </nav>
+              <Link to="/account" className="btn btn-sm ml-auto gap-1.5 rounded-full bg-base-100" aria-label="帳號">
+                <IconUserCircle size={18} stroke={1.8} />
                 <span className="hidden sm:inline">{user.displayName}</span>
               </Link>
             </div>
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:py-8 md:px-6 md:py-12">
+        <main className="page-wrap flex-1 px-4 pt-6 pb-10 sm:pt-8 md:px-6 md:pt-10 md:pb-14 2xl:pt-12">
           <Outlet />
         </main>
 
         <footer className="border-t-2 border-line">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted md:px-6">
+          <div className="page-wrap flex flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted md:px-6">
             <span>{SITE.name}　版本 {SITE.version}</span>
             <span>測驗題目由程式依規則產生並自動檢查，僅供練習參考。</span>
           </div>
@@ -78,20 +65,9 @@ export function AppLayout() {
               <IconX size={20} />
             </label>
           </div>
-          <ul className="menu w-full gap-1 p-0 text-base">
+          <StageMenu />
+          <ul className="menu mt-2 w-full border-t-2 border-line p-0 pt-2 text-base">
             <li>
-              <NavLink to="/" end className={({ isActive }) => (isActive ? 'menu-active' : '')}>首頁</NavLink>
-            </li>
-            {FEATURES.map((f) => (
-              <li key={f.id}>
-                <NavLink to={`/${f.id}`} className={({ isActive }) => (isActive ? 'menu-active' : '')}>
-                  <f.Icon size={20} stroke={1.8} />
-                  {f.name}
-                  <StatusBadge building={f.status === 'building'} />
-                </NavLink>
-              </li>
-            ))}
-            <li className="mt-2 border-t-2 border-line pt-2">
               <NavLink to="/account" className={({ isActive }) => (isActive ? 'menu-active' : '')}>
                 <IconUserCircle size={20} stroke={1.8} />
                 帳號

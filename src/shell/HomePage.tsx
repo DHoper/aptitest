@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { IconArrowRight, IconDeviceLaptop } from '@tabler/icons-react';
-import { FEATURES } from '../features/registry';
+import { FEATURES_BY_STAGE } from '../features/registry';
 import { PLANNED_TRACKS } from '../core/tracks';
 import { SITE } from '../config/site';
 import puzzleScene from '../assets/scenes/puzzle.webp';
@@ -24,34 +24,49 @@ export function HomePage() {
             </a>
           </div>
         </div>
-        <img src={puzzleScene} alt="一個人正把三角形拼圖放進圖形題目板" className="mx-auto w-full max-w-[26rem] lg:max-w-none" />
+        <img src={puzzleScene} alt="一個人正把三角形拼圖放進圖形題目板" className="mx-auto w-full max-w-[26rem] lg:max-w-[30rem] 2xl:max-w-[34rem]" />
       </section>
 
-      <section id="features" className="scroll-mt-24">
-        <h2 className="font-serif text-xl font-bold md:text-2xl">功能</h2>
-        <p className="mt-2 text-muted">第一版先開放職能測驗，其他功能陸續上線。</p>
-        <div className="mt-6 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f) => {
-            const ready = f.status === 'available';
-            return (
-              <Link key={f.id} to={`/${f.id}`} className="card-line flex flex-col p-5 md:p-6">
-                <div className="flex items-start justify-between">
-                  {f.illustration ? (
-                    <img src={f.illustration} alt="" className="size-16 md:size-[72px]" />
-                  ) : (
-                    <span className="icon-tile size-12 bg-base-100"><f.Icon size={24} stroke={1.9} /></span>
-                  )}
-                  {ready ? <span className="badge badge-secondary border-ink">可以使用</span> : <span className="badge badge-ghost border-line text-muted">開發中</span>}
+      <section id="features" className="scroll-mt-28">
+        <h2 className="font-serif text-xl font-bold md:text-2xl">從投履歷到面試</h2>
+        <p className="mt-2 text-muted">依求職的三個階段整理。第一版先開放職能測驗，其他功能陸續上線。</p>
+        <div className="mt-6 grid gap-8 lg:grid-cols-3 lg:gap-6 2xl:gap-8">
+          {FEATURES_BY_STAGE.map(({ stage, features }, si) => (
+            <div key={stage.key}>
+              <div className="flex items-center gap-3 border-b-2 border-ink pb-3">
+                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-white">{si + 1}</span>
+                <div className="min-w-0">
+                  <h3 className="font-serif text-lg font-bold leading-tight">{stage.name}</h3>
+                  <p className="text-sm text-muted">{stage.summary}</p>
                 </div>
-                <h3 className="mt-5 text-xl font-bold">{f.name}</h3>
-                <p className="mt-2 flex-1 leading-relaxed text-ink/70">{f.summary}</p>
-                <span className={`mt-5 inline-flex items-center gap-1 text-sm font-semibold ${ready ? 'text-primary' : 'text-muted'}`}>
-                  {ready ? '進入' : '查看預計內容'}
-                  <IconArrowRight size={16} />
-                </span>
-              </Link>
-            );
-          })}
+              </div>
+              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
+                {features.map((f) => {
+                  const ready = f.status === 'available';
+                  return (
+                    <Link key={f.id} to={`/${f.id}`} className="card-line flex gap-4 p-4 md:p-5">
+                      {f.illustration ? (
+                        <img src={f.illustration} alt="" className="size-14 shrink-0 2xl:size-16" />
+                      ) : (
+                        <span className="icon-tile size-12 shrink-0 bg-base-100"><f.Icon size={24} stroke={1.9} /></span>
+                      )}
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <h4 className="text-lg font-bold">{f.name}</h4>
+                          {ready ? <span className="badge badge-secondary badge-sm border-ink">可以使用</span> : <span className="badge badge-ghost badge-sm border-line text-muted">開發中</span>}
+                        </div>
+                        <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink/70">{f.summary}</p>
+                        <span className={`mt-2 inline-flex items-center gap-1 text-sm font-semibold ${ready ? 'text-primary' : 'text-muted'}`}>
+                          {ready ? '進入' : '查看預計內容'}
+                          <IconArrowRight size={16} />
+                        </span>
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

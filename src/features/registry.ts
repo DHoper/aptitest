@@ -1,11 +1,16 @@
 import type { FeatureModule } from '../core/types';
+import { STAGES, type StageKey } from '../core/stages';
 import { tests } from './tests/manifest';
 import { interview, practice, resume, worksim } from './building';
 
 /**
- * 功能模組登記處。新增功能：在 src/features/<id>/ 建立 manifest，然後加到這個陣列。
- * 陣列順序就是導覽列與首頁的順序。
+ * 功能模組登記處。新增功能：在 src/features/<id>/ 建立 manifest（指定 stage），然後加到這個陣列。
+ * 同一階段內，陣列順序就是導覽列與首頁的順序；階段的順序由 STAGES 決定。
  */
-export const FEATURES: FeatureModule[] = [tests, interview, practice, resume, worksim];
+export const FEATURES: FeatureModule[] = [resume, tests, worksim, practice, interview];
 
 export const featureOf = (id: string) => FEATURES.find((f) => f.id === id);
+
+/** 依求職階段分組的功能 */
+export const FEATURES_BY_STAGE = STAGES.map((stage) => ({ stage, features: FEATURES.filter((f) => f.stage === stage.key) }));
+export const stageOfFeature = (id: string): StageKey | undefined => featureOf(id)?.stage;

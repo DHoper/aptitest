@@ -66,9 +66,33 @@ html,
 body {
   overflow-x: clip;
 }
+/*
+ * 裝置分級（rem 跟著根字級縮放，按鈕、間距、字級一起調整）：
+ *   手機／平板  < 1024px：16px
+ *   筆電        1024–1535px：15px，版面緊湊
+ *   大螢幕      1536px 以上：16px；1920px 以上 17px，內容區同時放寬
+ */
+html {
+  font-size: 16px;
+}
+@media (min-width: 64rem) {
+  html {
+    font-size: 15px;
+  }
+}
+@media (min-width: 96rem) {
+  html {
+    font-size: 16px;
+  }
+}
+@media (min-width: 120rem) {
+  html {
+    font-size: 17px;
+  }
+}
 body {
   -webkit-font-smoothing: antialiased;
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.75;
   text-size-adjust: 100%;
 }
@@ -80,7 +104,19 @@ body {
 }
 @media (min-width: 48rem) {
   .lead {
-    font-size: 1.125rem;
+    font-size: 1.0625rem;
+  }
+}
+
+/* 全站內容寬度：筆電 1152px 左右，大螢幕放寬 */
+.page-wrap {
+  margin-inline: auto;
+  width: 100%;
+  max-width: 72rem;
+}
+@media (min-width: 96rem) {
+  .page-wrap {
+    max-width: 80rem;
   }
 }
 

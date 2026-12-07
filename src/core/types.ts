@@ -1,5 +1,6 @@
 import type { ComponentType } from 'react';
 import type { RouteObject } from 'react-router';
+import type { StageKey } from './stages';
 
 /**
  * 使用權限。現在所有功能都是 free；之後開放會員或付費時，只要改功能的 access，
@@ -26,6 +27,8 @@ export interface FeatureModule {
   name: string;
   /** 一句話說明，顯示在首頁卡片 */
   summary: string;
+  /** 所屬的求職階段（導覽列和首頁依此分組） */
+  stage: StageKey;
   /** 開發中頁面列出的預計內容 */
   planned?: string[];
   status: FeatureStatus;

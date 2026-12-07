@@ -9,6 +9,7 @@ import testsArt from '../../assets/icons/tests.webp';
 
 export const tests: FeatureModule = {
   id: 'tests',
+  stage: 'written',
   name: '職能測驗',
   summary: '企業常用的能力測驗：語文、數理、空間、知覺速度、邏輯、記憶，以及情境判斷。',
   status: 'available',

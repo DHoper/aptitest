@@ -79,12 +79,39 @@ export function StudyPhase({ q, onDone, allowSkip }: { q: Question; onDone: () =
   );
 }
 
-/** 題號總覽：已作答、標記、目前題目 */
-export function QuestionGrid({ count, current, answered, flags, onJump, disabled }: {
-  count: number; current: number; answered: boolean[]; flags: boolean[]; onJump: (i: number) => void; disabled?: boolean;
-}) {
+/**
+ * 作答畫面版型
+ * 手機、平板：上方固定一條狀態列（bar），題目在下面。
+ * 筆電以上：左邊題目，右邊固定側欄（side），狀態列隱藏。
+ */
+export function RunnerLayout({ bar, side, children }: { bar: ReactNode; side: ReactNode; children: ReactNode }) {
   return (
-    <div className="grid grid-cols-8 gap-1.5 sm:grid-cols-10" role="list" aria-label="題號">
+    <div className="mx-auto max-w-3xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:gap-10">
+      <div className="sticky top-[4.75rem] z-20 -mx-4 -mt-2 mb-5 border-b-2 border-line bg-base-200/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:hidden">{bar}</div>
+      <div className="min-w-0">{children}</div>
+      <aside className="sticky top-24 hidden max-h-[calc(100vh-7.5rem)] flex-col gap-4 overflow-y-auto rounded-box border-2 border-line bg-base-100 p-5 lg:flex">{side}</aside>
+    </div>
+  );
+}
+
+/** 側欄裡的一段：小標題加內容 */
+export function SideBlock({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <p className="mb-1.5 text-xs font-semibold text-muted">{label}</p>
+      {children}
+    </div>
+  );
+}
+
+/** 題號總覽：已作答、標記、目前題目。dense 用在側欄或題數很多時 */
+export function QuestionGrid({ count, current, answered, flags, onJump, disabled, dense }: {
+  count: number; current: number; answered: boolean[]; flags: boolean[]; onJump: (i: number) => void; disabled?: boolean; dense?: boolean;
+}) {
+  const cols = dense ? (count > 30 ? 'grid-cols-8' : 'grid-cols-5') : 'grid-cols-8 sm:grid-cols-10';
+  const cell = dense && count > 30 ? 'h-7 rounded-md text-[0.6875rem]' : 'h-9 rounded-lg text-sm';
+  return (
+    <div className={`grid gap-1.5 ${cols}`} role="list" aria-label="題號">
       {Array.from({ length: count }, (_, i) => (
         <button
           key={i}
@@ -93,7 +120,7 @@ export function QuestionGrid({ count, current, answered, flags, onJump, disabled
           onClick={() => onJump(i)}
           aria-label={`第 ${i + 1} 題${answered[i] ? '，已作答' : ''}${flags[i] ? '，已標記' : ''}`}
           aria-current={i === current}
-          className={`relative h-9 rounded-lg border-2 text-sm font-semibold tabular-nums transition-colors ${
+          className={`relative border-2 font-semibold tabular-nums transition-colors ${cell} ${
             i === current ? 'border-ink bg-ink text-white' : answered[i] ? 'border-primary bg-primary/15' : 'border-line bg-base-100'
           }`}
         >
