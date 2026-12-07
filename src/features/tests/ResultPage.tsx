@@ -5,6 +5,7 @@ import { LEVEL_NAME, type Level } from '../../engine/core';
 import { QuestionView } from '../../question/QuestionView';
 import { getCurrent, mmss, pct, previousOf, score, type ResultSummary, type SectionRun, type SectionScore } from './session';
 import { SECTION_ICONS } from './sectionIcons';
+import resultScene from '../../assets/scenes/result.webp';
 import { Crumbs, ProgressBar, Segmented, Tabs } from '../../ui/layout';
 
 export function ResultPage() {
@@ -40,7 +41,8 @@ export function ResultPage() {
             <p className="mt-3 text-sm text-muted">正式測驗以常模換算百分等級；此處僅提供答對率，供練習參考。</p>
           )}
         </div>
-        <div className="flex flex-wrap gap-3">
+        <img src={resultScene} alt="" className="hidden h-36 md:block" />
+        <div className="flex flex-wrap gap-3 md:col-span-2">
           <Link to={again} className="btn btn-primary"><IconRefresh size={18} />{session.mode === 'mock' ? '再考一次' : '再練一次'}</Link>
           <Link to="/tests" className="btn bg-base-100">回職能測驗</Link>
         </div>

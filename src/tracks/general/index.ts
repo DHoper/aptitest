@@ -5,8 +5,8 @@ import type { TestsContribution } from '../types';
 const tests: TestsContribution = {
   roles: [
     {
-      id: 'common', name: '通用', status: 'available',
-      summary: '語文、數理、空間、知覺速度、邏輯、記憶六項，適用多數職缺。',
+      id: 'common', name: '綜合能力測驗', status: 'available',
+      summary: '語文、數理、空間、知覺速度、邏輯、記憶六項，為企業委託測評機構施測時的常見內容。',
       basis: '題數與時間依 104 職業智力測驗公布的結構：六項、160 題、65 分鐘。',
       sections: SECTIONS,
     },

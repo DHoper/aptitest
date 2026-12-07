@@ -1,13 +1,12 @@
 import type { TrackModule } from '../../core/types';
 import { byGroups, eachLevel, fromBank, SECTIONS } from '../../gen/sections';
-import { seriesQ } from '../../gen/numeric';
-import { dialQ, inductionQ, matrixQ, oddOneQ } from '../../gen/logic';
+import { seriesQ, triangleQ } from '../../gen/numeric';
+import { dialQ, inductionQ, matrixQ, oddOneQ, orderQ, syllogismQ } from '../../gen/logic';
 import type { ExamSection, TestsContribution } from '../types';
 import { VOCAB } from './vocab-bank';
 import { vocabQ } from './vocab';
 import { prodMathQ } from './prodmath';
 import { termsQ } from './terms';
-import { digitQ } from '../../gen/memory';
 
 
 const vocab: ExamSection = {
@@ -26,13 +25,8 @@ const terms: ExamSection = {
 const sec = (k: string) => SECTIONS.find((x) => x.key === k)!;
 /** 邏輯推理：科技廠的邏輯測驗以圖形推理和數列為主 */
 const pattern: ExamSection = {
-  key: 'pattern', name: '邏輯推理', summary: '圖形與數列的規律推理。', types: ['數字推理', '圖形推理', '歸納推理'], count: 10, minutes: 12, practice: 10,
-  build: (rng, levels) => byGroups(rng, levels, [[3, seriesQ], [3, matrixQ], [1, dialQ], [1, oddOneQ], [2, inductionQ]]),
-};
-/** 記憶測驗：數字記憶與中英文名詞記憶 */
-const fabMemory: ExamSection = {
-  key: 'fabmemory', name: '記憶測驗', summary: '記憶數字或中英文專有名詞後，選出正確內容。', types: ['數字記憶', '名詞記憶'], count: 10, minutes: 6, practice: 10, noBack: true,
-  build: (rng, levels) => byGroups(rng, levels, [[5, digitQ], [5, termsQ]]),
+  key: 'pattern', name: '邏輯推理', summary: '數字、圖形與文字的規律推理。', types: ['數字推理', '圖形推理', '歸納推理', '演繹推理'], count: 30, minutes: 20, practice: 12,
+  build: (rng, levels) => byGroups(rng, levels, [[5, seriesQ], [4, triangleQ], [5, matrixQ], [4, dialQ], [2, oddOneQ], [4, inductionQ], [3, orderQ], [3, syllogismQ]]),
 };
 /** 細心度：比對資料是否相同，就是通用的知覺速度 */
 const care: ExamSection = { ...sec('speed'), name: '細心度', summary: '快速比對數字與文字的異同。題數多、時間短。' };
@@ -40,14 +34,14 @@ const care: ExamSection = { ...sec('speed'), name: '細心度', summary: '快速
 const tests: TestsContribution = {
   roles: [
     {
-      id: 'common', name: '科技製造業通用', status: 'available',
-      summary: '英文單字、數理計算、邏輯推理、細心度與記憶測驗，適用半導體、封測、面板等科技廠。',
+      id: 'common', name: '科技廠筆試', status: 'available',
+      summary: '英文單字、數理計算、邏輯推理、細心度四項，為半導體、封測、面板等科技廠到廠筆試的常見內容。',
       basis: '台積電技術員：英文單字 20 題＋數學 7 題，20 分鐘，部分廠區加考記憶；美光技術員：英文＋數學 5 題；日月光作業員：英文＋邏輯（圖形、基本數學）；聯電：細心度＋邏輯（20 分鐘）。',
       // 涵蓋科技廠筆試出現過的所有項目：英文單字、數理計算、邏輯推理、細心度、記憶
-      sections: [vocab, prodmath, pattern, care, fabMemory],
+      sections: [vocab, prodmath, pattern, care],
     },
   ],
-  practice: [vocab, prodmath, pattern, terms],
+  practice: [vocab, prodmath, terms],
 };
 
 /** 產業模組：科技製造業（半導體、封測、面板等） */

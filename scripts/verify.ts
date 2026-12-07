@@ -117,11 +117,15 @@ if (dupA.length || dupS.length) fail(`語文題重複：${dupA} ${dupS}`);
 
 // 英文單字：同一難度內英文、中文都不能重複（否則會有兩個正確選項）
 for (const lv of LEVELS) { const xs = VOCAB.filter((v) => v.level === lv); for (const k of ['en', 'zh'] as const) { const d = xs.map((v) => v[k]).filter((x, i, a) => a.indexOf(x) !== i); if (d.length) fail(`英文單字・${LEVEL_NAME[lv]} 重複：${d}`); } }
-// 每一份考卷（含全部加考項目）都要能出題
+// 每一份考卷都要能出題，並統計同一項內重複模板的比例
 for (const t of EXAM_TRACKS) for (const r of t.roles) { if (r.status !== 'available') continue;
   if (!r.sections.length) fail(`${t.name}${r.name} 沒有項目`);
+  const rep: Record<string, [number, number]> = {};
   for (const tg of Object.values(TARGETS)) for (let seed = 1; seed <= 30; seed++) for (const d of r.sections) {
-    try { buildSection(d, new Rng(seed * 31 + d.count), levelsFor(d.count, tg.mix)).forEach(checkQuestion); } catch (e) { fail(`${t.name}${r.name}・${d.name}: ${(e as Error).message}`); } }
+    try { const qs = buildSection(d, new Rng(seed * 31 + d.count), levelsFor(d.count, tg.mix)); qs.forEach(checkQuestion);
+      if (!d.autoAdvance && !d.noBack) { const tags = qs.map(tagOf); const c = (rep[d.name] ??= [0, 0]); c[0] += tags.length - new Set(tags).size; c[1] += tags.length; }
+    } catch (e) { fail(`${t.name}${r.name}・${d.name}: ${(e as Error).message}`); } }
+  console.log(`  重複模板：${Object.entries(rep).map(([k, [x, y]]) => `${k} ${((x / y) * 100).toFixed(1)}%`).join('、')}`);
   ok(`考卷「${t.name}・${r.name}」：${r.sections.map((x) => x.name).join('、')}`); }
 
 // 適性問卷：題目齊全、對照題在原題之後、反向題計分方向正確

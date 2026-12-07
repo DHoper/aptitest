@@ -2,11 +2,13 @@ import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { IconArrowRight, IconClock, IconListNumbers, IconPlayerPlay } from '@tabler/icons-react';
 import { TARGETS, type TargetKey } from '../../gen/sections';
-import { DEFAULT_EXAM, EXAM_TRACKS, examId, examOf, loadExamChoice, saveExamChoice } from './catalog';
+import { ALL_SECTIONS, DEFAULT_EXAM, examOf, GROUPS, groupOf, loadExamChoice, PAPERS, saveExamChoice } from './catalog';
+import examScene from '../../assets/scenes/exam.webp';
+import emptyScene from '../../assets/scenes/empty.webp';
+import aptitudeScene from '../../assets/scenes/aptitude.webp';
 import { SECTION_ICONS } from './sectionIcons';
 import { loadHistory, pct } from './session';
 import { loadAptitude, flagsOf } from './aptitude/scoring';
-import { APTITUDE_ICON } from './sectionIcons';
 import { IDEAL, ITEMS, PAIRS, SUGGESTED_MINUTES } from './aptitude/bank';
 
 const APTITUDE_TOTAL = ITEMS.length + PAIRS.length + IDEAL.length;
@@ -24,7 +26,7 @@ export function TestsHome() {
   return (
     <div>
       <Crumbs items={[{ label: '首頁', to: '/' }, { label: '職能測驗' }]} />
-      <PageHeader title="職能測驗" lead="企業招募常用的能力測驗。可依應徵產業進行完整模擬考，或選擇單一項目練習。" />
+      <PageHeader title="職能測驗" lead="企業招募常用的能力測驗。可選擇考卷進行完整模擬考，或針對單一項目練習。" />
       <div className="mt-6 md:mt-8">
         <Tabs
           label="職能測驗"
@@ -52,9 +54,8 @@ function MockTab() {
   const [params] = useSearchParams();
   const [exam, setExam] = useState(() => { const q = params.get('exam'); if (q && examOf(q)) { saveExamChoice(q); return q; } return loadExamChoice(); });
   const [target, setTarget] = useState<TargetKey>('general');
-  const { track, role } = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
+  const { role } = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
   const choose = (id: string) => { setExam(id); saveExamChoice(id); };
-  const chooseTrack = (id: string) => { const t = EXAM_TRACKS.find((x) => x.id === id)!; const first = t.roles.find((r) => r.status === 'available'); if (first) choose(examId(t.id, first.id)); };
   const paper = role.sections;
   const count = paper.reduce((n, x) => n + x.count, 0), minutes = paper.reduce((n, x) => n + x.minutes, 0);
   const href = `/tests/mock/${target}?exam=${exam}`;
@@ -64,25 +65,26 @@ function MockTab() {
       panelWidth="25rem"
       main={
         <>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <Segmented label="應徵產業" value={track.id} onChange={chooseTrack} items={EXAM_TRACKS.map((t) => ({ key: t.id, label: t.name }))} />
-            <MetaRow>
-              <Meta icon={IconListNumbers}>{count} 題</Meta>
-              <Meta icon={IconClock}>{minutes} 分鐘</Meta>
-            </MetaRow>
+          <fieldset>
+            <FieldLabel>選擇考卷</FieldLabel>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {PAPERS.map((p) => {
+                const n = p.role.sections.reduce((k, x) => k + x.count, 0), m = p.role.sections.reduce((k, x) => k + x.minutes, 0);
+                return <ChoiceCard key={p.id} name="paper" checked={p.id === exam} onChange={() => choose(p.id)} title={p.role.name} desc={`${p.role.sections.length} 項・${n} 題・${m} 分鐘`} />;
+              })}
+            </div>
+          </fieldset>
+          <div className="mt-6 flex items-start justify-between gap-4">
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold md:text-2xl">{role.name}</h2>
+              <MetaRow className="mt-1.5 text-muted">
+                <Meta icon={IconListNumbers}>{count} 題</Meta>
+                <Meta icon={IconClock}>{minutes} 分鐘</Meta>
+              </MetaRow>
+            </div>
+            <img src={examScene} alt="" className="hidden h-24 shrink-0 sm:block" />
           </div>
-          <h2 className="mt-5 text-xl font-bold md:text-2xl">{track.id === 'general' ? '通用模擬考' : `${track.name}模擬考`}</h2>
-          <p className="lead mt-2">{role.summary}各項依序作答並分別計時，時間到自動交卷，作答中無法暫停。</p>
-          {track.roles.length > 1 && (
-            <fieldset className="mt-5">
-              <FieldLabel>職務</FieldLabel>
-              <div className="grid gap-2 sm:grid-cols-2">
-                {track.roles.filter((r) => r.status === 'available').map((r) => (
-                  <ChoiceCard key={r.id} name="role" checked={r.id === role.id} onChange={() => choose(examId(track.id, r.id))} title={r.name} desc={r.summary} />
-                ))}
-              </div>
-            </fieldset>
-          )}
+          <p className="lead mt-3">{role.summary}各項依序作答並分別計時，時間到自動交卷，作答中無法暫停。</p>
           <div className="mt-6 border-t-2 border-line pt-5">
             <p className="text-[0.9375rem] font-semibold">考試項目</p>
             <ol className="mt-2.5 grid gap-x-8 gap-y-2 text-[0.9375rem] sm:grid-cols-2">
@@ -117,25 +119,19 @@ function MockTab() {
 }
 
 function PracticeTab() {
-  const [filter, setFilter] = useState<string>(() => (loadExamChoice().startsWith('general') ? 'general' : loadExamChoice().split('-')[0]));
-  const track = EXAM_TRACKS.find((t) => t.id === filter) ?? EXAM_TRACKS[0];
-  // 產業模組只列出自己的項目；通用項目在「通用」裡
-  const list = track.id === 'general' ? track.practice : track.practice.filter((x) => !EXAM_TRACKS[0].practice.some((g) => g.key === x.key));
+  const [group, setGroup] = useState('all');
+  const list = ALL_SECTIONS.filter((x) => group === 'all' || groupOf(x.key)?.key === group);
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Segmented label="產業" value={track.id} onChange={setFilter} items={EXAM_TRACKS.map((t) => ({ key: t.id, label: t.name }))} />
-        <p className="text-sm text-muted">選擇項目與難度，不限時。每題作答後即時顯示答案與解析。</p>
-      </div>
-      <div className="mt-5 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <Segmented label="能力分類" value={group} onChange={setGroup} items={[{ key: 'all', label: '全部' }, ...GROUPS.map((g) => ({ key: g.key, label: g.name }))]} />
+      <p className="mt-3 text-sm text-muted">選擇項目與難度，不限時。每題作答後即時顯示答案與解析。</p>
+      <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {list.map((x) => (
           <Link key={x.key} to={`/tests/${x.key}`} className="card-line flex gap-4 p-4 md:p-5">
             <img src={SECTION_ICONS[x.key]} alt="" className="size-12 shrink-0" />
             <div className="min-w-0 flex-1">
-              <div className="flex items-baseline justify-between gap-2">
-                <h3 className="text-lg font-bold">{x.name}</h3>
-                <span className="shrink-0 text-xs text-muted tabular-nums">{x.count} 題・{x.minutes} 分</span>
-              </div>
+              <p className="text-xs font-semibold text-muted">{groupOf(x.key)?.name}</p>
+              <h3 className="text-lg font-bold">{x.name}</h3>
               <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink/70">{x.summary}</p>
               <div className="mt-2.5 flex flex-wrap gap-1.5">
                 {x.types.map((ty) => <span key={ty} className="badge badge-ghost badge-sm border-line">{ty}</span>)}
@@ -152,6 +148,7 @@ function HistoryTab({ list, onStart }: { list: ReturnType<typeof loadHistory>; o
   if (!list.length) {
     return (
       <div className="card-line p-8 text-center">
+        <img src={emptyScene} alt="" className="mx-auto mb-5 h-36" />
         <p className="font-semibold">尚無成績紀錄</p>
         <p className="mt-1 text-sm text-muted">完成模擬考或練習後，成績會顯示在這裡。紀錄僅儲存於此瀏覽器。</p>
         <button className="btn btn-primary mt-5" onClick={onStart}>前往模擬考</button>
@@ -182,7 +179,7 @@ function AptitudeCard() {
   const warn = last ? flagsOf(last).filter((f) => f.tone === 'warn').length : 0;
   return (
     <div className="card-line grid gap-6 p-5 md:grid-cols-[auto_1fr_auto] md:items-center md:p-7">
-      <img src={APTITUDE_ICON} alt="" className="size-16" />
+      <img src={aptitudeScene} alt="" className="h-32 justify-self-center md:h-36" />
       <div className="min-w-0">
         <MetaRow>
           <span className="badge badge-ghost border-line">無標準答案</span>

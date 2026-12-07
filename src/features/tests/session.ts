@@ -37,9 +37,8 @@ export function createMock(target: TargetKey, exam: string = DEFAULT_EXAM): Sess
   const rng = new Rng(seed());
   const t = TARGETS[target];
   const found = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
-  const who = found.track.roles.length > 1 ? `${found.track.name}${found.role.name}` : found.track.name;
   return {
-    id: `m${Date.now()}`, mode: 'mock', label: `模擬考・${who}・${t.name}`,
+    id: `m${Date.now()}`, mode: 'mock', label: `${found.role.name}・${t.name}`,
     target, exam: examOf(exam) ? exam : DEFAULT_EXAM, startedAt: Date.now(),
     sections: found.role.sections.map((def) => newRun(def, buildSection(def, rng, levelsFor(def.count, t.mix)))),
   };

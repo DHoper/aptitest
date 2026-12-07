@@ -6,6 +6,7 @@ import { TARGETS, type TargetKey } from '../../gen/sections';
 import { createMock, saveHistory, score, setCurrent, type Session } from './session';
 import { ConfirmDialog, FlagButton, QuestionGrid, RunnerLayout, SideBlock, StudyPhase, TimerBadge, useCountdown } from './Runner';
 import { SECTION_ICONS } from './sectionIcons';
+import examScene from '../../assets/scenes/exam.webp';
 import { NotFoundPage } from '../../shell/pages';
 import { Crumbs, Meta, MetaRow, ProgressBar } from '../../ui/layout';
 
@@ -120,6 +121,7 @@ function Mock({ target, exam }: { target: TargetKey; exam?: string }) {
           </div>
         </div>
         <aside className="hidden rounded-box border-2 border-line bg-base-100 p-5 lg:block">
+          <img src={examScene} alt="" className="mx-auto mb-4 h-32" />
           <p className="mb-3 text-xs font-semibold text-muted">考試項目</p>
           <Outline session={session} current={sec} />
         </aside>

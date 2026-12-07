@@ -110,7 +110,7 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
     build: (rng, levels) => byGroups(rng, levels, [[6, punchQ], [7, cubeFoldQ], [7, cubeUnfoldQ]]),
   },
   {
-    key: 'speed', name: '知覺速度', summary: '快速比對數字與文字的異同。題數多、時間短。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true,
+    key: 'speed', name: '知覺速度', summary: '快速比對數字與文字的異同，又稱細心度測驗。題數多、時間短。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true,
     build: (rng, levels) => eachLevel(rng, levels, (r, lv) => (r.next() < 0.5 ? proofQ(r, lv) : compareQ(r, lv)), false),
   },
   {

@@ -13,10 +13,22 @@ export const EXAM_TRACKS: ExamTrack[] = TRACKS.flatMap((t) => {
 /** 所有可以單獨練習的分測驗（同一個代號只算一次） */
 export const ALL_SECTIONS: ExamSection[] = [];
 for (const t of EXAM_TRACKS) for (const s of t.practice) if (!ALL_SECTIONS.some((x) => x.key === s.key)) ALL_SECTIONS.push(s);
-export const sectionOf = (key: string) => ALL_SECTIONS.find((s) => s.key === key);
-
 /** 考卷代號：<產業>-<職務>，例如 fab-common */
 export const examId = (track: string, role: string) => `${track}-${role}`;
+/** 分項練習依能力分類（每個項目只屬於一類） */
+export const GROUPS: { key: string; name: string; keys: string[] }[] = [
+  { key: 'language', name: '語文與英文', keys: ['verbal', 'vocab'] },
+  { key: 'numeric', name: '數理', keys: ['numeric', 'prodmath'] },
+  { key: 'reasoning', name: '推理與空間', keys: ['logic', 'spatial'] },
+  { key: 'speed', name: '速度與記憶', keys: ['speed', 'memory', 'terms'] },
+  { key: 'judgment', name: '情境', keys: ['judgment'] },
+];
+export const groupOf = (key: string) => GROUPS.find((g) => g.keys.includes(key));
+/** 所有考卷 */
+export const PAPERS = EXAM_TRACKS.flatMap((track) => track.roles.filter((r) => r.status === 'available').map((role) => ({ id: examId(track.id, role.id), track, role })));
+
+export const sectionOf = (key: string) => ALL_SECTIONS.find((s) => s.key === key);
+
 export function examOf(id: string | null | undefined): { track: ExamTrack; role: ExamRole } | undefined {
   for (const track of EXAM_TRACKS) for (const role of track.roles) if (examId(track.id, role.id) === id && role.status === 'available') return { track, role };
   return undefined;

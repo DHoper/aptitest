@@ -1,13 +1,12 @@
 import { Link } from 'react-router';
 import { IconArrowRight, IconClock, IconListNumbers, IconTargetArrow, IconUserCheck } from '@tabler/icons-react';
-import { EXAM_TRACKS, examId } from '../features/tests/catalog';
+import { PAPERS } from '../features/tests/catalog';
 import { FEATURES_BY_STAGE } from '../features/registry';
 import { SITE } from '../config/site';
 import { Meta, MetaRow, SectionHead } from '../ui/layout';
 import puzzleScene from '../assets/scenes/puzzle.webp';
 
 
-const PAPERS = EXAM_TRACKS.flatMap((track) => track.roles.map((role) => ({ id: examId(track.id, role.id), track, role })));
 const WAYS = [
   { Icon: IconTargetArrow, title: '分項練習', text: '選擇單一項目與難度，不限時。每題作答後即時顯示答案與解析。', to: '/tests?tab=practice', cta: '選擇項目' },
   { Icon: IconUserCheck, title: '適性問卷', text: '企業常用的工作性格問卷，結果呈現七個面向的傾向與作答一致性。', to: '/tests?tab=aptitude', cta: '查看說明' },
@@ -34,14 +33,14 @@ export function HomePage() {
       </section>
 
       <section>
-        <SectionHead title="模擬考卷" desc="依應徵產業選擇考卷，題目與時間比照企業筆試。" />
+        <SectionHead title="模擬考卷" desc="依應徵對象選擇考卷，各項限時作答。" />
         <div className="mt-6 grid gap-5 md:grid-cols-2">
-          {PAPERS.map(({ id, track, role }) => {
+          {PAPERS.map(({ id, role }) => {
             const count = role.sections.reduce((n, x) => n + x.count, 0), minutes = role.sections.reduce((n, x) => n + x.minutes, 0);
             return (
               <Link key={id} to={`/tests?exam=${id}`} className="card-line flex flex-col p-5 md:p-6">
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-xl font-bold">{track.id === 'general' ? '通用模擬考' : `${track.name}模擬考`}</h3>
+                  <h3 className="text-xl font-bold">{role.name}</h3>
                   <MetaRow className="shrink-0 text-muted">
                     <Meta icon={IconListNumbers}>{count} 題</Meta>
                     <Meta icon={IconClock}>{minutes} 分鐘</Meta>

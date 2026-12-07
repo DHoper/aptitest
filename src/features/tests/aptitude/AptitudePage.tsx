@@ -4,7 +4,7 @@ import { IconAlertTriangle, IconCircleCheck, IconClock, IconListNumbers, IconPla
 import { Crumbs, Meta, MetaRow, ProgressBar, SectionHead } from '../../../ui/layout';
 import { ConfirmDialog, useNow } from '../Runner';
 import { mmss } from '../session';
-import { APTITUDE_ICON } from '../sectionIcons';
+import aptitudeScene from '../../../assets/scenes/aptitude.webp';
 import { DIMS, SCALE, SUGGESTED_MINUTES } from './bank';
 import { buildOrder, flagsOf, levelOf, loadAptitude, saveAptitude, score, type Answers, type AptitudeResult } from './scoring';
 
@@ -46,7 +46,7 @@ function Intro({ onStart }: { onStart: () => void }) {
     <div className="mx-auto max-w-3xl">
       <div className="card-line p-6 md:p-8">
         <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <img src={APTITUDE_ICON} alt="" className="size-16 shrink-0" />
+          <img src={aptitudeScene} alt="" className="h-32 shrink-0 self-center sm:h-36" />
           <div>
             <h1 className="text-2xl font-bold md:text-3xl">適性問卷</h1>
             <MetaRow className="mt-2">
