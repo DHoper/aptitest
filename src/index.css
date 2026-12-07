@@ -313,7 +313,9 @@ button.card-line:active {
 /* 模擬考：左邊考卷清單、右邊考卷內容，一個畫面內完成選擇，不需要捲動 */
 .mock-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
 .paper-rail { min-width: 0; }
-.paper-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(9.75rem, 1fr)); gap: 0.5rem; }
+.paper-list { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+@media (min-width: 40rem) and (max-width: 63.99rem) { .paper-list { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 39.99rem) { .paper-tile img { width: 2rem; height: 2rem; } .paper-tile { gap: 0.5rem; font-size: 0.9375rem; } }
 .paper-tile { display: flex; align-items: center; gap: 0.625rem; min-width: 0; padding: 0.5rem 0.75rem 0.5rem 0.5rem; border: 2px solid var(--color-line); border-radius: var(--radius-box); background: var(--color-base-100); cursor: pointer; transition: border-color 0.15s, background-color 0.15s; }
 .paper-tile img { width: 2.5rem; height: 2.5rem; flex-shrink: 0; }
 .paper-tile:not(.paper-off):hover { border-color: var(--color-ink); }
