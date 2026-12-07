@@ -26,7 +26,7 @@ function makeString(rng: Rng, level: Level): string {
   return `${rd(3)}.${rd(2)}　${rl(3)}${rd(4)}`;
 }
 
-function alter(rng: Rng, s: string, level: Level = 2): string {
+export function alter(rng: Rng, s: string, level: Level = 2): string {
   for (let t = 0; t < 50; t++) {
     const chars = [...s];
     const i = rng.int(0, chars.length - 1);

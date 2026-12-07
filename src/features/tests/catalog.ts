@@ -20,7 +20,7 @@ export const GROUPS: { key: string; name: string; keys: string[] }[] = [
   { key: 'language', name: '語文與英文', keys: ['verbal', 'vocab'] },
   { key: 'numeric', name: '數理', keys: ['numeric', 'prodmath'] },
   { key: 'reasoning', name: '推理與空間', keys: ['logic', 'spatial'] },
-  { key: 'speed', name: '速度與記憶', keys: ['speed', 'memory', 'terms'] },
+  { key: 'speed', name: '速度與記憶', keys: ['speed', 'care', 'memory', 'terms'] },
   { key: 'judgment', name: '情境', keys: ['judgment'] },
 ];
 export const groupOf = (key: string) => GROUPS.find((g) => g.keys.includes(key));

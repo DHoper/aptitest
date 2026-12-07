@@ -3,7 +3,8 @@ import { Link, useSearchParams } from 'react-router';
 import { IconArrowRight, IconClock, IconListNumbers, IconPlayerPlay } from '@tabler/icons-react';
 import { TARGETS, type TargetKey } from '../../gen/sections';
 import { ALL_SECTIONS, DEFAULT_EXAM, examOf, GROUPS, groupOf, loadExamChoice, PAPERS, saveExamChoice } from './catalog';
-import examScene from '../../assets/scenes/exam.webp';
+import { paperArt } from './paperArt';
+import { PLANNED_TRACKS } from '../../core/tracks';
 import emptyScene from '../../assets/scenes/empty.webp';
 import aptitudeScene from '../../assets/scenes/aptitude.webp';
 import { SECTION_ICONS } from './sectionIcons';
@@ -54,27 +55,46 @@ function MockTab() {
   const [params] = useSearchParams();
   const [exam, setExam] = useState(() => { const q = params.get('exam'); if (q && examOf(q)) { saveExamChoice(q); return q; } return loadExamChoice(); });
   const [target, setTarget] = useState<TargetKey>('general');
-  const { role } = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
+  const { track, role } = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
   const choose = (id: string) => { setExam(id); saveExamChoice(id); };
   const paper = role.sections;
   const count = paper.reduce((n, x) => n + x.count, 0), minutes = paper.reduce((n, x) => n + x.minutes, 0);
   const href = `/tests/mock/${target}?exam=${exam}`;
 
   return (
+    <>
+    <fieldset className="mb-4">
+      <FieldLabel>選擇考卷</FieldLabel>
+      <div className="paper-grid">
+        {PAPERS.map((p) => {
+          const n = p.role.sections.reduce((k, x) => k + x.count, 0), m = p.role.sections.reduce((k, x) => k + x.minutes, 0);
+          return (
+            <label key={p.id} className={`paper-tile ${p.id === exam ? 'paper-on' : ''}`}>
+              <input type="radio" name="paper" className="sr-only" checked={p.id === exam} onChange={() => choose(p.id)} />
+              <img src={paperArt(p.track.id)} alt="" />
+              <span className="min-w-0">
+                <span className="block font-semibold leading-snug">{p.role.name}</span>
+                <span className="mt-0.5 block text-xs text-muted tabular-nums">{n} 題・{m} 分鐘</span>
+              </span>
+            </label>
+          );
+        })}
+        {PLANNED_TRACKS.map((t) => (
+          <div key={t.id} className="paper-tile paper-off" aria-disabled="true">
+            <img src={paperArt(t.id)} alt="" />
+            <span className="min-w-0">
+              <span className="block font-semibold leading-snug">{t.name}</span>
+              <span className="mt-0.5 block text-xs text-muted">開發中</span>
+            </span>
+          </div>
+        ))}
+      </div>
+    </fieldset>
     <SplitCard
       panelWidth="25rem"
       main={
         <>
-          <fieldset>
-            <FieldLabel>選擇考卷</FieldLabel>
-            <div className="grid gap-2 sm:grid-cols-2">
-              {PAPERS.map((p) => {
-                const n = p.role.sections.reduce((k, x) => k + x.count, 0), m = p.role.sections.reduce((k, x) => k + x.minutes, 0);
-                return <ChoiceCard key={p.id} name="paper" checked={p.id === exam} onChange={() => choose(p.id)} title={p.role.name} desc={`${p.role.sections.length} 項・${n} 題・${m} 分鐘`} />;
-              })}
-            </div>
-          </fieldset>
-          <div className="mt-6 flex items-start justify-between gap-4">
+          <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <h2 className="text-xl font-bold md:text-2xl">{role.name}</h2>
               <MetaRow className="mt-1.5 text-muted">
@@ -82,7 +102,7 @@ function MockTab() {
                 <Meta icon={IconClock}>{minutes} 分鐘</Meta>
               </MetaRow>
             </div>
-            <img src={examScene} alt="" className="hidden h-24 shrink-0 sm:block" />
+            <img src={paperArt(track.id)} alt="" className="size-20 shrink-0 md:size-24" />
           </div>
           <p className="lead mt-3">{role.summary}各項依序作答並分別計時，時間到自動交卷，作答中無法暫停。</p>
           <div className="mt-6 border-t-2 border-line pt-5">
@@ -115,6 +135,7 @@ function MockTab() {
         </div>
       }
     />
+    </>
   );
 }
 

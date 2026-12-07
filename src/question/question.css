@@ -104,6 +104,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 0.75rem;
 }
+.pairs-one { grid-template-columns: minmax(0, 20rem); justify-content: center; letter-spacing: 0.12em; }
 .pairs span {
   border: 2px solid var(--color-ink);
   border-radius: 12px;

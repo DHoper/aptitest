@@ -23,9 +23,8 @@ const CALC: Record<Level, ((rng: Rng) => Calc)[]> = {
       return { text: `小明每分鐘跑 ${a} 公尺，小美每分鐘跑 ${b} 公尺。兩人同時從同一地點、往同一方向出發，${t} 分鐘後相距多少公尺？`, ans: (a - b) * t, wrong: [(a + b) * t, a * t, b * t, a - b], unit: '公尺', why: `每分鐘拉開 ${a}－${b}＝${a - b} 公尺，${a - b}×${t}＝${c((a - b) * t)} 公尺。` }; },
     (rng) => { const per = rng.pick([12, 20, 25, 50]), k = rng.int(6, 40), u = rng.pick(['片', '個']);
       return { text: `每一盒裝 ${per} ${u}，一共有 ${k} 盒，總共是多少${u}？`, ans: per * k, wrong: [per + k, per * (k - 1), per * (k + 1), per * k + per * 2], unit: u, why: `${per}×${k}＝${c(per * k)} ${u}。` }; },
-    (rng) => { const s0 = rng.pick([7, 8, 9]) * 60 + rng.pick([0, 30]), len = rng.int(8, 10) * 60 + rng.pick([0, 30]), rest = rng.pick([60, 90]); const work = len - rest;
-      if (work % 30) throw new Error('half');
-      return { text: `早上 ${hhmm(s0)} 上班，${hhmm(s0 + len)} 下班，中間休息 ${rest} 分鐘。實際工作多少小時？`, ans: work / 60, wrong: [len / 60, (len - 60) / 60 === work / 60 ? (len - 90) / 60 : (len - 60) / 60, work / 60 + 1, work / 60 - 1], unit: '小時', fmt: (n) => String(n), why: `${hhmm(s0)} 到 ${hhmm(s0 + len)} 是 ${len / 60} 小時，扣掉休息 ${rest} 分鐘，實際工作 ${work / 60} 小時。` }; },
+    (rng) => { const s0 = rng.pick([7, 8, 9]) * 60 + rng.pick([0, 30]), len = rng.int(8, 11) * 60, rest = 60; const work = len - rest;
+      return { text: `早上 ${hhmm(s0)} 上班，${hhmm(s0 + len)} 下班，中間休息 ${rest} 分鐘。實際工作多少小時？`, ans: work / 60, wrong: [len / 60, work / 60 + 2, work / 60 - 1, work / 60 - 2], unit: '小時', fmt: (n) => String(n), why: `${hhmm(s0)} 到 ${hhmm(s0 + len)} 是 ${len / 60} 小時，扣掉休息 ${rest} 分鐘，實際工作 ${work / 60} 小時。` }; },
   ],
   2: [
     (rng) => { const r = rng.int(25, 48) * 10, h = rng.int(7, 13), s = rng.int(4, 18) * 100, T = r * h + s, u = rng.pick(ITEM);

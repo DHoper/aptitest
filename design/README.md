@@ -4,5 +4,6 @@
 - `recraft/icon-sheet.webp`：分測驗與功能的圖示組，一次產出 12 個再切開，確保風格一致。切好的檔案在 `src/assets/icons/`。
 - `recraft/scene-sheet-preview.webp`：人物場景組（預覽圖）。高解析度版本由原始 SVG 放大截圖取得，切好的檔案在 `src/assets/scenes/`。
 - `recraft/scene-sheet-2-preview.webp`：第二組人物場景（考試、成績、適性問卷、空白狀態），切好的檔案同樣在 `src/assets/scenes/`。
+- `recraft/paper-sheet.webp`：各產業考卷的插圖（綜合、科技廠、傳統製造、金融、零售服務、資訊軟體），切好的檔案在 `src/assets/papers/`。
 
 圖示與場景都是用 Recraft 自行產生的，不是第三方素材。之後新增素材也照這個做法：同一類素材一次產一整張再切開。

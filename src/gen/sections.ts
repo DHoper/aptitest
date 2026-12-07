@@ -52,7 +52,7 @@ export class Uniq {
   private sigs = new Set<string>();
   private tags = new Map<string, number>();
   constructor(private byTag = true) {}
-  take(make: () => Question, tries = 24): Question {
+  take(make: () => Question, tries = 80): Question {
     let best: Question | null = null, bestUse = Infinity;
     for (let i = 0; i < tries; i++) {
       const q = make();

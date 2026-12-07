@@ -9,7 +9,12 @@ import { fabTrack } from '../tracks/fab';
 export const GENERAL_TRACK = generalTrack;
 export const TRACKS: TrackModule[] = [generalTrack, fabTrack];
 
-/** 預計加入的產業模組，顯示在首頁 */
-export const PLANNED_TRACKS = ['傳統製造業', '金融業', '零售與服務業', '資訊軟體業'];
+/** 預計加入的產業模組：在選擇考卷的地方以「開發中」顯示 */
+export const PLANNED_TRACKS = [
+  { id: 'mfg', name: '傳統製造業' },
+  { id: 'finance', name: '金融業' },
+  { id: 'retail', name: '零售與服務業' },
+  { id: 'software', name: '資訊軟體業' },
+];
 
 export const trackOf = (id: string) => TRACKS.find((t) => t.id === id) ?? GENERAL_TRACK;
