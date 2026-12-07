@@ -1,18 +1,29 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { IconArrowRight, IconClock, IconListNumbers, IconPlayerPlay } from '@tabler/icons-react';
-import { ALL_SECTIONS, JUDGMENT_SECTION, TARGETS, TOTAL_COUNT, TOTAL_MINUTES, type TargetKey } from '../../gen/sections';
+import { TARGETS, type TargetKey } from '../../gen/sections';
+import { DEFAULT_EXAM, EXAM_TRACKS, examId, examOf, loadExamChoice, saveExamChoice, type ExamTrack } from './catalog';
 import { SECTION_ICONS } from './sectionIcons';
 import { loadHistory, pct } from './session';
 import { ChoiceCard, FieldLabel, Meta, MetaRow, PageHeader, SectionHead, SplitCard } from '../../ui/layout';
 
 export function TestsHome() {
+  const [exam, setExam] = useState(loadExamChoice);
   const [target, setTarget] = useState<TargetKey>('general');
-  const [withJ, setWithJ] = useState(false);
+  const [extras, setExtras] = useState<string[]>([]);
   const history = loadHistory().slice(0, 6);
+
+  const { track, role } = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
+  const choose = (id: string) => { setExam(id); setExtras([]); saveExamChoice(id); };
+  const chooseTrack = (t: ExamTrack) => { const first = t.roles.find((r) => r.status === 'available'); if (first) choose(examId(t.id, first.id)); };
+  const added = role.optional.filter((o) => extras.includes(o.section.key)).map((o) => o.section);
+  const paper = [...role.sections, ...added];
+  const count = paper.reduce((n, x) => n + x.count, 0), minutes = paper.reduce((n, x) => n + x.minutes, 0);
+  const href = `/tests/mock/${target}?exam=${exam}${added.length ? `&extra=${added.map((x) => x.key).join(',')}` : ''}`;
+
   return (
     <div className="space-y-12 md:space-y-14">
-      <PageHeader title="職能測驗" lead="企業招募時常用的能力測驗：六個能力分測驗，加上情境判斷。可以只練其中一項，也可以做一次完整的計時模擬考。題目每次都會重新產生。" />
+      <PageHeader title="職能測驗" lead="企業招募時常用的筆試。先選你要應徵的產業和職務，考卷會換成那類職缺實際在考的項目。也可以只挑一項來練習。題目每次都會重新產生。" />
 
       <SplitCard
         panelWidth="25rem"
@@ -20,20 +31,50 @@ export function TestsHome() {
           <>
             <MetaRow>
               <span className="badge badge-secondary border-ink">模擬考</span>
-              <Meta icon={IconListNumbers}>{TOTAL_COUNT + (withJ ? JUDGMENT_SECTION.count : 0)} 題</Meta>
-              <Meta icon={IconClock}>{TOTAL_MINUTES + (withJ ? JUDGMENT_SECTION.minutes : 0)} 分鐘</Meta>
+              <Meta icon={IconListNumbers}>{count} 題</Meta>
+              <Meta icon={IconClock}>{minutes} 分鐘</Meta>
             </MetaRow>
             <h2 id="mock-title" className="mt-3 text-xl font-bold md:text-2xl">完整計時模擬考</h2>
-            <p className="lead mt-2">和正式測驗一樣，各項依序作答，每一項都有時間限制，時間到自動交卷。中間不能暫停，建議找一段完整、不會被打擾的時間。</p>
-            <ol className="mt-6 grid gap-x-8 gap-y-2 border-t-2 border-line pt-5 text-[0.9375rem] sm:grid-cols-2">
-              {(withJ ? ALL_SECTIONS : ALL_SECTIONS.filter((x) => x.key !== JUDGMENT_SECTION.key)).map((x, i) => (
-                <li key={x.key} className="flex items-baseline gap-3">
-                  <span className="w-4 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>
-                  <span className="flex-1 font-medium">{x.name}</span>
-                  <span className="text-sm text-muted tabular-nums">{x.count} 題・{x.minutes} 分</span>
-                </li>
-              ))}
-            </ol>
+            <p className="lead mt-2">各項依序作答，每一項都有時間限制，時間到自動交卷。中間不能暫停，建議找一段完整、不會被打擾的時間。</p>
+
+            <fieldset className="mt-6">
+              <FieldLabel>應徵的產業</FieldLabel>
+              <div className="flex flex-wrap gap-2">
+                {EXAM_TRACKS.map((t) => (
+                  <button key={t.id} type="button" aria-pressed={t.id === track.id} onClick={() => chooseTrack(t)}
+                    className={`btn btn-sm ${t.id === track.id ? 'btn-neutral' : 'bg-base-100'}`}>{t.name}</button>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset className="mt-5">
+              <FieldLabel>職務</FieldLabel>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {track.roles.map((r) => r.status === 'available' ? (
+                  <ChoiceCard key={r.id} name="role" checked={r.id === role.id} onChange={() => choose(examId(track.id, r.id))} title={r.name} desc={r.summary} />
+                ) : (
+                  <div key={r.id} className="choice cursor-default opacity-60 hover:border-line">
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-baseline justify-between gap-3"><span className="font-semibold">{r.name}</span><span className="badge badge-ghost badge-sm border-line text-muted">開發中</span></span>
+                      <span className="mt-0.5 block text-sm leading-snug text-muted">{r.summary}</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </fieldset>
+
+            <div className="mt-6 border-t-2 border-line pt-5">
+              <p className="text-[0.9375rem] font-semibold">這份考卷的項目</p>
+              <ol className="mt-2.5 grid gap-x-8 gap-y-2 text-[0.9375rem] sm:grid-cols-2">
+                {paper.map((x, i) => (
+                  <li key={x.key} className="flex items-baseline gap-3">
+                    <span className="w-4 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>
+                    <span className="flex-1 font-medium">{x.name}</span>
+                    <span className="text-sm text-muted tabular-nums">{x.count} 題・{x.minutes} 分</span>
+                  </li>
+                ))}
+              </ol>
+              <p className="desc mt-3 text-sm">{role.basis}</p>
+            </div>
           </>
         }
         panel={
@@ -46,11 +87,18 @@ export function TestsHome() {
                 ))}
               </div>
             </fieldset>
-            <fieldset>
-              <FieldLabel>加考項目</FieldLabel>
-              <ChoiceCard type="checkbox" checked={withJ} onChange={setWithJ} title="情境判斷" aside={`${JUDGMENT_SECTION.count} 題・${JUDGMENT_SECTION.minutes} 分`} desc="管理、行政、客服等職缺常考，放在六項之後。" />
-            </fieldset>
-            <Link to={`/tests/mock/${target}${withJ ? '?judgment=1' : ''}`} className="btn btn-primary btn-lg mt-auto w-full">
+            {role.optional.length > 0 && (
+              <fieldset>
+                <FieldLabel>加考項目</FieldLabel>
+                <div className="grid gap-2">
+                  {role.optional.map(({ section: o, note }) => (
+                    <ChoiceCard key={o.key} type="checkbox" checked={extras.includes(o.key)} title={o.name} aside={`${o.count} 題・${o.minutes} 分`} desc={note}
+                      onChange={(v) => setExtras((xs) => (v ? [...xs, o.key] : xs.filter((k) => k !== o.key)))} />
+                  ))}
+                </div>
+              </fieldset>
+            )}
+            <Link to={href} className="btn btn-primary btn-lg mt-auto w-full">
               <IconPlayerPlay size={20} />開始模擬考
             </Link>
           </div>
@@ -58,27 +106,35 @@ export function TestsHome() {
       />
 
       <section>
-        <SectionHead title="分項練習" desc="選一項、選難度，不計時。每題作答後可以馬上看解析。" />
-        <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {ALL_SECTIONS.map((x, i) => (
-            <Link key={x.key} to={`/tests/${x.key}`} className="card-line flex flex-col p-5 md:p-6">
-              <img src={SECTION_ICONS[x.key]} alt="" className="size-14" />
-              <h3 className="mt-4 text-lg font-bold"><span className="mr-1.5 text-muted">{i + 1}.</span>{x.name}</h3>
-              <MetaRow className="mt-1 text-muted">
-                <Meta icon={IconListNumbers}>{x.count} 題</Meta>
-                <Meta icon={IconClock}>{x.minutes} 分鐘</Meta>
-              </MetaRow>
-              <p className="mt-3 flex-1 text-[0.9375rem] leading-relaxed text-ink/70">{x.summary}</p>
-              <div className="mt-4 flex flex-wrap gap-1.5">
-                {x.types.map((t) => <span key={t} className="badge badge-ghost badge-sm border-line">{t}</span>)}
+        <SectionHead title="分項練習" desc="選一項、選難度，不計時。每題作答後馬上顯示對錯和解析。" />
+        {EXAM_TRACKS.map((t) => {
+          const own = t.practice.filter((x) => t.id === 'general' || !EXAM_TRACKS[0].practice.some((g) => g.key === x.key));
+          if (!own.length) return null;
+          return (
+            <div key={t.id} className="mt-6">
+              <h3 className="flex items-center gap-2 text-base font-bold">{t.name}{t.id !== 'general' && <span className="badge badge-ghost badge-sm border-line font-sans text-muted">產業模組</span>}</h3>
+              <div className="mt-3 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+                {own.map((x) => (
+                  <Link key={x.key} to={`/tests/${x.key}`} className="card-line flex flex-col p-5 md:p-6">
+                    <img src={SECTION_ICONS[x.key]} alt="" className="size-14" />
+                    <h4 className="mt-4 text-lg font-bold">{x.name}</h4>
+                    <MetaRow className="mt-1 text-muted">
+                      <Meta icon={IconListNumbers}>{x.count} 題</Meta>
+                      <Meta icon={IconClock}>{x.minutes} 分鐘</Meta>
+                    </MetaRow>
+                    <p className="mt-3 flex-1 text-[0.9375rem] leading-relaxed text-ink/70">{x.summary}</p>
+                    <div className="mt-4 flex flex-wrap gap-1.5">
+                      {x.types.map((ty) => <span key={ty} className="badge badge-ghost badge-sm border-line">{ty}</span>)}
+                    </div>
+                    <span className="mt-4 inline-flex items-center gap-1 border-t-2 border-line pt-4 text-sm font-semibold text-primary">
+                      選難度開始練習 <IconArrowRight size={16} />
+                    </span>
+                  </Link>
+                ))}
               </div>
-              <span className="mt-4 inline-flex items-center gap-1 border-t-2 border-line pt-4 text-sm font-semibold text-primary">
-                選難度開始練習 <IconArrowRight size={16} />
-              </span>
-            </Link>
-          ))}
-        </div>
-        <p className="desc mt-5 text-sm">前六項的題數與作答時間，參考 104 職業智力測驗公布的測驗結構。情境判斷不在 104 的測驗中，題數與時間是我們另外訂的。</p>
+            </div>
+          );
+        })}
       </section>
 
       {history.length > 0 && (

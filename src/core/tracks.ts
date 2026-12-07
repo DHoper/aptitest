@@ -1,20 +1,15 @@
 import type { TrackModule } from './types';
+import { generalTrack } from '../tracks/general';
+import { fabTrack } from '../tracks/fab';
 
 /**
- * 職業模組登記處。第一版只有通用內容。
- * 新增職業模組：在 src/tracks/<id>/ 建立模組，再加到這個陣列。
+ * 產業模組登記處。「通用」是所有人的預設；其他產業是外掛模組，
+ * 各自放在 src/tracks/<id>/，在這裡加一行就會出現在各功能裡。
  */
-export const GENERAL_TRACK: TrackModule = {
-  id: 'general',
-  name: '通用',
-  summary: '各行各業都適用的內容',
-  status: 'available',
-  contributes: {},
-};
+export const GENERAL_TRACK = generalTrack;
+export const TRACKS: TrackModule[] = [generalTrack, fabTrack];
 
-export const TRACKS: TrackModule[] = [GENERAL_TRACK];
-
-/** 預計加入的職業模組，顯示在首頁，讓使用者知道之後會有 */
-export const PLANNED_TRACKS = ['業務', '行政', '客服', '行銷', '軟體工程', '製造業技術職'];
+/** 預計加入的產業模組，顯示在首頁 */
+export const PLANNED_TRACKS = ['傳統製造業', '金融業', '零售與服務業', '資訊軟體業'];
 
 export const trackOf = (id: string) => TRACKS.find((t) => t.id === id) ?? GENERAL_TRACK;

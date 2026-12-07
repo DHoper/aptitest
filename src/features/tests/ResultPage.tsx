@@ -19,7 +19,7 @@ export function ResultPage() {
     );
   }
   const prev = previousOf(result);
-  const again = session.mode === 'mock' ? `/tests/mock/${session.target}${session.withJudgment ? '?judgment=1' : ''}` : `/tests/practice/${session.sections[0].def.key}/${session.level}`;
+  const again = session.mode === 'mock' ? `/tests/mock/${session.target}?exam=${session.exam}${session.extras?.length ? `&extra=${session.extras.join(',')}` : ''}` : `/tests/practice/${session.sections[0].def.key}/${session.level}`;
 
   return (
     <div className="space-y-8">

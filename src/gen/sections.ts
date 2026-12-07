@@ -9,7 +9,7 @@ import { judgmentQ, JUDGMENTS } from './judgment';
 
 type Gen = (rng: Rng, level: Level) => Question;
 /** 一個分測驗由幾種題型組成，數字是比重 */
-type Group = [weight: number, gen: Gen];
+export type Group = [weight: number, gen: Gen];
 
 /** 依比重把 n 題分給各題型（最大餘數法），每一種至少一題 */
 function split(n: number, weights: number[]): number[] {
@@ -26,7 +26,7 @@ function split(n: number, weights: number[]): number[] {
  * 依題型分組出題。levels 已由易到難排好；每一組從整體難度分布中等距取樣，
  * 所以每種題型都有相同的難易比例，而且組內也是由易到難。
  */
-function byGroups(rng: Rng, levels: Level[], groups: Group[]): Question[] {
+export function byGroups(rng: Rng, levels: Level[], groups: Group[]): Question[] {
   const sorted = [...levels].sort((a, b) => a - b);
   const sizes = split(levels.length, groups.map(([w]) => w));
   const out: Question[] = [];
@@ -38,7 +38,7 @@ function byGroups(rng: Rng, levels: Level[], groups: Group[]): Question[] {
 }
 
 /** 語文題從人工題庫依難度抽題，同一份測驗不會重複 */
-function fromBank<T extends { level: Level }>(rng: Rng, bank: T[], levels: Level[], make: (rng: Rng, item: T) => Question): Question[] {
+export function fromBank<T extends { level: Level }>(rng: Rng, bank: T[], levels: Level[], make: (rng: Rng, item: T) => Question): Question[] {
   const used = new Set<T>();
   return [...levels].sort((a, b) => a - b).map((lv) => {
     const pool = bank.filter((it) => it.level === lv && !used.has(it));

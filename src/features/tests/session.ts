@@ -1,5 +1,6 @@
 import { LEVEL_NAME, Rng, type Level, type Question, type SectionDef } from '../../engine/core';
-import { ALL_SECTIONS, buildSection, JUDGMENT_SECTION, levelsFor, SECTIONS, sectionOf, single, TARGETS, type TargetKey } from '../../gen/sections';
+import { buildSection, levelsFor, single, TARGETS, type TargetKey } from '../../gen/sections';
+import { ALL_SECTIONS, DEFAULT_EXAM, examOf, sectionOf } from './catalog';
 import { createLocalStore } from '../../core/storage';
 
 /** 一次作答（模擬考或練習）。題目含畫面元件，只存在記憶體；成績摘要另外存到本機。 */
@@ -19,7 +20,9 @@ export interface Session {
   mode: 'mock' | 'practice';
   label: string;
   target?: TargetKey;
-  withJudgment?: boolean;
+  /** 考卷代號（產業-職務）與加考項目 */
+  exam?: string;
+  extras?: string[];
   level?: Level;
   sections: SectionRun[];
   startedAt: number;
@@ -31,12 +34,16 @@ const newRun = (def: SectionDef, questions: Question[]): SectionRun => ({
 });
 const seed = () => Math.floor(Math.random() * 2 ** 31);
 
-export function createMock(target: TargetKey, withJudgment = false): Session {
+export function createMock(target: TargetKey, exam: string = DEFAULT_EXAM, extras: string[] = []): Session {
   const rng = new Rng(seed());
   const t = TARGETS[target];
-  const defs = withJudgment ? [...SECTIONS, JUDGMENT_SECTION] : SECTIONS;
+  const found = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
+  const added = found.role.optional.filter((o) => extras.includes(o.section.key)).map((o) => o.section);
+  const defs = [...found.role.sections, ...added];
+  const who = found.track.id === 'general' ? '通用' : `${found.track.name}${found.role.name}`;
   return {
-    id: `m${Date.now()}`, mode: 'mock', label: `模擬考・${t.name}${withJudgment ? '・含情境判斷' : ''}`, target, withJudgment, startedAt: Date.now(),
+    id: `m${Date.now()}`, mode: 'mock', label: `模擬考・${who}・${t.name}${added.length ? `・加考${added.map((d) => d.name).join('、')}` : ''}`,
+    target, exam: examOf(exam) ? exam : DEFAULT_EXAM, extras: added.map((d) => d.key), startedAt: Date.now(),
     sections: defs.map((def) => newRun(def, buildSection(def, rng, levelsFor(def.count, t.mix)))),
   };
 }

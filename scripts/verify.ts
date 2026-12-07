@@ -3,7 +3,10 @@
 // 2. 每種題型、每個難度產生 3000 次，算出不重複的題目數，必須至少 50 題。
 // 3. 數列、正方體另外用獨立的方法核對。
 import { Rng, LEVEL_NAME, type Level, type Question } from '../src/engine/core';
-import { ALL_SECTIONS, buildSection, levelsFor, single, TARGETS } from '../src/gen/sections';
+import { buildSection, levelsFor, single, TARGETS } from '../src/gen/sections';
+import { ALL_SECTIONS, EXAM_TRACKS } from '../src/features/tests/catalog';
+import { prodMathQ } from '../src/tracks/fab/prodmath';
+import { VOCAB } from '../src/tracks/fab/vocab-bank';
 import { JUDGMENTS } from '../src/gen/judgment';
 import { foldNet, VALID_VIEWS } from '../src/gen/spatial';
 import { seriesAnswers, seriesQ, triangleQ, appliedQ, chartQ } from '../src/gen/numeric';
@@ -57,6 +60,7 @@ const GENS: [string, (r: Rng, l: Level) => Question][] = [
   ['校對作業', proofQ], ['比較作業', compareQ],
   ['九宮格', matrixQ], ['指針', dialQ], ['找不同', oddOneQ], ['歸納推理', inductionQ], ['三段論', syllogismQ], ['排序', orderQ], ['條件排程', scheduleQ],
   ['數字記憶', digitQ], ['圖像記憶', imageQ],
+  ['產線計算', prodMathQ],
 ];
 // 題目的「內容指紋」：題目文字＋選項＋答案＋解析，再加上題幹的文字內容
 const textOf = (node: any): string => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(textOf).join('|') : node.props ? JSON.stringify(Object.fromEntries(Object.entries(node.props).filter(([k]) => k !== 'children'))) + textOf(node.props.children) : '';
@@ -72,7 +76,7 @@ for (const [name, g] of GENS) {
   });
   counts.push(`${name.padEnd(10, '　')} ${row.map((n, i) => `${LEVEL_NAME[(i + 1) as Level]} ${n >= 3000 ? '3000+' : n}`).join('　')}`);
 }
-for (const [name, bank] of [['類比推理', ANALOGIES], ['同義推理', SYNONYMS], ['情境判斷', JUDGMENTS]] as const) {
+for (const [name, bank] of [['類比推理', ANALOGIES], ['同義推理', SYNONYMS], ['情境判斷', JUDGMENTS], ['英文單字', VOCAB]] as const) {
   const row = LEVELS.map((l) => (bank as { level: Level }[]).filter((x) => x.level === l).length);
   row.forEach((n, i) => { if (n < 50) fail(`${name}・${LEVEL_NAME[(i + 1) as Level]} 只有 ${n} 題`); });
   counts.push(`${name.padEnd(10, '　')} ${row.map((n, i) => `${LEVEL_NAME[(i + 1) as Level]} ${n}`).join('　')}（人工題庫）`);
@@ -101,6 +105,15 @@ if (dupJ.length) fail(`情境判斷重複：${dupJ}`);
 const dupA = ANALOGIES.map((x) => x.a + x.b + x.c).filter((k, i, arr) => arr.indexOf(k) !== i);
 const dupS = SYNONYMS.map((x) => x.w).filter((k, i, arr) => arr.indexOf(k) !== i);
 if (dupA.length || dupS.length) fail(`語文題重複：${dupA} ${dupS}`);
+
+// 英文單字：同一難度內英文、中文都不能重複（否則會有兩個正確選項）
+for (const lv of LEVELS) { const xs = VOCAB.filter((v) => v.level === lv); for (const k of ['en', 'zh'] as const) { const d = xs.map((v) => v[k]).filter((x, i, a) => a.indexOf(x) !== i); if (d.length) fail(`英文單字・${LEVEL_NAME[lv]} 重複：${d}`); } }
+// 每一份考卷（含全部加考項目）都要能出題
+for (const t of EXAM_TRACKS) for (const r of t.roles) { if (r.status !== 'available') continue;
+  if (!r.sections.length) fail(`${t.name}${r.name} 沒有項目`);
+  for (const tg of Object.values(TARGETS)) for (let seed = 1; seed <= 30; seed++) for (const d of [...r.sections, ...r.optional.map((o) => o.section)]) {
+    try { buildSection(d, new Rng(seed * 31 + d.count), levelsFor(d.count, tg.mix)).forEach(checkQuestion); } catch (e) { fail(`${t.name}${r.name}・${d.name}: ${(e as Error).message}`); } }
+  ok(`考卷「${t.name}・${r.name}」：${r.sections.map((x) => x.name).join('、')}`); }
 
 if (fails) { console.error(`\n共 ${fails} 個問題`); process.exit(1); }
 console.log('\n全部通過');

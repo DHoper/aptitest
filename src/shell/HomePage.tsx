@@ -1,7 +1,7 @@
 import { Link } from 'react-router';
 import { IconArrowRight, IconDeviceLaptop } from '@tabler/icons-react';
 import { FEATURES_BY_STAGE } from '../features/registry';
-import { PLANNED_TRACKS } from '../core/tracks';
+import { PLANNED_TRACKS, TRACKS } from '../core/tracks';
 import { SITE } from '../config/site';
 import puzzleScene from '../assets/scenes/puzzle.webp';
 import tracksArt from '../assets/icons/tracks.webp';
@@ -74,13 +74,13 @@ export function HomePage() {
         <div className="card-line p-5 md:p-6">
           <div className="flex items-center gap-3">
             <img src={tracksArt} alt="" className="size-14" />
-            <h2 className="text-xl font-bold">職業模組</h2>
+            <h2 className="text-xl font-bold">產業模組</h2>
           </div>
           <p className="mt-2 leading-relaxed text-ink/70">
-            目前所有內容都是各行各業通用的。之後會依職業加上專屬內容，例如該職業常考的實作題、常被問的面試問題，選好職業就會出現在各功能裡。
+            基本內容是各行各業通用的。選了產業和職務之後，考卷會換成那類職缺實際在考的項目，例如科技廠技術員的英文單字和產線計算。
           </p>
           <div className="mt-4 flex flex-wrap gap-2">
-            <span className="badge badge-secondary border-ink">通用（目前）</span>
+            {TRACKS.map((t) => <span key={t.id} className="badge badge-secondary border-ink">{t.name}</span>)}
             {PLANNED_TRACKS.map((t) => (
               <span key={t} className="badge badge-ghost border-line text-muted">{t}・開發中</span>
             ))}
