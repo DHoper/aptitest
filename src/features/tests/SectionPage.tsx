@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { IconClock, IconListNumbers, IconRefresh } from '@tabler/icons-react';
 import { Rng, type Question } from '../../engine/core';
-import { buildSection, sectionOf } from '../../gen/sections';
+import { buildSection, levelsFor, sectionOf } from '../../gen/sections';
 import { SECTION_ICONS } from './sectionIcons';
 import { QuestionView } from '../../question/QuestionView';
 import { NotFoundPage } from '../../shell/pages';
@@ -10,7 +10,7 @@ import { NotFoundPage } from '../../shell/pages';
 /** 每一種題型各取一題當範例 */
 function samples(key: string, seed: number): Question[] {
   const def = sectionOf(key)!;
-  const qs = buildSection(def, new Rng(seed));
+  const qs = buildSection(def, new Rng(seed), levelsFor(def.practice, { 1: 1, 2: 1, 3: 1 }));
   const seen = new Map<string, Question>();
   for (const q of qs) {
     // 同一題型但畫法不同（例如九宮格與指針）也各放一題

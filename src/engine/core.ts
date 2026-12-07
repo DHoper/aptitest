@@ -2,12 +2,17 @@ import type { ReactNode } from 'react';
 
 export type DimKey = 'verbal' | 'numeric' | 'spatial' | 'speed' | 'logic' | 'memory';
 
+/** 難度：1 基礎、2 標準、3 進階 */
+export type Level = 1 | 2 | 3;
+export const LEVEL_NAME: Record<Level, string> = { 1: '基礎', 2: '標準', 3: '進階' };
+
 /** 一題題目。圖形題的題幹與選項都是由程式畫出的 SVG。 */
 export interface Question {
   id: string;
   dim: DimKey;
   /** 題型名稱，例如「類比推理」 */
   type: string;
+  level: Level;
   prompt: string;
   note?: string;
   stem?: ReactNode;
@@ -33,7 +38,8 @@ export interface SectionDef {
   autoAdvance?: boolean;
   /** 記憶題不能回頭 */
   noBack?: boolean;
-  build: (rng: Rng) => Question[];
+  /** levels 長度等於題數，依序指定每一題的難度 */
+  build: (rng: Rng, levels: Level[]) => Question[];
 }
 
 // ---------- 可重現的亂數 ----------

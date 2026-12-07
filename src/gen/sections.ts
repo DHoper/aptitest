@@ -1,52 +1,111 @@
-import type { Question, Rng, SectionDef } from '../engine/core';
-import { ANALOGIES, analogyQ, SYNONYMS, synonymQ } from './verbal';
-import { seriesQ, triangleQ } from './numeric';
+import type { Level, Question, Rng, SectionDef } from '../engine/core';
+import { analogyQ, synonymQ, ANALOGIES, SYNONYMS } from './verbal';
+import { appliedQ, chartQ, seriesQ, triangleQ } from './numeric';
 import { cubeFoldQ, cubeUnfoldQ, punchQ } from './spatial';
 import { compareQ, proofQ } from './speed';
-import { dialQ, inductionQ, matrixQ, oddOneQ, orderQ, syllogismQ } from './logic';
+import { dialQ, inductionQ, matrixQ, oddOneQ, orderQ, scheduleQ, syllogismQ } from './logic';
 import { digitQ, imageQ } from './memory';
 
-const times = <T,>(n: number, f: (i: number) => T) => Array.from({ length: n }, (_, i) => f(i));
+type Gen = (rng: Rng, level: Level) => Question;
+/** 一個分測驗由幾種題型組成，數字是比重 */
+type Group = [weight: number, gen: Gen];
 
-/** 題數與時間參考 104 職業智力測驗公布的結構 */
-export const SECTIONS: SectionDef[] = [
+/** 依比重把 n 題分給各題型（最大餘數法），每一種至少一題 */
+function split(n: number, weights: number[]): number[] {
+  const total = weights.reduce((s, w) => s + w, 0);
+  const raw = weights.map((w) => (w * n) / total);
+  const out = raw.map((x) => Math.max(1, Math.floor(x)));
+  while (out.reduce((s, x) => s + x, 0) > n) out[out.indexOf(Math.max(...out))]--;
+  const order = raw.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
+  for (let k = 0; out.reduce((s, x) => s + x, 0) < n; k++) out[order[k % order.length]]++;
+  return out;
+}
+
+/**
+ * 依題型分組出題。levels 已由易到難排好；每一組從整體難度分布中等距取樣，
+ * 所以每種題型都有相同的難易比例，而且組內也是由易到難。
+ */
+function byGroups(rng: Rng, levels: Level[], groups: Group[]): Question[] {
+  const sorted = [...levels].sort((a, b) => a - b);
+  const sizes = split(levels.length, groups.map(([w]) => w));
+  const out: Question[] = [];
+  groups.forEach(([, gen], g) => {
+    const k = sizes[g];
+    for (let j = 0; j < k; j++) out.push(gen(rng, sorted[Math.min(sorted.length - 1, Math.floor(((j + 0.5) * sorted.length) / k))]));
+  });
+  return out;
+}
+
+/** 語文題從人工題庫依難度抽題，同一份測驗不會重複 */
+function fromBank<T extends { level: Level }>(rng: Rng, bank: T[], levels: Level[], make: (rng: Rng, item: T) => Question): Question[] {
+  const used = new Set<T>();
+  return [...levels].sort((a, b) => a - b).map((lv) => {
+    const pool = bank.filter((it) => it.level === lv && !used.has(it));
+    const item = rng.pick(pool.length ? pool : bank.filter((it) => !used.has(it)));
+    used.add(item);
+    return make(rng, item);
+  });
+}
+
+/** 題數與時間參考 104 職業智力測驗公布的結構；practice 是練習模式的題數 */
+export const SECTIONS: (SectionDef & { practice: number })[] = [
   {
-    key: 'verbal', name: '語文理解', summary: '看懂詞語之間的關係，找出意思相近的詞。', types: ['類比推理', '同義推理'], count: 20, minutes: 6,
-    build: (rng: Rng) => [
-      ...rng.sample(ANALOGIES, 10).map((it) => analogyQ(rng, it)),
-      ...rng.sample(SYNONYMS, 10).map((it) => synonymQ(rng, it)),
-    ],
+    key: 'verbal', name: '語文理解', summary: '看懂詞語之間的關係，找出意思相近的詞。', types: ['類比推理', '同義推理'], count: 20, minutes: 6, practice: 20,
+    build: (rng, levels) => {
+      const [a, s] = split(levels.length, [1, 1]);
+      const sorted = [...levels].sort((x, y) => x - y);
+      const pickLv = (k: number) => Array.from({ length: k }, (_, j) => sorted[Math.floor(((j + 0.5) * sorted.length) / k)]);
+      return [...fromBank(rng, ANALOGIES, pickLv(a), analogyQ), ...fromBank(rng, SYNONYMS, pickLv(s), synonymQ)];
+    },
   },
   {
-    key: 'numeric', name: '數理概念', summary: '從一串數字或圖形中的數字找出規律。', types: ['數字推理', '圖形推理'], count: 10, minutes: 15,
-    build: (rng) => rng.shuffle([...times(6, () => seriesQ(rng)), ...times(4, () => triangleQ(rng))]),
+    key: 'numeric', name: '數理概念', summary: '找出數字的規律、計算應用題、看懂圖表。', types: ['數字推理', '圖形推理', '應用計算', '圖表判讀'], count: 10, minutes: 15, practice: 10,
+    build: (rng, levels) => byGroups(rng, levels, [[4, seriesQ], [2, triangleQ], [2, appliedQ], [2, chartQ]]),
   },
   {
-    key: 'spatial', name: '空間概念', summary: '在腦中把紙摺起來、把正方體攤開。', types: ['空間摺疊', '空間展開'], count: 20, minutes: 15,
-    build: (rng) => [...times(6, () => punchQ(rng)), ...times(7, () => cubeFoldQ(rng)), ...times(7, () => cubeUnfoldQ(rng))],
+    key: 'spatial', name: '空間概念', summary: '在腦中把紙摺起來、把正方體攤開。', types: ['空間摺疊', '空間展開'], count: 20, minutes: 15, practice: 12,
+    build: (rng, levels) => byGroups(rng, levels, [[6, punchQ], [7, cubeFoldQ], [7, cubeUnfoldQ]]),
   },
   {
-    key: 'speed', name: '知覺速度', summary: '又快又準地比對數字和文字。題數多、時間短，不必全部做完。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, autoAdvance: true,
-    build: (rng) => rng.shuffle([...times(40, () => proofQ(rng)), ...times(40, () => compareQ(rng))]),
+    key: 'speed', name: '知覺速度', summary: '又快又準地比對數字和文字。題數多、時間短，不必全部做完。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true,
+    build: (rng, levels) => [...levels].sort((a, b) => a - b).map((lv) => (rng.next() < 0.5 ? proofQ(rng, lv) : compareQ(rng, lv))),
   },
   {
-    key: 'logic', name: '邏輯推理', summary: '從圖形和文字條件推出結論。', types: ['圖形推理', '歸納推理', '演繹推理'], count: 11, minutes: 15,
-    build: (rng) => [
-      matrixQ(rng, 1), matrixQ(rng, 2), dialQ(rng), oddOneQ(rng),
-      ...times(3, () => inductionQ(rng)),
-      syllogismQ(rng), syllogismQ(rng), orderQ(rng), syllogismQ(rng),
-    ],
+    key: 'logic', name: '邏輯推理', summary: '從圖形、文字條件和時間表推出結論。', types: ['圖形推理', '歸納推理', '演繹推理', '條件排程'], count: 11, minutes: 15, practice: 11,
+    build: (rng, levels) => byGroups(rng, levels, [[2, matrixQ], [1, dialQ], [1, oddOneQ], [2, inductionQ], [2, syllogismQ], [1, orderQ], [2, scheduleQ]]),
   },
   {
-    key: 'memory', name: '記憶能力', summary: '短時間看過數字或圖形後，選出剛才看到的內容。', types: ['數字記憶', '圖像記憶'], count: 19, minutes: 9, noBack: true,
-    build: (rng) => [...times(10, (i) => digitQ(rng, 5 + Math.floor(i / 2))), ...times(9, (i) => imageQ(rng, 3 + Math.floor(i / 3)))],
+    key: 'memory', name: '記憶能力', summary: '短時間看過數字或圖形後，選出剛才看到的內容。', types: ['數字記憶', '圖像記憶'], count: 19, minutes: 9, practice: 10, noBack: true,
+    build: (rng, levels) => byGroups(rng, levels, [[10, digitQ], [9, imageQ]]),
   },
 ];
 
 export const TOTAL_MINUTES = SECTIONS.reduce((s, x) => s + x.minutes, 0);
+export const TOTAL_COUNT = SECTIONS.reduce((s, x) => s + x.count, 0);
 export const sectionOf = (k: string) => SECTIONS.find((s) => s.key === k);
-export function buildSection(def: SectionDef, rng: Rng): Question[] {
-  const qs = def.build(rng);
-  if (qs.length !== def.count) throw new Error(`${def.name} 題數 ${qs.length} ≠ ${def.count}`);
+
+// ---------- 難度組合 ----------
+export type Mix = Record<Level, number>;
+export const TARGETS = {
+  general: { name: '一般企業', summary: '多數職缺的筆試程度，以基礎和標準題為主。', mix: { 1: 0.4, 2: 0.5, 3: 0.1 } as Mix },
+  advanced: { name: '大型企業、科技業', summary: '競爭較激烈的職缺，標準和進階題占多數。', mix: { 1: 0.1, 2: 0.5, 3: 0.4 } as Mix },
+} as const;
+export type TargetKey = keyof typeof TARGETS;
+
+/** 依比例產生 n 題的難度，由易到難（最大餘數法，比例是 0 的難度不會出現） */
+export function levelsFor(n: number, mix: Mix): Level[] {
+  const lv: Level[] = [1, 2, 3];
+  const total = mix[1] + mix[2] + mix[3];
+  const raw = lv.map((l) => (mix[l] * n) / total);
+  const counts = raw.map(Math.floor);
+  const order = raw.map((x, i) => [x - Math.floor(x), i]).sort((a, b) => b[0] - a[0]).map(([, i]) => i);
+  for (let k = 0; counts.reduce((s, x) => s + x, 0) < n; k++) counts[order[k % 3]]++;
+  return lv.flatMap((l, i) => Array<Level>(counts[i]).fill(l));
+}
+export const single = (lv: Level): Mix => ({ 1: lv === 1 ? 1 : 0, 2: lv === 2 ? 1 : 0, 3: lv === 3 ? 1 : 0 });
+
+export function buildSection(def: SectionDef, rng: Rng, levels: Level[]): Question[] {
+  const qs = def.build(rng, levels);
+  if (qs.length !== levels.length) throw new Error(`${def.name} 題數 ${qs.length} ≠ ${levels.length}`);
   return qs;
 }

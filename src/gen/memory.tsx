@@ -1,9 +1,11 @@
-import { assemble, qid, retry, Rng, type Question } from '../engine/core';
+import { assemble, qid, retry, Rng, type Level, type Question } from '../engine/core';
 import { Board, CellFig, cellKey, type Cell, type Fill, type ShapeKind } from '../engine/draw';
 
 // ---------- 數字記憶 ----------
-export function digitQ(rng: Rng, len: number): Question {
+export function digitQ(rng: Rng, level: Level = 2): Question {
   return retry(() => {
+    // 基礎 5～6 位、標準 7～8 位、進階 9～10 位
+    const len = 3 + level * 2 + rng.int(0, 1);
     const d = Array.from({ length: len }, () => rng.int(0, 9));
     if (d.some((x, i) => i > 1 && x === d[i - 1] && x === d[i - 2])) throw new Error('triple');
     const s = d.join('');
@@ -15,7 +17,7 @@ export function digitQ(rng: Rng, len: number): Question {
     const { items, answer } = assemble(rng, s, wrong, (x) => x);
     const group = (x: string) => x.replace(/(\d{3})(?=\d)/g, '$1 ');
     return {
-      id: qid('digit'), dim: 'memory', type: '數字記憶', prompt: '剛才看到的數字是下列哪一組？', layout: 'list',
+      id: qid('digit'), dim: 'memory', type: '數字記憶', level, prompt: '剛才看到的數字是下列哪一組？', layout: 'list',
       study: { node: <div className="study-digits">{group(s)}</div>, seconds: Math.round(len * 0.6 + 2), hint: `記住這 ${len} 個數字` },
       options: items.map(group), optionKeys: items, answer,
       explain: `剛才的數字是 ${group(s)}。`,
@@ -33,8 +35,9 @@ function MiniBoard({ p, cell }: { p: Placed; cell: number }) {
   return <Board cols={3} cell={cell} cells={p.map((c, i) => (c ? <CellFig key={i} c={c} /> : <span key={i} />))} />;
 }
 
-export function imageQ(rng: Rng, n: number): Question {
+export function imageQ(rng: Rng, level: Level = 2): Question {
   return retry(() => {
+    const n = 2 + level; // 3、4、5 個圖形
     const p: Placed = Array(9).fill(null);
     const used = new Set<string>();
     for (const pos of rng.sample([0, 1, 2, 3, 4, 5, 6, 7, 8], n)) {
@@ -56,7 +59,7 @@ export function imageQ(rng: Rng, n: number): Question {
     if (wrong.length < 3) throw new Error('few');
     const { items, answer } = assemble(rng, p, wrong, placedKey);
     return {
-      id: qid('img'), dim: 'memory', type: '圖像記憶', prompt: '剛才看到的圖是下列哪一個？', layout: 'grid',
+      id: qid('img'), dim: 'memory', type: '圖像記憶', level, prompt: '剛才看到的圖是下列哪一個？', layout: 'grid',
       study: { node: <MiniBoard p={p} cell={92} />, seconds: 3 + n, hint: '記住每個圖形的位置、形狀和顏色' },
       options: items.map((q) => <MiniBoard p={q} cell={40} />), optionKeys: items.map(placedKey), answer,
       explain: '其他選項都有一個地方不一樣：圖形換了位置、換了顏色、換了形狀，或兩個圖形互換。',

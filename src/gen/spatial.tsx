@@ -1,4 +1,4 @@
-import { assemble, qid, retry, Rng, type Question } from '../engine/core';
+import { assemble, qid, retry, Rng, type Level, type Question } from '../engine/core';
 import { BLUE, Fig, INK, strokeProps, YELLOW } from '../engine/draw';
 
 // ================= 正方體 =================
@@ -134,9 +134,10 @@ function allTriples(syms: readonly Sym[]): [Sym, Sym, Sym][] {
 }
 
 /** 空間摺疊：看展開圖，選出摺好後的正方體 */
-export function cubeFoldQ(rng: Rng): Question {
+export function cubeFoldQ(rng: Rng, level: Level = 2): Question {
   return retry(() => {
-    const cells = transformNet(rng, rng.pick(NETS));
+    // 基礎只用「中間一排四格」的六種展開圖，比較好想像
+    const cells = transformNet(rng, rng.pick(level === 1 ? NETS.slice(0, 6) : NETS));
     const syms = rng.shuffle(SYMBOLS);
     const faces = foldNet(cells);
     const symOf = (f: Face) => syms[faces.indexOf(f)];
@@ -147,12 +148,13 @@ export function cubeFoldQ(rng: Rng): Question {
     // 干擾選項：左右對調（像鏡子裡的樣子）的最難分辨，再加上「看到兩個相對面」的
     const mirror = invalid.filter((t) => t[0] !== oppSym(t[1]) && t[0] !== oppSym(t[2]) && t[1] !== oppSym(t[2]));
     const hasOpp = invalid.filter((t) => !mirror.includes(t));
-    const nm = rng.int(1, 2);
+    // 基礎：干擾選項都是「看到兩個相對面」（容易排除）；標準：混合；進階：全是左右相反（最難分辨）
+    const nm = level === 1 ? 0 : level === 2 ? rng.int(1, 2) : 3;
     const wrong = [...rng.sample(mirror, nm), ...rng.sample(hasOpp, 3 - nm)];
     const { items, answer } = assemble(rng, ans, wrong, viewKey);
     if (items.filter((t) => valid.has(viewKey(t))).length !== 1) throw new Error('ambiguous');
     return {
-      id: qid('cube'), dim: 'spatial', type: '空間摺疊', prompt: '把左邊的展開圖摺成正方體（圖案朝外），會是下列哪一個？', layout: 'grid',
+      id: qid('cube'), dim: 'spatial', type: '空間摺疊', level, prompt: '把左邊的展開圖摺成正方體（圖案朝外），會是下列哪一個？', layout: 'grid',
       stem: <NetFig cells={cells} syms={syms} size={Math.min(220, 56 * Math.max(...cells.map((c) => c[1])) + 56)} />,
       options: items.map((t) => <CubeView syms={t} size={112} />), optionKeys: items.map(viewKey), answer,
       explain: `摺好後，${SYM_NAME[ans[0]]}、${SYM_NAME[ans[1]]}、${SYM_NAME[ans[2]]}三面會在同一個角相接，而且排列方向和選項一致。其他選項不是出現了兩個相對的面（摺好後不可能同時看到），就是左右排列方向相反。`,
@@ -161,9 +163,9 @@ export function cubeFoldQ(rng: Rng): Question {
 }
 
 /** 空間展開：看正方體，選出可以摺成它的展開圖 */
-export function cubeUnfoldQ(rng: Rng): Question {
+export function cubeUnfoldQ(rng: Rng, level: Level = 2): Question {
   return retry(() => {
-    const cells = transformNet(rng, rng.pick(NETS));
+    const cells = transformNet(rng, rng.pick(level === 1 ? NETS.slice(0, 6) : NETS));
     const syms = rng.shuffle(SYMBOLS);
     const valid = viewsOfNet(cells, syms);
     const view = rng.pick([...valid]).split('/') as [Sym, Sym, Sym];
@@ -175,7 +177,8 @@ export function cubeUnfoldQ(rng: Rng): Question {
       let i = 0, j = 0, n = k;
       outer: for (i = 0; i < 6; i++) for (j = i + 1; j < 6; j++) if (n-- === 0) break outer;
       const s2 = [...syms]; [s2[i], s2[j]] = [s2[j], s2[i]];
-      const c2 = rng.next() < 0.5 ? cells : transformNet(rng, rng.pick(NETS));
+      // 進階：干擾選項和正確答案是同一個展開圖、只差兩格圖案，最難分辨
+      const c2 = level === 3 || (level === 2 && rng.next() < 0.5) ? cells : transformNet(rng, rng.pick(NETS));
       if (!viewsOfNet(c2, s2).has(view.join('/'))) wrong.push({ cells: c2, syms: s2 });
     }
     if (wrong.length < 3) throw new Error('few');
@@ -183,7 +186,7 @@ export function cubeUnfoldQ(rng: Rng): Question {
     const { items, answer } = assemble(rng, { cells, syms }, wrong, key);
     if (items.filter((o) => viewsOfNet(o.cells, o.syms).has(view.join('/'))).length !== 1) throw new Error('ambiguous');
     return {
-      id: qid('unfold'), dim: 'spatial', type: '空間展開', prompt: '下列哪一個展開圖可以摺成左邊的正方體（圖案朝外）？', layout: 'grid',
+      id: qid('unfold'), dim: 'spatial', type: '空間展開', level, prompt: '下列哪一個展開圖可以摺成左邊的正方體（圖案朝外）？', layout: 'grid',
       stem: <CubeView syms={view} size={150} />,
       options: items.map((o) => <NetFig cells={o.cells} syms={o.syms} size={132} />), optionKeys: items.map(key), answer,
       explain: `正確的展開圖摺好後，${SYM_NAME[view[0]]}在上、${SYM_NAME[view[1]]}在左、${SYM_NAME[view[2]]}在右。其他展開圖摺好後，這三面不是互為對面，就是排列方向相反。`,
@@ -227,13 +230,14 @@ function Paper({ cols, rows, fold, holes, ghost, size = 110 }: { cols: [number, 
   );
 }
 
-export function punchQ(rng: Rng): Question {
+export function punchQ(rng: Rng, level: Level = 2): Question {
   return retry(() => {
     const v: Side = rng.pick(['L', 'R']), h: Side = rng.pick(['T', 'B']);
-    const order: Side[] = rng.next() < 0.3 ? [rng.pick([v, h])] : rng.shuffle([v, h]);
+    // 基礎：摺一次；標準、進階：摺兩次
+    const order: Side[] = level === 1 ? [rng.pick([v, h])] : rng.shuffle([v, h]);
     const colR: [number, number] = order.includes('L') ? [2, 3] : order.includes('R') ? [0, 1] : [0, 3];
     const rowR: [number, number] = order.includes('T') ? [2, 3] : order.includes('B') ? [0, 1] : [0, 3];
-    const n = rng.int(1, 2);
+    const n = level === 3 ? 2 : 1;
     const kinds = rng.shuffle<'circle' | 'square'>(['circle', 'square']);
     const holes: Hole[] = [];
     while (holes.length < n) {
@@ -270,7 +274,7 @@ export function punchQ(rng: Rng): Question {
     steps.push(<Paper key="p" cols={cr} rows={rr} holes={holes} ghost />);
     const names: Record<Side, string> = { L: '左半邊往右摺', R: '右半邊往左摺', T: '上半邊往下摺', B: '下半邊往上摺' };
     return {
-      id: qid('punch'), dim: 'spatial', type: '空間摺疊', prompt: '一張正方形的紙依照圖示對摺，最後在摺好的紙上打洞。把紙完全攤開後，會是下列哪一個？', layout: 'grid',
+      id: qid('punch'), dim: 'spatial', type: '空間摺疊', level, prompt: '一張正方形的紙依照圖示對摺，最後在摺好的紙上打洞。把紙完全攤開後，會是下列哪一個？', layout: 'grid',
       stem: <div className="fig-row fold-steps">{steps.map((s, i) => <div key={i} className="fold-step"><span>{i + 1}</span>{s}</div>)}</div>,
       options: items.map((hs) => <Paper cols={[0, 3]} rows={[0, 3]} holes={hs} size={92} />), optionKeys: items.map(holeKey), answer,
       explain: `紙先${order.map((s) => names[s]).join('，再')}，所以洞會穿過${order.length === 1 ? '兩' : '四'}層紙。攤開時，每個洞都會沿著摺線對稱出現，${order.length === 1 ? '總共變成兩倍' : '左右、上下各對稱一次'}。`,
