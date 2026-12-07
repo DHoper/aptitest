@@ -7,6 +7,9 @@ import { IconChevronLeft, IconChevronRight, type Icon } from '@tabler/icons-reac
  *   頁面標題 → 內容：mt-8；頁面內各區塊之間：space-y-12（md 以上 14）
  *   區塊標題 → 區塊內容：mt-5
  *   卡片內距：p-5，md 以上 p-7
+ *   三個層次：頁面底色（0）→ 白色面板或卡片（1）→ 面板內的灰底區塊或選項（2）
+ *   對齊規則：對齊的是「文字」而不是「外框」。直接放在底色上的文字（路徑、標題、說明）
+ *   往內縮一個卡片內距（.text-inset），和卡片裡的文字同一條左緣；外框則向外多出一個內距。
  *   卡片內不同組之間：gap-6；同一組內：gap-2～3
  *   所有文字段落最寬 40em，避免一行太長
  */
@@ -14,7 +17,7 @@ import { IconChevronLeft, IconChevronRight, type Icon } from '@tabler/icons-reac
 /** 頁面標題：h1 加一段說明 */
 export function PageHeader({ title, lead, eyebrow, children }: { title: ReactNode; lead?: ReactNode; eyebrow?: ReactNode; children?: ReactNode }) {
   return (
-    <header>
+    <header className="text-inset">
       {eyebrow && <div className="mb-3">{eyebrow}</div>}
       <h1 className="text-2xl font-bold md:text-3xl">{title}</h1>
       {lead && <p className="lead mt-3">{lead}</p>}
@@ -26,7 +29,7 @@ export function PageHeader({ title, lead, eyebrow, children }: { title: ReactNod
 /** 區塊標題：h2、說明、右側可放一個動作 */
 export function SectionHead({ title, desc, action, id }: { title: ReactNode; desc?: ReactNode; action?: ReactNode; id?: string }) {
   return (
-    <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+    <div className="text-inset flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
       <div className="min-w-0">
         <h2 id={id} className="text-xl font-bold md:text-2xl">{title}</h2>
         {desc && <p className="desc mt-1.5">{desc}</p>}
@@ -88,7 +91,14 @@ export function ChoiceCard({ type = 'radio', name, checked, onChange, title, des
 }
 
 /** 左邊說明、右邊操作面板的卡片；手機上下排列 */
-export function SplitCard({ main, panel, panelWidth = '24rem', className = '' }: { main: ReactNode; panel: ReactNode; panelWidth?: string; className?: string }) {
+export function SplitCard({ main, panel, panelWidth = '24rem', className = '', flat = false }: { main: ReactNode; panel: ReactNode; panelWidth?: string; className?: string; flat?: boolean }) {
+  // flat：放在白色面板裡時不再畫外框，右側操作區改成灰底的第二層區塊
+  if (flat) return (
+    <section className={`grid gap-6 lg:grid-cols-[minmax(0,1fr)_var(--panel-w)] lg:gap-8 ${className}`} style={{ ['--panel-w' as string]: panelWidth }}>
+      <div className="flex min-w-0 flex-col">{main}</div>
+      <div className="sub-surface">{panel}</div>
+    </section>
+  );
   return (
     <section
       className={`card-line grid overflow-hidden lg:grid-cols-[minmax(0,1fr)_var(--panel-w)] ${className}`}
@@ -118,7 +128,7 @@ export function ProgressBar({ value, max, tone = 'primary', className = '' }: { 
 export function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
   const parent = [...items].reverse().find((x) => x.to);
   return (
-    <nav aria-label="目前位置" className="mb-5 text-sm md:mb-6">
+    <nav aria-label="目前位置" className="text-inset mb-5 text-sm md:mb-6">
       {parent && (
         <Link to={parent.to!} className="inline-flex items-center gap-1 rounded-field py-1 pr-2 font-medium text-ink/70 hover:text-ink sm:hidden">
           <IconChevronLeft size={18} stroke={2} />{parent.label}
@@ -141,7 +151,7 @@ export function Tabs<K extends string>({ items, value, onChange, label }: {
   items: { key: K; label: string; count?: number }[]; value: K; onChange: (k: K) => void; label: string;
 }) {
   return (
-    <div role="tablist" aria-label={label} className="-mx-4 flex gap-1 overflow-x-auto border-b-2 border-line px-4 md:mx-0 md:px-0">
+    <div role="tablist" aria-label={label} className="tabs-line flex gap-1 overflow-x-auto border-b-2 border-line">
       {items.map((t) => {
         const on = t.key === value;
         return (

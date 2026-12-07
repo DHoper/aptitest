@@ -13,7 +13,7 @@ import { loadAptitude, flagsOf } from './aptitude/scoring';
 import { IDEAL, ITEMS, PAIRS, SUGGESTED_MINUTES } from './aptitude/bank';
 
 const APTITUDE_TOTAL = ITEMS.length + PAIRS.length + IDEAL.length;
-import { ChoiceCard, Crumbs, FieldLabel, Meta, MetaRow, PageHeader, Segmented, SplitCard, Tabs } from '../../ui/layout';
+import { Crumbs, FieldLabel, Meta, MetaRow, PageHeader, Segmented, Tabs } from '../../ui/layout';
 
 type Tab = 'mock' | 'practice' | 'aptitude' | 'history';
 const TAB_KEYS: Tab[] = ['mock', 'practice', 'aptitude', 'history'];
@@ -28,7 +28,7 @@ export function TestsHome() {
     <div>
       <Crumbs items={[{ label: '首頁', to: '/' }, { label: '職能測驗' }]} />
       <PageHeader title="職能測驗" lead="企業招募常用的能力測驗。可選擇考卷進行完整模擬考，或針對單一項目練習。" />
-      <div className="mt-6 md:mt-8">
+      <div className="surface mt-6 md:mt-8">
         <Tabs
           label="職能測驗"
           value={tab}
@@ -40,12 +40,12 @@ export function TestsHome() {
             { key: 'history', label: '成績紀錄', count: history.length },
           ]}
         />
-      </div>
-      <div key={tab} className="enter mt-6 md:mt-8">
+      <div key={tab} className="enter surface-body">
         {tab === 'mock' && <MockTab />}
         {tab === 'practice' && <PracticeTab />}
         {tab === 'aptitude' && <AptitudeCard />}
         {tab === 'history' && <HistoryTab list={history} onStart={() => setTab('mock')} />}
+      </div>
       </div>
     </div>
   );
@@ -62,80 +62,68 @@ function MockTab() {
   const href = `/tests/mock/${target}?exam=${exam}`;
 
   return (
-    <>
-    <fieldset className="mb-4">
-      <FieldLabel>選擇考卷</FieldLabel>
-      <div className="paper-grid">
-        {PAPERS.map((p) => {
-          const n = p.role.sections.reduce((k, x) => k + x.count, 0), m = p.role.sections.reduce((k, x) => k + x.minutes, 0);
-          return (
-            <label key={p.id} className={`paper-tile ${p.id === exam ? 'paper-on' : ''}`}>
-              <input type="radio" name="paper" className="sr-only" checked={p.id === exam} onChange={() => choose(p.id)} />
-              <img src={paperArt(p.track.id)} alt="" />
+    <div className="mock-grid">
+      <fieldset className="paper-rail">
+        <FieldLabel>選擇考卷</FieldLabel>
+        <div className="paper-list">
+          {PAPERS.map((p) => {
+            const n = p.role.sections.reduce((k, x) => k + x.count, 0), m = p.role.sections.reduce((k, x) => k + x.minutes, 0);
+            return (
+              <label key={p.id} className={`paper-tile ${p.id === exam ? 'paper-on' : ''}`}>
+                <input type="radio" name="paper" className="sr-only" checked={p.id === exam} onChange={() => choose(p.id)} />
+                <img src={paperArt(p.track.id)} alt="" />
+                <span className="min-w-0">
+                  <span className="block font-semibold leading-snug">{p.role.name}</span>
+                  <span className="mt-0.5 block text-xs text-muted tabular-nums">{n} 題・{m} 分鐘</span>
+                </span>
+              </label>
+            );
+          })}
+          {PLANNED_TRACKS.map((t) => (
+            <div key={t.id} className="paper-tile paper-off" aria-disabled="true">
+              <img src={paperArt(t.id)} alt="" />
               <span className="min-w-0">
-                <span className="block font-semibold leading-snug">{p.role.name}</span>
-                <span className="mt-0.5 block text-xs text-muted tabular-nums">{n} 題・{m} 分鐘</span>
+                <span className="block font-semibold leading-snug">{t.name}</span>
+                <span className="mt-0.5 block text-xs text-muted">開發中</span>
               </span>
-            </label>
-          );
-        })}
-        {PLANNED_TRACKS.map((t) => (
-          <div key={t.id} className="paper-tile paper-off" aria-disabled="true">
-            <img src={paperArt(t.id)} alt="" />
-            <span className="min-w-0">
-              <span className="block font-semibold leading-snug">{t.name}</span>
-              <span className="mt-0.5 block text-xs text-muted">開發中</span>
-            </span>
-          </div>
-        ))}
-      </div>
-    </fieldset>
-    <SplitCard
-      panelWidth="25rem"
-      main={
-        <>
-          <div className="flex items-start justify-between gap-4">
+            </div>
+          ))}
+        </div>
+      </fieldset>
+
+      <section key={exam} className="enter min-w-0">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-4">
+          <div className="flex min-w-0 flex-1 items-center gap-4">
+            <img src={paperArt(track.id)} alt="" className="size-16 shrink-0 md:size-[4.5rem]" />
             <div className="min-w-0">
               <h2 className="text-xl font-bold md:text-2xl">{role.name}</h2>
-              <MetaRow className="mt-1.5 text-muted">
-                <Meta icon={IconListNumbers}>{count} 題</Meta>
+              <MetaRow className="mt-1 text-muted">
+                <Meta icon={IconListNumbers}>{paper.length} 項・{count} 題</Meta>
                 <Meta icon={IconClock}>{minutes} 分鐘</Meta>
               </MetaRow>
             </div>
-            <img src={paperArt(track.id)} alt="" className="size-20 shrink-0 md:size-24" />
           </div>
-          <p className="lead mt-3">{role.summary}各項依序作答並分別計時，時間到自動交卷，作答中無法暫停。</p>
-          <div className="mt-6 border-t-2 border-line pt-5">
-            <p className="text-[0.9375rem] font-semibold">考試項目</p>
-            <ol className="mt-2.5 grid gap-x-8 gap-y-2 text-[0.9375rem] sm:grid-cols-2">
-              {paper.map((x, i) => (
-                <li key={x.key} className="flex items-baseline gap-3">
-                  <span className="w-4 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>
-                  <span className="flex-1 font-medium">{x.name}</span>
-                  <span className="text-sm text-muted tabular-nums">{x.count} 題・{x.minutes} 分</span>
-                </li>
-              ))}
-            </ol>
-          </div>
-        </>
-      }
-      panel={
-        <div className="flex h-full flex-col gap-6">
-          <fieldset>
-            <FieldLabel>難度</FieldLabel>
-            <div className="grid gap-2">
-              {(Object.keys(TARGETS) as TargetKey[]).map((k) => (
-                <ChoiceCard key={k} name="target" checked={target === k} onChange={() => setTarget(k)} title={TARGETS[k].name} desc={TARGETS[k].summary} />
-              ))}
-            </div>
-          </fieldset>
-          <Link to={href} className="btn btn-primary btn-lg mt-auto w-full">
+          <Link to={href} className="btn btn-primary btn-lg w-full sm:w-auto sm:min-w-52">
             <IconPlayerPlay size={20} />開始模擬考
           </Link>
         </div>
-      }
-    />
-    </>
+        <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2">
+          <span className="text-[0.9375rem] font-semibold">難度</span>
+          <Segmented label="難度" value={target} onChange={setTarget} items={(Object.keys(TARGETS) as TargetKey[]).map((k) => ({ key: k, label: TARGETS[k].name }))} />
+          <span className="text-sm text-muted">{TARGETS[target].summary}</span>
+        </div>
+        <ol className="sub-surface mt-5 grid gap-x-8 gap-y-1.5 text-[0.9375rem] sm:grid-cols-2">
+          {paper.map((x, i) => (
+            <li key={x.key} className="flex items-baseline gap-3">
+              <span className="w-4 shrink-0 text-right text-sm text-muted tabular-nums">{i + 1}</span>
+              <span className="flex-1 font-medium">{x.name}</span>
+              <span className="text-sm text-muted tabular-nums">{x.count} 題・{x.minutes} 分</span>
+            </li>
+          ))}
+        </ol>
+        <p className="desc mt-4">{role.summary}各項依序作答並分別計時，時間到自動交卷。</p>
+      </section>
+    </div>
   );
 }
 
@@ -168,7 +156,7 @@ function PracticeTab() {
 function HistoryTab({ list, onStart }: { list: ReturnType<typeof loadHistory>; onStart: () => void }) {
   if (!list.length) {
     return (
-      <div className="card-line p-8 text-center">
+      <div className="py-6 text-center">
         <img src={emptyScene} alt="" className="mx-auto mb-5 h-36" />
         <p className="font-semibold">尚無成績紀錄</p>
         <p className="mt-1 text-sm text-muted">完成模擬考或練習後，成績會顯示在這裡。紀錄僅儲存於此瀏覽器。</p>
@@ -199,7 +187,7 @@ function AptitudeCard() {
   const last = loadAptitude();
   const warn = last ? flagsOf(last).filter((f) => f.tone === 'warn').length : 0;
   return (
-    <div className="card-line grid gap-6 p-5 md:grid-cols-[auto_1fr_auto] md:items-center md:p-7">
+    <div className="grid gap-6 md:grid-cols-[auto_1fr_auto] md:items-center">
       <img src={aptitudeScene} alt="" className="h-32 justify-self-center md:h-36" />
       <div className="min-w-0">
         <MetaRow>

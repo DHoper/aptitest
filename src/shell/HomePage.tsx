@@ -15,7 +15,7 @@ const WAYS = [
 export function HomePage() {
   return (
     <div className="space-y-12 md:space-y-16">
-      <section className="grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
+      <section className="text-inset grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
         <div>
           <h1 className="text-[1.75rem] leading-snug font-bold whitespace-pre-line md:text-[2.4rem] md:leading-tight xl:text-[2.6rem]">{SITE.headline}</h1>
           <p className="lead mt-5 max-w-xl">{SITE.intro}</p>
