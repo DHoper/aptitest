@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconMicrophone, IconPlayerStopFilled } from '@tabler/icons-react';
-import { useDictation } from './speech';
+import { useVoice } from './speech';
 
 /* ------------------------------------------------------------------
  * 朗讀（面試官說話）
@@ -89,66 +89,36 @@ export function useMicTest() {
   return { state, level, heard, start, stop };
 }
 
-/** 模擬面試的語音作答：一顯示就開始收音，按「回答完畢」送出 */
+/** 模擬面試的語音作答：一顯示就開始收音，按「回答完畢」辨識並送出 */
 export function VoiceAnswer({ onDone, onAudio, max }: {
   onDone: (text: string, sec: number) => void; onAudio?: (url: string) => void; max: number;
 }) {
-  const text = useRef('');
-  const [shown, setShown] = useState('');
-  const startAt = useRef(0);
-  const used = useRef(0);
-  const [sec, setSec] = useState(0);
   const [empty, setEmpty] = useState(false);
-  const [sending, setSending] = useState(false);
-  const d = useDictation({
-    lang: 'zh', record: true, onAudio: (u) => onAudio?.(u),
-    onFinal: (t) => {
-      if (!t) return;
-      const cur = text.current;
-      const sep = cur && !/[\s，。！？、,.!?]$/.test(cur) ? '，' : '';
-      text.current = (cur + sep + t).slice(0, max);
-      setShown(text.current);
-    },
-    onStopped: () => {
-      const t = text.current.trim();
-      setSending(false);
-      if (t) onDone(t, used.current);
-      else setEmpty(true);
-    },
+  const v = useVoice({
+    lang: 'zh', onAudio,
+    onText: (t, sec) => { if (t) onDone(t.slice(0, max), sec); else setEmpty(true); },
   });
-  useEffect(() => {
-    if (!d.listening) return;
-    const t = window.setInterval(() => setSec(Math.floor(used.current + (Date.now() - startAt.current) / 1000)), 500);
-    return () => window.clearInterval(t);
-  }, [d.listening]);
-
-  const start = () => { stopSpeaking(); setEmpty(false); startAt.current = Date.now(); d.start(); };
-  const done = () => { used.current += (Date.now() - startAt.current) / 1000; setSending(true); d.stop(); };
+  const start = () => { stopSpeaking(); setEmpty(false); v.start(); };
   useEffect(() => { start(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="grid gap-3">
       <div className="flex flex-wrap items-center gap-3">
         <p className="flex min-w-0 flex-1 items-center gap-2 font-semibold" role="status">
-          {sending ? '送出中…' : d.listening ? (
-            <><span className="live-dot" aria-hidden />輪到你回答<span className="text-muted tabular-nums">{Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}</span></>
-          ) : '麥克風已停止'}
+          {v.state === 'listening' ? (
+            <><span className="live-dot" aria-hidden />輪到你回答<span className="text-muted tabular-nums">{Math.floor(v.sec / 60)}:{String(v.sec % 60).padStart(2, '0')}</span></>
+          ) : v.state === 'working' ? '正在整理你的回答…' : v.state === 'starting' ? '開啟麥克風…' : '麥克風已停止'}
         </p>
-        {d.listening ? (
-          <button type="button" className="btn btn-primary" onClick={done}><IconPlayerStopFilled size={18} />回答完畢</button>
-        ) : (
-          <>
-            {shown && !sending && <button type="button" className="btn bg-base-100" onClick={() => onDone(text.current.trim(), used.current)}>送出回答</button>}
-            <button type="button" className="btn btn-primary" onClick={start} disabled={sending}><IconMicrophone size={18} />{shown ? '繼續說' : '開始回答'}</button>
-          </>
-        )}
+        {v.state === 'listening' && <button type="button" className="btn btn-primary" onClick={v.stop}><IconPlayerStopFilled size={18} />回答完畢</button>}
+        {v.state === 'failed' && <button type="button" className="btn bg-base-100" onClick={v.retry}>再辨識一次</button>}
+        {(v.state === 'idle' || v.state === 'failed') && <button type="button" className="btn btn-primary" onClick={start}><IconMicrophone size={18} />{v.state === 'failed' ? '重新回答' : '開始回答'}</button>}
       </div>
       <div className="well min-h-20 leading-relaxed">
-        {shown || d.interim ? <>{shown}<span className="text-muted">{d.interim}</span></> : <span className="text-muted">你說的話會顯示在這裡。</span>}
+        {v.live ? <span className="text-ink/80">{v.live}</span> : <span className="text-muted">{v.captions ? '你說的話會顯示在這裡。' : '說完按「回答完畢」，會自動轉成文字。'}</span>}
       </div>
-      {d.listening && sec >= 120 && <p className="text-sm text-muted">已經超過兩分鐘，可以準備收尾了。</p>}
-      {empty && <p className="text-sm text-error">沒有收到聲音，請確認麥克風後再按「開始回答」。</p>}
-      {d.error && <p className="text-sm text-error">{d.error}</p>}
+      {v.state === 'listening' && v.sec >= 120 && <p className="text-sm text-muted">已經超過兩分鐘，可以準備收尾了。</p>}
+      {empty && v.state === 'idle' && <p className="text-sm text-error">沒有收到聲音，請確認麥克風後再按「開始回答」。</p>}
+      {v.error && <p className="text-sm text-error">{v.error}</p>}
     </div>
   );
 }

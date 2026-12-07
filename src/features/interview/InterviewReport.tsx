@@ -79,14 +79,14 @@ export function InterviewReportPage() {
           </Panel>
         )}
 
-        <Panel title="逐題回饋" bodyClass="flush">
+        <Panel title="逐段回饋" bodyClass="flush">
           <ol className="rows">
             {r.turns.map((t, i) => {
               const f = rep.questions[i];
               return (
                 <li key={i} className="p-4 md:p-5">
                   <div className="flex items-center gap-3">
-                    <p className="flex-1 text-sm font-semibold text-muted">{t.reverse ? '換你提問' : t.followUp ? '追問' : `第 ${r.turns.slice(0, i + 1).filter((x) => !x.followUp && !x.reverse).length} 題`}</p>
+                    <p className="flex-1 text-sm font-semibold text-muted">{t.reverse ? '換你提問' : `對話 ${i + 1}`}</p>
                     {f?.score && <Dots n={f.score} />}
                   </div>
                   <p className="mt-1 font-bold">{t.q}</p>

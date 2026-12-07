@@ -524,6 +524,9 @@ button.card-line:active {
 @media (min-width: 48rem) { .room { padding: 2rem; } .room-face { width: 10rem; height: 10rem; } }
 .room-speaking .room-face { box-shadow: 0 0 0 6px color-mix(in oklab, var(--color-primary) 35%, white); }
 .room-line { display: grid; place-items: center; min-height: 4rem; max-width: 36rem; }
+.say { max-width: 85%; padding: 0.625rem 0.875rem; border-radius: var(--radius-field); font-size: 0.9375rem; line-height: 1.7; overflow-wrap: anywhere; }
+.say-them { justify-self: start; background: var(--color-base-100); border: 2px solid var(--color-line); }
+.say-me { justify-self: end; background: color-mix(in oklab, var(--color-primary) 14%, white); }
 .live-dot { width: 0.625rem; height: 0.625rem; flex-shrink: 0; border-radius: 999px; background: var(--color-error); animation: rec 1s ease-in-out infinite; }
 .meter { height: 0.5rem; overflow: hidden; border-radius: 999px; background: var(--color-base-300); }
 .meter > span { display: block; height: 100%; background: var(--color-success); transform-origin: left; transition: transform 0.08s linear; }

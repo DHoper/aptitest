@@ -6,13 +6,13 @@ export const KINDS: Record<InterviewKind, { name: string; who: string; title: st
   hr: { name: '人資面試', who: '王專員', title: '人資招募', desc: '問動機、穩定度、團隊合作與工作條件。' },
 };
 export const STYLES: Record<InterviewStyle, { name: string; desc: string }> = {
-  easy: { name: '親切', desc: '追問少，適合第一次練習。' },
+  easy: { name: '親切', desc: '放鬆地聊，適合第一次練習。' },
   normal: { name: '一般', desc: '接近多數公司的面試。' },
-  strict: { name: '嚴謹', desc: '追問多，會問清楚細節。' },
+  strict: { name: '嚴謹', desc: '聽到模糊的地方會問清楚。' },
 };
 
-export interface Settings { kind: InterviewKind; style: InterviewStyle; total: number; voice: boolean }
-const DEFAULT: Settings = { kind: 'manager', style: 'normal', total: 5, voice: true };
+export interface Settings { kind: InterviewKind; style: InterviewStyle; voice: boolean }
+const DEFAULT: Settings = { kind: 'manager', style: 'normal', voice: true };
 export const loadSettings = (): Settings => ({ ...DEFAULT, ...prefs.get<Partial<Settings>>('interview', {}) });
 export const saveSettings = (s: Settings) => prefs.set('interview', s);
 

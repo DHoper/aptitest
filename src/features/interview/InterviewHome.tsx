@@ -6,7 +6,7 @@ import { Empty, Page, Panel } from '../../ui/page';
 import { Segmented } from '../../ui/layout';
 import { useAiReady } from './ai';
 import { loadInterviews, saveProfile } from './store';
-import { speechSupported } from './speech';
+import { voiceSupported } from './speech';
 import { Interviewer, KINDS, loadSettings, saveSettings, type Settings, STYLES } from './interviewer';
 import { Dots, JobFields, ResumeField, useProfile } from './ui';
 import interviewScene from '../../assets/scenes/interview.webp';
@@ -20,7 +20,7 @@ export function InterviewHome() {
   const update = (p: Profile) => { setProfile(p); saveProfile(p); };
   const records = loadInterviews();
   const hasRole = !!profile.role.trim();
-  const ready = !!aiReady && speechSupported && hasRole;
+  const ready = !!aiReady && voiceSupported && hasRole;
   const cta = (
     <Link to="/interview/run" className={`btn btn-primary ${ready ? '' : 'btn-disabled'}`} aria-disabled={!ready} tabIndex={ready ? undefined : -1}>
       <IconPlayerPlay size={18} />{hasRole ? '進入面試' : '請先填寫應徵職務'}
@@ -30,7 +30,7 @@ export function InterviewHome() {
   return (
     <Page title="模擬面試" sub="選一位面試官，依你的職缺與履歷進行一場語音面試，結束後有逐題回饋。" cta={cta} wide>
       {aiReady === false && <p className="panel mb-4 p-4 font-semibold text-error">AI 面試官目前無法連線，請稍後再試。</p>}
-      {!speechSupported && <p className="panel mb-4 p-4 font-semibold text-error">模擬面試以語音進行，請改用 Chrome、Edge 或 Safari 開啟。</p>}
+      {!voiceSupported && <p className="panel mb-4 p-4 font-semibold text-error">模擬面試以語音進行，這個瀏覽器無法使用麥克風，請改用 Chrome、Edge 或 Safari 開啟。</p>}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-6">
         <div className="grid min-w-0 content-start gap-4 lg:gap-6">
           <Panel title="面試官">
@@ -52,11 +52,7 @@ export function InterviewHome() {
                 <Segmented label="風格" value={s.style} onChange={(style) => set({ style })} items={(Object.keys(STYLES) as InterviewStyle[]).map((k) => ({ key: k, label: STYLES[k].name }))} />
                 <p className="mt-1.5 text-sm text-muted">{STYLES[s.style].desc}</p>
               </div>
-              <div>
-                <p className="mb-1.5 text-[0.9375rem] font-semibold">題數</p>
-                <Segmented label="題數" value={String(s.total)} onChange={(v) => set({ total: Number(v) })} items={[3, 5, 8].map((n) => ({ key: String(n), label: `${n} 題` }))} />
-                <p className="mt-1.5 text-sm text-muted">另有追問與反問，約 {s.total * 2}～{s.total * 3} 分鐘。</p>
-              </div>
+              <p className="well self-start text-[0.9375rem] leading-relaxed">沒有固定題數。面試官會聽你的回答往下聊，聊夠了自然收尾，你也可以隨時結束看回饋。</p>
             </div>
           </Panel>
           <Panel title="應徵職缺"><JobFields p={profile} setP={update} /></Panel>
@@ -71,7 +67,7 @@ export function InterviewHome() {
                   <li key={r.id}>
                     <Link to={`/interview/report/${r.id}`} className="flex items-center gap-3 px-4 py-3 hover:bg-base-200">
                       <span className="min-w-0 flex-1">
-                        <span className="block font-medium">{KINDS[r.setup.kind].name}・{r.setup.total} 題</span>
+                        <span className="block font-medium">{KINDS[r.setup.kind].name}・{r.turns.length} 次對答</span>
                         <span className="block truncate text-xs text-muted">{new Date(r.at).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}・{r.profile.role || '未填職務'}</span>
                       </span>
                       <Dots n={r.report.overall} />

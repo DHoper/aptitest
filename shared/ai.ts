@@ -53,8 +53,7 @@ export interface AnswerFeedback {
 export interface Turn {
   q: string;
   a: string;
-  followUp: boolean;
-  /** 收尾時「你有沒有什麼想問我們的？」這一輪 */
+  /** 面試官已經開始收尾，換求職者提問 */
   reverse?: boolean;
 }
 
@@ -62,21 +61,17 @@ export interface InterviewSetup {
   kind: InterviewKind;
   /** 沒有設定時為 normal */
   style?: InterviewStyle;
-  /** 主問題數（不含追問） */
-  total: number;
 }
 
 export interface TurnRequest {
   profile: Profile;
   setup: InterviewSetup;
   turns: Turn[];
-  /** 開場時 AI 依履歷與職缺排好的主問題方向，之後每次都帶回來 */
-  plan?: string[];
 }
 
 export type TurnResponse =
-  | { done: true; /** 面試官的結語 */ closing?: string }
-  | { done: false; question: string; followUp: boolean; reverse?: boolean; plan?: string[] };
+  | { done: true; /** 面試官的結語 */ closing: string }
+  | { done: false; question: string; reverse: boolean };
 
 export interface ReportRequest {
   profile: Profile;
@@ -105,5 +100,9 @@ export const LIMITS = {
   job: 1500,
   question: 300,
   turns: 24,
-  total: { min: 3, max: 8 },
+  /** 一段錄音最長幾秒、檔案最大幾位元組 */
+  audioSec: 300,
+  audioBytes: 6_000_000,
+  /** 語音辨識的參考文字（職務、履歷、職缺的開頭）；Whisper 的提示長度有限 */
+  context: 120,
 } as const;

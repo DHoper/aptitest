@@ -1,5 +1,5 @@
 import type { AnswerFeedbackRequest, ReportRequest, TurnRequest } from '../../shared/ai';
-import type { Task } from './prompts';
+import type { Pace } from './prompts';
 
 /**
  * 模擬模式（MOCK=1）的固定回覆：只用於本機開發與自動測試，不呼叫 DeepSeek。
@@ -24,22 +24,11 @@ export function mockFeedback(r: AnswerFeedbackRequest): Record<string, unknown> 
   };
 }
 
-export function mockJudge(r: TurnRequest): Record<string, unknown> {
+export function mockTalk(r: TurnRequest, pace: Pace): Record<string, unknown> {
   const a = r.turns[r.turns.length - 1].a;
-  if (/再說一次|聽不懂/.test(a)) return { type: 'clarify' };
-  return a.length < 30 ? { type: 'vague', hook: '' } : { type: 'clear', hook: '' };
-}
-
-export function mockSay(t: Exclude<Task, { kind: 'reverse' }>): string {
-  switch (t.kind) {
-    case 'rephrase': return '[測試] 我換個方式問，剛才的意思是想聽你的實際經驗。';
-    case 'follow': return '測試：這部分可以舉一個實際的例子嗎？';
-    case 'next': return `測試：那我們換個方向，聊聊${t.topic}。`;
-  }
-}
-
-export function mockReverse(r: TurnRequest): Record<string, unknown> {
-  return /嗎|？|\?|多久|多少/.test(r.turns[r.turns.length - 1].a) ? { asked: true, say: '測試：這個之後會再跟你說明。' } : { asked: false, say: '' };
+  if (pace === 'reverse') return /沒有/.test(a) ? { say: '測試：謝謝你今天過來。', state: 'end' } : { say: '測試：這個之後會再跟你說明，還有其他想問的嗎？', state: 'wrap' };
+  if (pace === 'wrap') return { say: '測試：差不多了，你有沒有想問我的？', state: 'wrap' };
+  return { say: `測試：你剛剛說「${a.slice(0, 20)}」，可以多說一點嗎？`, state: 'talk' };
 }
 
 export function mockReport(r: ReportRequest): Record<string, unknown> {
@@ -60,6 +49,6 @@ export function mockReport(r: ReportRequest): Record<string, unknown> {
   };
 }
 
-export function mockOpening(r: TurnRequest): Record<string, unknown> {
-  return { opening: `測試：你好，謝謝你今天過來。先請你簡單介紹一下自己${r.profile.role ? `，特別是跟${r.profile.role}相關的經驗` : ''}。`, plan: [] };
+export function mockOpening(): Record<string, unknown> {
+  return { say: '測試：你好，謝謝你今天過來。先請你簡單介紹一下自己。' };
 }

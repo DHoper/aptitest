@@ -6,7 +6,7 @@ import { ConfirmDialog, FocusLayout } from '../tests/Runner';
 import { NotFoundPage } from '../../shell/pages';
 import { AiError, getReport, getTurn, useAiReady } from './ai';
 import { loadProfile, saveInterview } from './store';
-import { speechSupported } from './speech';
+import { voiceSupported } from './speech';
 import { speak, stopSpeaking, ttsSupported, useMicTest, VoiceAnswer } from './voice';
 import { AUDIO, Interviewer, KINDS, loadSettings, type Mood, saveSettings, type Settings, STYLES } from './interviewer';
 import { Thinking } from './ui';
@@ -22,7 +22,7 @@ function Lobby({ settings, onEnter, onVoice }: { settings: Settings; onEnter: ()
         <span className="iv-frame size-24 shrink-0"><Interviewer kind={settings.kind} /></span>
         <div>
           <h2 className="text-xl font-bold">{k.who}準備好了</h2>
-          <p className="mt-0.5 text-muted">{k.title}・{STYLES[settings.style].name}・{settings.total} 題</p>
+          <p className="mt-0.5 text-muted">{k.title}・{STYLES[settings.style].name}風格</p>
         </div>
       </div>
       <div className="well grid gap-3">
@@ -48,7 +48,7 @@ function Lobby({ settings, onEnter, onVoice }: { settings: Settings; onEnter: ()
       </div>
       <ul className="list-disc space-y-1 pl-5 text-[0.9375rem] leading-relaxed text-ink/80">
         <li>面試官說完後會自動開始收音，說完按「回答完畢」。</li>
-        <li>沒聽清楚，可以直接請面試官再說一次。</li>
+        <li>就當作真的在跟人聊：沒聽清楚、想確認什麼，都可以直接問面試官。</li>
       </ul>
       <button type="button" className="btn btn-primary btn-lg" onClick={() => { mic.stop(); stopSpeaking(); onEnter(); }}><IconPlayerPlay size={20} />開始面試</button>
     </section>
@@ -56,7 +56,7 @@ function Lobby({ settings, onEnter, onVoice }: { settings: Settings; onEnter: ()
 }
 
 type Phase = 'lobby' | 'thinking' | 'speaking' | 'answering' | 'closing' | 'error';
-interface Question { text: string; followUp: boolean; reverse?: boolean }
+interface Question { text: string; reverse: boolean }
 
 /** 面試進行 #/interview/run（專注模式） */
 export function InterviewRun() {
@@ -64,7 +64,7 @@ export function InterviewRun() {
   const navigate = useNavigate();
   const [profile] = useState(loadProfile);
   const [settings, setSettings] = useState(loadSettings);
-  const setup: InterviewSetup = { kind: settings.kind, style: settings.style, total: settings.total };
+  const setup: InterviewSetup = { kind: settings.kind, style: settings.style };
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState<Question | null>(null);
   const [phase, setPhase] = useState<Phase>('lobby');
@@ -73,7 +73,6 @@ export function InterviewRun() {
   const voice = useRef(settings.voice);
   const audios = useRef<(string | null)[]>([]);
   const secs = useRef<number[]>([]);
-  const plan = useRef<string[]>([]);
   const retry = useRef<() => void>(() => {});
   const alive = useRef(true);
   /** 已經開始整理回饋：之後才回來的面試官回覆不採用 */
@@ -108,11 +107,10 @@ export function InterviewRun() {
     setPhase('thinking'); setErr('');
     retry.current = () => ask(list);
     try {
-      const r = await getTurn({ profile, setup, turns: list, plan: plan.current });
+      const r = await getTurn({ profile, setup, turns: list });
       if (!alive.current || ending.current) return;
       if (r.done) { finish(list, r.closing); return; }
-      if (r.plan?.length) plan.current = r.plan;
-      setQ({ text: r.question, followUp: r.followUp, reverse: r.reverse });
+      setQ({ text: r.question, reverse: r.reverse });
       say(r.question);
     } catch (e) { if (!ending.current) fail(e); }
   };
@@ -121,7 +119,7 @@ export function InterviewRun() {
     ending.current = true;
     setPhase('closing'); setErr('');
     retry.current = () => finish(list);
-    if (closing) setQ({ text: closing, followUp: false });
+    if (closing) setQ({ text: closing, reverse: false });
     try {
       const [report] = await Promise.all([getReport({ profile, setup, turns: list }), closing && voice.current ? speak(closing) : undefined]);
       if (!alive.current) return;
@@ -135,7 +133,7 @@ export function InterviewRun() {
   const submit = (a: string, sec: number) => {
     if (!q || phase !== 'answering') return;
     stopSpeaking();
-    const list = [...turns, { q: q.text, a: a.trim(), followUp: q.followUp, reverse: q.reverse }];
+    const list = [...turns, { q: q.text, a: a.trim(), reverse: q.reverse }];
     audios.current[turns.length] ??= null;
     secs.current[turns.length] = Math.round(sec);
     setTurns(list);
@@ -144,12 +142,9 @@ export function InterviewRun() {
 
   useEffect(() => { alive.current = true; return () => { alive.current = false; stopSpeaking(); }; }, []);
 
-  if (aiReady === false || (!speechSupported && !typing)) return <NotFoundPage />;
+  if (aiReady === false || (!voiceSupported && !typing)) return <NotFoundPage />;
 
   const k = KINDS[settings.kind];
-  const main = turns.filter((t) => !t.followUp && !t.reverse).length;
-  const current = q && !q.followUp && !q.reverse && (phase === 'speaking' || phase === 'answering') ? 1 : 0;
-  const no = Math.max(1, Math.min(main + current, settings.total));
   const mood: Mood = phase === 'thinking' ? 'thinking' : phase === 'speaking' ? 'speaking' : phase === 'answering' ? 'listening' : 'idle';
   const status = { lobby: '', thinking: '思考中', speaking: '說話中', answering: '正在聽你說', closing: '面試結束', error: '' }[phase];
   const index = turns.length;
@@ -159,13 +154,15 @@ export function InterviewRun() {
       onExit={() => (phase === 'lobby' ? navigate('/interview') : setLeaving(true))}
       exitLabel="離開模擬面試"
       title={k.name}
-      sub={phase === 'lobby' ? '準備' : phase === 'closing' ? '面試結束' : q?.reverse ? '最後：換你提問' : `第 ${no} 題，共 ${settings.total} 題${q?.followUp ? '・追問' : ''}`}
-      progress={phase === 'lobby' ? 0 : phase === 'closing' ? 1 : main / (settings.total + 1)}
-      right={phase !== 'lobby' && ttsSupported ? (
+      sub={phase === 'lobby' ? '準備' : phase === 'closing' ? '面試結束' : `與${k.who}面談中`}
+      right={phase !== 'lobby' ? (<>
+        {ttsSupported && (
         <button type="button" className="btn btn-ghost btn-square btn-sm" onClick={() => setVoice(!settings.voice)} aria-pressed={settings.voice} aria-label="面試官語音" title={settings.voice ? '關閉面試官語音' : '開啟面試官語音'}>
           {settings.voice ? <IconVolume size={20} /> : <IconVolumeOff size={20} />}
         </button>
-      ) : undefined}
+        )}
+        {phase !== 'closing' && <button type="button" className="btn btn-sm bg-base-100" onClick={() => setLeaving(true)}>結束面試</button>}
+      </>) : undefined}
     >
       {phase === 'lobby' ? (
         <Lobby settings={settings} onVoice={setVoice} onEnter={() => ask([])} />
@@ -192,7 +189,7 @@ export function InterviewRun() {
               )}
             </section>
           )}
-          {phase === 'closing' && <section className="panel p-5"><Thinking text="正在整理逐題回饋，約需半分鐘，請不要關閉頁面。" /></section>}
+          {phase === 'closing' && <section className="panel p-5"><Thinking text="正在整理回饋，約需半分鐘，請不要關閉頁面。" /></section>}
           {phase === 'error' && (
             <section className="panel p-6 text-center">
               <p className="font-semibold text-error">{err}</p>
@@ -202,17 +199,14 @@ export function InterviewRun() {
           )}
 
           {turns.length > 0 && (
-            <details className="panel px-5 py-3">
-              <summary className="cursor-pointer text-sm font-semibold text-muted">對話紀錄（{turns.length}）</summary>
-              <ol className="mt-3 space-y-3">
-                {turns.map((t, i) => (
-                  <li key={i} className="text-[0.9375rem] leading-relaxed">
-                    <p className="font-semibold">{k.who}：{t.q}</p>
-                    <p className="text-ink/70">你：{t.a || '（沒有回答）'}</p>
-                  </li>
-                ))}
-              </ol>
-            </details>
+            <section aria-label="剛才的對話" className="grid gap-2">
+              {turns.map((t, i) => (
+                <div key={i} className="grid gap-2">
+                  <p className="say say-them"><b className="mr-2 text-xs text-muted">{k.who}</b>{t.q}</p>
+                  <p className="say say-me">{t.a || '（沒有回答）'}</p>
+                </div>
+              )).reverse()}
+            </section>
           )}
         </div>
       )}
@@ -232,7 +226,7 @@ export function InterviewRun() {
         }}
         onCancel={() => { setLeaving(false); blocker.reset?.(); }}
       >
-        {blocker.state === 'blocked' || phase === 'closing' ? '現在離開，這場面試不會保留紀錄。' : turns.length ? `已回答 ${turns.length} 題，可以先用目前的回答產生回饋。` : '還沒有回答任何問題，離開後不會保留紀錄。'}
+        {blocker.state === 'blocked' || phase === 'closing' ? '現在離開，這場面試不會保留紀錄。' : turns.length ? `會用到目前為止的對話整理回饋。` : '還沒有開始對話，離開後不會保留紀錄。'}
       </ConfirmDialog>
     </FocusLayout>
   );

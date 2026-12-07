@@ -2,6 +2,7 @@
 # 部署步驟見 worker/README.md
 name = "career-ready-ai"
 main = "src/index.ts"
+compatibility_flags = ["nodejs_compat"]
 compatibility_date = "2025-06-01"
 
 [vars]
@@ -14,3 +15,7 @@ MODEL = "deepseek-flash"
 name = "LIMITER"
 namespace_id = "1001"
 simple = { limit = 12, period = 60 }
+
+# 語音辨識（Whisper）：Cloudflare Workers AI，用同一個帳號的免費額度
+[ai]
+binding = "AI"

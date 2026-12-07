@@ -33,3 +33,21 @@ async function post<T>(path: string, body: unknown): Promise<T> {
 export const getFeedback = (r: AnswerFeedbackRequest) => post<AnswerFeedback>('/v1/answer-feedback', r);
 export const getTurn = (r: TurnRequest) => post<TurnResponse>('/v1/interview/turn', r);
 export const getReport = (r: ReportRequest) => post<InterviewReport>('/v1/interview/report', r);
+
+/** 錄音轉文字（Whisper）。失敗時丟出 AiError */
+export async function transcribe(audio: Blob, lang: 'zh' | 'en', context: string): Promise<string> {
+  const form = new FormData();
+  form.set('audio', audio, 'audio');
+  form.set('lang', lang);
+  form.set('context', context);
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 30_000);
+  try {
+    const res = await fetch(`${AI_ENDPOINT}/v1/transcribe`, { method: 'POST', body: form, signal: ctl.signal });
+    const data = (await res.json()) as { text?: string; error?: string };
+    if (!res.ok) throw new AiError(data.error ?? '語音辨識暫時無法使用。');
+    return data.text ?? '';
+  } catch (e) {
+    throw e instanceof AiError ? e : new AiError('語音辨識連線失敗。');
+  } finally { clearTimeout(timer); }
+}
