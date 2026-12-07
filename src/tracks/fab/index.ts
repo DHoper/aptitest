@@ -1,5 +1,5 @@
 import type { TrackModule } from '../../core/types';
-import { byGroups, fromBank, SECTIONS } from '../../gen/sections';
+import { byGroups, eachLevel, fromBank, SECTIONS } from '../../gen/sections';
 import { seriesQ } from '../../gen/numeric';
 import { dialQ, inductionQ, matrixQ, oddOneQ } from '../../gen/logic';
 import type { ExamSection, TestsContribution } from '../types';
@@ -16,15 +16,15 @@ const vocab: ExamSection = {
 };
 const prodmath: ExamSection = {
   key: 'prodmath', name: '產線計算', summary: '產量與目標、不良率與良率、折扣、行程與時差的計算。', types: ['產線計算'], count: 7, minutes: 12, practice: 10,
-  build: (rng, levels) => [...levels].sort((a, b) => a - b).map((lv) => prodMathQ(rng, lv)),
+  build: (rng, levels) => eachLevel(rng, levels, prodMathQ),
 };
 const pattern: ExamSection = {
   key: 'pattern', name: '規律推理', summary: '從數列和圖形的變化找出規則。', types: ['數字推理', '圖形推理', '歸納推理'], count: 12, minutes: 15, practice: 12,
-  build: (rng, levels) => byGroups(rng, levels, [[5, seriesQ], [4, matrixQ], [2, dialQ], [2, oddOneQ], [2, inductionQ]]),
+  build: (rng, levels) => byGroups(rng, levels, [[3, seriesQ], [3, matrixQ], [2, dialQ], [1, oddOneQ], [3, inductionQ]]),
 };
 const terms: ExamSection = {
   key: 'terms', name: '名詞記憶', summary: '先記住一組又長又少見的中英文名詞，遮住後選出出現過的詞或正確拼法。', types: ['名詞記憶'], count: 8, minutes: 6, practice: 8, noBack: true,
-  build: (rng, levels) => [...levels].sort((a, b) => a - b).map((lv) => termsQ(rng, lv)),
+  build: (rng, levels) => eachLevel(rng, levels, termsQ),
 };
 /** 細心度測驗就是通用的知覺速度，名稱換成廠商的叫法 */
 const care: ExamSection = { ...sec('speed'), name: '細心度', summary: '從選項中找出和題目完全相同的資料。題數多、時間短。' };

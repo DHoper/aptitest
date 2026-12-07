@@ -161,7 +161,8 @@ function gcd(a: number, b: number): number { return b ? gcd(b, a % b) : a; }
 
 export function appliedQ(rng: Rng, level: Level = 2): Question {
   return retry(() => {
-    const p = rng.pick(APPLIED[level])(rng);
+    const k = rng.int(0, APPLIED[level].length - 1);
+    const p = APPLIED[level][k](rng);
     const fmt = p.fmt ?? ((n: number) => comma(n));
     const show = (n: number) => `${fmt(n)}${p.unit ? ` ${p.unit}` : ''}`;
     // 有單位的（金額、人數、時間長度）必須是正數；百分比與時刻沒有單位，可以是負的
@@ -169,7 +170,7 @@ export function appliedQ(rng: Rng, level: Level = 2): Question {
     if (wrong.length < 3) throw new Error('few');
     const { items, answer } = assemble(rng, p.ans, rng.sample(wrong, 3), (n) => show(n));
     return {
-      id: qid('applied'), dim: 'numeric', type: '應用計算', level, prompt: p.text, layout: 'row',
+      id: qid('applied'), tag: `applied-${level}-${k}`, dim: 'numeric', type: '應用計算', level, prompt: p.text, layout: 'row',
       options: items.map(show), optionKeys: items.map(show), answer, explain: p.why,
     };
   });
@@ -251,7 +252,7 @@ export function chartQ(rng: Rng, level: Level = 2): Question {
     if (new Set(options).size !== 4) throw new Error('dup options');
     const { items, answer } = assemble(rng, ans, options.filter((o) => o !== ans), (s) => s);
     return {
-      id: qid('chart'), dim: 'numeric', type: '圖表判讀', level, prompt, layout: 'row',
+      id: qid('chart'), tag: `chart-${prompt.replace(/銷售量|來客數|訂單數|報名人數|[一二三四五六]月/g, '')}`, dim: 'numeric', type: '圖表判讀', level, prompt, layout: 'row',
       stem: <BarChart labels={labels} values={values} unit={unit} />,
       options: items, optionKeys: items, answer, explain: why,
     };

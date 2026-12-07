@@ -24,6 +24,8 @@ export interface Question {
   optionKeys: string[];
   answer: number;
   explain: string;
+  /** 題目模板代號：同一份考卷的同一項裡，盡量不出現同一種模板（沒有設定時由解析文字推得） */
+  tag?: string;
   /** 選項排列：grid 用於圖形，list 用於文字，row 用於很短的文字 */
   layout: 'grid' | 'list' | 'row';
 }

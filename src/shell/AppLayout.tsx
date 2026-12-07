@@ -10,7 +10,7 @@ import { StageMenu, StageNav } from './StageNav';
 
 export function AppLayout() {
   const [open, setOpen] = useState(false);
-  const { user } = useAuth();
+  const { user, accountsEnabled } = useAuth();
   const loc = useLocation();
   useEffect(() => {
     setOpen(false);
@@ -36,10 +36,15 @@ export function AppLayout() {
               <nav className="ml-6 hidden flex-1 lg:block" aria-label="主要功能">
                 <StageNav />
               </nav>
-              <Link to="/account" className="btn btn-sm ml-auto gap-1.5 rounded-full bg-base-100" aria-label="帳號">
-                <IconUserCircle size={18} stroke={1.8} />
-                <span className="hidden sm:inline">{user.displayName}</span>
-              </Link>
+              {!accountsEnabled && (
+                <Link to="/tests" className="btn btn-primary btn-sm ml-auto rounded-full px-4">開始練習</Link>
+              )}
+              {accountsEnabled && (
+                <Link to="/account" className="btn btn-sm ml-auto gap-1.5 rounded-full bg-base-100" aria-label="帳號">
+                  <IconUserCircle size={18} stroke={1.8} />
+                  <span className="hidden sm:inline">{user.displayName}</span>
+                </Link>
+              )}
             </div>
           </div>
         </header>
@@ -66,14 +71,16 @@ export function AppLayout() {
             </label>
           </div>
           <StageMenu />
-          <ul className="menu mt-2 w-full border-t-2 border-line p-0 pt-2 text-base">
-            <li>
-              <NavLink to="/account" className={({ isActive }) => (isActive ? 'menu-active' : '')}>
-                <IconUserCircle size={20} stroke={1.8} />
-                帳號
-              </NavLink>
-            </li>
-          </ul>
+          {accountsEnabled && (
+            <ul className="menu mt-2 w-full border-t-2 border-line p-0 pt-2 text-base">
+              <li>
+                <NavLink to="/account" className={({ isActive }) => (isActive ? 'menu-active' : '')}>
+                  <IconUserCircle size={20} stroke={1.8} />
+                  帳號
+                </NavLink>
+              </li>
+            </ul>
+          )}
         </div>
       </div>
     </div>

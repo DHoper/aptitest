@@ -8,7 +8,7 @@ export function analogyQ(rng: Rng, item: AnalogyItem): Question {
   const { a, b, c, ans, wrong, why, level } = item;
   const { items, answer } = assemble(rng, ans, wrong, (s) => s);
   return {
-    id: qid('analogy'), dim: 'verbal', type: '類比推理', level, prompt: '空格處應填入下列哪一個詞語？', layout: items.some((x) => x.length > 4) ? 'list' : 'row',
+    id: qid('analogy'), tag: `analogy-${why}`, dim: 'verbal', type: '類比推理', level, prompt: '空格處應填入下列哪一個詞語？', layout: items.some((x) => x.length > 4) ? 'list' : 'row',
     stem: (
       <div className="analogy">
         <span>{a}</span><i>：</i><span>{b}</span><b>＝</b><span>{c}</span><i>：</i><span className="analogy-blank" aria-label="空格" />

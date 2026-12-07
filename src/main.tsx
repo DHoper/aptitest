@@ -8,7 +8,7 @@ import { AuthProvider } from './core/auth';
 import { FEATURES } from './features/registry';
 import { AppLayout } from './shell/AppLayout';
 import { HomePage } from './shell/HomePage';
-import { AccountPage, FeatureGate, NotFoundPage } from './shell/pages';
+import { FeatureGate, NotFoundPage } from './shell/pages';
 
 document.title = SITE.name;
 
@@ -27,7 +27,6 @@ const router = createHashRouter([
     children: [
       { index: true, element: <HomePage /> },
       ...featureRoutes,
-      { path: 'account', element: <AccountPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

@@ -30,20 +30,62 @@ export function byGroups(rng: Rng, levels: Level[], groups: Group[]): Question[]
   const sorted = [...levels].sort((a, b) => a - b);
   const sizes = split(levels.length, groups.map(([w]) => w));
   const out: Question[] = [];
+  const seen = new Uniq();
   groups.forEach(([, gen], g) => {
     const k = sizes[g];
-    for (let j = 0; j < k; j++) out.push(gen(rng, sorted[Math.min(sorted.length - 1, Math.floor(((j + 0.5) * sorted.length) / k))]));
+    for (let j = 0; j < k; j++) { const lv = sorted[Math.min(sorted.length - 1, Math.floor(((j + 0.5) * sorted.length) / k))]; out.push(seen.take(() => gen(rng, lv))); }
   });
   return out;
 }
 
+// ---------- 避免重複 ----------
+/** 題目模板：有設定 tag 就用 tag，否則用去掉數字後的解析文字（同一種算法、同一種規則會得到同一個模板） */
+export const tagOf = (q: Question) => q.tag ?? `${q.type}|${q.explain.replace(/[0-9０-９,，.．、＋－×÷＝%％()（）:：/／≈~～ -]+/g, '#')}`;
+/** 完全相同的題目 */
+const sigOf = (q: Question) => `${q.prompt}|${[...q.optionKeys].sort().join(',')}|${q.optionKeys[q.answer]}|${q.explain}`;
+
+/**
+ * 同一項測驗裡：完全相同的題目一定不出現；同一種模板盡量不重複，
+ * 模板不夠用時（例如題數比模板多），才允許重複，且重複次數平均分散。
+ */
+export class Uniq {
+  private sigs = new Set<string>();
+  private tags = new Map<string, number>();
+  constructor(private byTag = true) {}
+  take(make: () => Question, tries = 24): Question {
+    let best: Question | null = null, bestUse = Infinity;
+    for (let i = 0; i < tries; i++) {
+      const q = make();
+      if (this.sigs.has(sigOf(q))) continue;
+      const use = this.byTag ? this.tags.get(tagOf(q)) ?? 0 : 0;
+      if (use < bestUse) { best = q; bestUse = use; }
+      if (use === 0) break;
+    }
+    if (!best) throw new Error('無法產生不重複的題目');
+    this.sigs.add(sigOf(best));
+    this.tags.set(tagOf(best), (this.tags.get(tagOf(best)) ?? 0) + 1);
+    return best;
+  }
+}
+
+/** 依難度逐題產生（同一項只有一種出題程式時用） */
+export const eachLevel = (rng: Rng, levels: Level[], gen: Gen, byTag = true): Question[] => {
+  const u = new Uniq(byTag);
+  return [...levels].sort((a, b) => a - b).map((lv) => u.take(() => gen(rng, lv)));
+};
+
 /** 語文題從人工題庫依難度抽題，同一份測驗不會重複 */
-export function fromBank<T extends { level: Level }>(rng: Rng, bank: T[], levels: Level[], make: (rng: Rng, item: T) => Question): Question[] {
+export function fromBank<T extends { level: Level }>(rng: Rng, bank: T[], levels: Level[], make: (rng: Rng, item: T) => Question, tag?: (item: T) => string): Question[] {
   const used = new Set<T>();
+  const tags = new Map<string, number>();
   return [...levels].sort((a, b) => a - b).map((lv) => {
-    const pool = bank.filter((it) => it.level === lv && !used.has(it));
-    const item = rng.pick(pool.length ? pool : bank.filter((it) => !used.has(it)));
+    let pool = bank.filter((it) => it.level === lv && !used.has(it));
+    if (!pool.length) pool = bank.filter((it) => !used.has(it));
+    // 同一種關係（例如「兩者意思相反」）盡量不重複出現
+    if (tag) { const min = Math.min(...pool.map((it) => tags.get(tag(it)) ?? 0)); pool = pool.filter((it) => (tags.get(tag(it)) ?? 0) === min); }
+    const item = rng.pick(pool);
     used.add(item);
+    if (tag) tags.set(tag(item), (tags.get(tag(item)) ?? 0) + 1);
     return make(rng, item);
   });
 }
@@ -56,7 +98,7 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
       const [a, s] = split(levels.length, [1, 1]);
       const sorted = [...levels].sort((x, y) => x - y);
       const pickLv = (k: number) => Array.from({ length: k }, (_, j) => sorted[Math.floor(((j + 0.5) * sorted.length) / k)]);
-      return [...fromBank(rng, ANALOGIES, pickLv(a), analogyQ), ...fromBank(rng, SYNONYMS, pickLv(s), synonymQ)];
+      return [...fromBank(rng, ANALOGIES, pickLv(a), analogyQ, (x) => x.why), ...fromBank(rng, SYNONYMS, pickLv(s), synonymQ)];
     },
   },
   {
@@ -69,7 +111,7 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
   },
   {
     key: 'speed', name: '知覺速度', summary: '又快又準地比對數字和文字。題數多、時間短，不必全部做完。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true,
-    build: (rng, levels) => [...levels].sort((a, b) => a - b).map((lv) => (rng.next() < 0.5 ? proofQ(rng, lv) : compareQ(rng, lv))),
+    build: (rng, levels) => eachLevel(rng, levels, (r, lv) => (r.next() < 0.5 ? proofQ(r, lv) : compareQ(r, lv)), false),
   },
   {
     key: 'logic', name: '邏輯推理', summary: '從圖形、文字條件和時間表推出結論。', types: ['圖形推理', '歸納推理', '演繹推理', '條件排程'], count: 11, minutes: 15, practice: 11,

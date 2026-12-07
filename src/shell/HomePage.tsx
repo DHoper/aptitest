@@ -89,10 +89,10 @@ export function HomePage() {
         <div className="card-line p-5 md:p-6">
           <div className="flex items-center gap-3">
             <IconDeviceLaptop size={24} stroke={1.8} />
-            <h2 className="text-xl font-bold">不用註冊就能用</h2>
+            <h2 className="text-xl font-bold">免註冊，紀錄留在你的裝置</h2>
           </div>
           <p className="mt-2 leading-relaxed text-ink/70">
-            目前以訪客身分使用，作答紀錄只存在這台裝置的瀏覽器裡，不會上傳。會員功能上線後，可以把紀錄同步到帳號。
+            打開就能練習，不需要建立帳號。作答紀錄只存在這台裝置的瀏覽器裡，不會上傳。
           </p>
         </div>
       </section>

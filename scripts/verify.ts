@@ -3,7 +3,7 @@
 // 2. 每種題型、每個難度產生 3000 次，算出不重複的題目數，必須至少 50 題。
 // 3. 數列、正方體另外用獨立的方法核對。
 import { Rng, LEVEL_NAME, type Level, type Question } from '../src/engine/core';
-import { buildSection, levelsFor, single, TARGETS } from '../src/gen/sections';
+import { buildSection, levelsFor, single, tagOf, TARGETS } from '../src/gen/sections';
 import { ALL_SECTIONS, EXAM_TRACKS } from '../src/features/tests/catalog';
 import { prodMathQ } from '../src/tracks/fab/prodmath';
 import { termsQ } from '../src/tracks/fab/terms';
@@ -40,6 +40,7 @@ function checkQuestion(q: Question) {
 }
 
 // 1. 分測驗
+const dupTag: Record<string, number> = {}, total: Record<string, number> = {};
 const mixes = [...LEVELS.map((l) => [`練習・${LEVEL_NAME[l]}`, single(l)] as const), ...Object.values(TARGETS).map((t) => [`模擬考・${t.name}`, t.mix] as const)];
 for (const def of ALL_SECTIONS) {
   const t0 = Date.now();
@@ -49,12 +50,17 @@ for (const def of ALL_SECTIONS) {
       let qs: Question[];
       try { qs = buildSection(def, new Rng(seed * 7919 + def.key.length), levelsFor(n, mix)); } catch (e) { fail(`${def.name} ${label} seed ${seed}: ${(e as Error).message}`); continue; }
       qs.forEach(checkQuestion);
+      const sigs = qs.map((q) => q.prompt + q.optionKeys.join() + q.explain);
+      if (new Set(sigs).size !== sigs.length) fail(`${def.name} ${label} seed ${seed}：出現完全相同的題目`);
+      if (label.startsWith('模擬考') && !def.autoAdvance && def.key !== 'memory' && def.key !== 'terms') { const tags = qs.map(tagOf); dupTag[def.key] = (dupTag[def.key] ?? 0) + (tags.length - new Set(tags).size); total[def.key] = (total[def.key] ?? 0) + tags.length; }
       const lv = levelsFor(n, mix);
       if (qs.some((q, i) => q.level !== [...lv].sort()[i] && def.key !== 'verbal' && def.key !== 'speed' && false)) fail('level');
     }
   }
   ok(`${def.name}：5 種難度組合 × 200 份，${Date.now() - t0} ms`);
 }
+
+console.log('模擬考同一項內重複模板的比例：' + Object.keys(total).map((k) => `${k} ${((dupTag[k] / total[k]) * 100).toFixed(1)}%`).join('、'));
 
 // 2. 題庫量：每個難度至少 50 題不重複
 const GENS: [string, (r: Rng, l: Level) => Question][] = [

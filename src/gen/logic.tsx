@@ -105,7 +105,7 @@ export function dialQ(rng: Rng, level: Level = 2): Question {
     const thinText = level === 3 ? '細指針依序順時針轉 45、90、135、180 度（每次多轉 45 度）' : `細指針每次${turn(dThin)}`;
     void lastStep;
     return {
-      id: qid('dial'), dim: 'logic', type: '圖形推理', level, prompt: '依照規律，空格處應為下列哪一個圖形？', layout: 'grid',
+      id: qid('dial'), tag: `dial-${dThin}-${dThick}`, dim: 'logic', type: '圖形推理', level, prompt: '依照規律，空格處應為下列哪一個圖形？', layout: 'grid',
       stem: <Board cols={5} cell={100} cells={[...frames.slice(0, 4).map(([x, y], i) => <Dial key={i} thin={x} thick={y} />), null]} />,
       options: items.map(([x, y]) => <Dial thin={x} thick={y} size={84} />),
       optionKeys: items.map((v) => v.join()), answer,
@@ -143,7 +143,7 @@ function Trio({ kinds, fill, size }: { kinds: ShapeKind[]; fill: Fill; size?: nu
 
 export function oddOneQ(rng: Rng, level: Level = 2): Question {
   return retry(() => {
-    const base = { id: qid('odd'), dim: 'logic' as const, type: '圖形推理', level, prompt: '下列哪一個圖形與其他四個不同類？', layout: 'grid' as const };
+    const base = { id: qid('odd'), tag: `odd-${level}`, dim: 'logic' as const, type: '圖形推理', level, prompt: '下列哪一個圖形與其他四個不同類？', layout: 'grid' as const };
     if (level === 1) {
       // 每個圖都是同一種形狀排三個，只有一個混進了不同的形狀
       const fills = rng.sample(FILLS, 3);
@@ -256,7 +256,7 @@ export function inductionQ(rng: Rng, level: Level = 2): Question {
     if ([ans, ...wrong, ...seq].some((x) => x.includes('undefined'))) throw new Error('range');
     const { items, answer } = assemble(rng, ans, wrong, (s) => s);
     return {
-      id: qid('induct'), dim: 'logic', type: '歸納推理', level, prompt: '依照規律，空格處應填入下列哪一項？', layout: 'row',
+      id: qid('induct'), tag: `induct-${kind}`, dim: 'logic', type: '歸納推理', level, prompt: '依照規律，空格處應填入下列哪一項？', layout: 'row',
       stem: <Chips items={[...seq, null]} />, options: items, optionKeys: items, answer, explain,
     };
   });
@@ -303,7 +303,7 @@ export function syllogismQ(rng: Rng, level: Level = 2): Question {
       answer = items.indexOf(f.ans);
     } else ({ items, answer } = assemble(rng, f.ans, f.wrong, (s) => s));
     return {
-      id: qid('syl'), dim: 'logic', type: '演繹推理', level, prompt: '根據以上兩句話，下列哪一項一定正確？', layout: 'list',
+      id: qid('syl'), tag: `syl-${level}-${forms[level].indexOf(f)}`, dim: 'logic', type: '演繹推理', level, prompt: '根據以上兩句話，下列哪一項一定正確？', layout: 'list',
       stem: <div className="stem">{f.p.map((s, i) => <div key={i}>{s}。</div>)}</div>,
       options: items, optionKeys: items, answer, explain: f.why,
     };
@@ -324,7 +324,7 @@ export function orderQ(rng: Rng, level: Level = 2): Question {
     const others = rng.sample(order.filter((_, i) => i !== ask.i), 3);
     const { items, answer } = assemble(rng, order[ask.i], others, (s) => s);
     return {
-      id: qid('order'), dim: 'logic', type: '演繹推理', level, prompt: `${n} 個人當中，誰${ask.t}？`, layout: 'row',
+      id: qid('order'), tag: `order-${n}-${ask.t}`, dim: 'logic', type: '演繹推理', level, prompt: `${n} 個人當中，誰${ask.t}？`, layout: 'row',
       stem: <div className="stem">{clues.map((s, i) => <div key={i}>{s}。</div>)}</div>,
       options: items, optionKeys: items, answer, explain: `由${dim.more}到${dim.less}依序是：${order.join('、')}。`,
     };
@@ -369,7 +369,7 @@ export function scheduleQ(rng: Rng, level: Level = 2): Question {
     const { items, answer } = assemble(rng, ans, wrong, String);
     const durText = dur === 3 ? '1 小時 30 分鐘' : '1 小時';
     return {
-      id: qid('sched'), dim: 'logic', type: '條件排程', level,
+      id: qid('sched'), tag: `sched-${level}-${ans < 6 ? 'am' : 'pm'}`, dim: 'logic', type: '條件排程', level,
       prompt: `${people.length} 個人要開一場 ${durText}的會議，時間在 09:00 到 18:00 之間${lunch ? '，而且不能占用 12:00–13:00 的午休' : ''}。根據每個人已經排定的行程，會議可以從幾點開始？`,
       layout: 'row',
       stem: (

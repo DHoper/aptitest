@@ -16,7 +16,7 @@ export interface User {
 interface AuthState {
   user: User;
   canUse: (access: Access) => boolean;
-  /** 會員功能上線前為 false，登入、註冊按鈕會顯示「開發中」 */
+  /** 會員功能上線前為 false：導覽不顯示帳號入口，也沒有帳號頁 */
   accountsEnabled: boolean;
 }
 

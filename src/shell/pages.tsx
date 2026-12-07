@@ -44,7 +44,6 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
           </div>
         </div>
         <p className="lead mt-6">{feature.summary}</p>
-        <p className="mt-2 text-ink/75">這個功能還在製作中，完成後會在這裡開放。</p>
         {feature.planned && (
           <>
             <h2 className="mt-8 text-lg font-bold">預計會有</h2>
@@ -75,7 +74,7 @@ function AccessPage({ feature }: { feature: FeatureModule }) {
       <div className="card-line p-6 text-center md:p-8">
         <IconLock size={36} className="mx-auto" stroke={1.8} />
         <h1 className="mt-4 text-2xl font-bold">{feature.name}需要{feature.access === 'paid' ? '付費方案' : '登入會員'}</h1>
-        <p className="mt-3 text-ink/70">會員功能還在製作中。</p>
+        <p className="mt-3 text-ink/70">請登入後使用。</p>
         <div className="mt-6"><BackHome /></div>
       </div>
     </div>
@@ -103,7 +102,6 @@ export function AccountPage() {
         <div className="mt-6 flex flex-wrap items-center gap-3">
           <button className="btn btn-primary" disabled={!accountsEnabled}>登入</button>
           <button className="btn bg-base-100" disabled={!accountsEnabled}>註冊</button>
-          {!accountsEnabled && <span className="badge badge-ghost border-line text-muted">會員功能開發中</span>}
         </div>
       </div>
     </div>
