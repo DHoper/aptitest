@@ -6,7 +6,7 @@ import { Page, Panel } from '../../ui/page';
 import { prefs } from '../../core/prefs';
 import { NotFoundPage } from '../../shell/pages';
 import { CATS, questionOf, questionsFor, type InterviewQ } from './bank';
-import { aiReady, AiError, getFeedback } from './ai';
+import { AiError, getFeedback, useAiReady } from './ai';
 import { allAttempts, loadAttempts, saveAttempt, type Attempt } from './store';
 import { AnswerBox } from './speech';
 import { CopyButton, DimList, Dots, ProfileBar, scoreWord, Thinking, useProfile } from './ui';
@@ -70,6 +70,7 @@ export function AnswersPage() {
 }
 
 function Practice({ q, profile, onSaved }: { q: InterviewQ; profile: Profile; onSaved: () => void }) {
+  const aiReady = useAiReady();
   const [answer, setAnswer] = useState('');
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');

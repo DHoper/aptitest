@@ -1,15 +1,24 @@
 import type { AnswerFeedback, AnswerFeedbackRequest, InterviewReport, ReportRequest, TurnRequest, TurnResponse } from '../../../shared/ai';
 
+import { useEffect, useState } from 'react';
+
 /**
- * AI 後端的網址在建置時設定（VITE_AI_ENDPOINT）。沒有設定時，功能顯示「尚未開放」，不會送出任何資料。
+ * AI 後端（Cloudflare Worker）的網址。建置時可用 VITE_AI_ENDPOINT 改成別的網址（例如本機測試）。
+ * 開啟頁面時先問一次 /health：後端有回應、而且已設定金鑰，AI 功能才開放。
  */
-export const AI_ENDPOINT = (import.meta.env.VITE_AI_ENDPOINT as string | undefined)?.replace(/\/$/, '') ?? '';
-export const aiReady = !!AI_ENDPOINT;
+export const AI_ENDPOINT = ((import.meta.env.VITE_AI_ENDPOINT as string | undefined) || 'https://career-ready-ai.oracle-tarot.workers.dev').replace(/\/$/, '');
+let health: Promise<boolean> | null = null;
+let known: boolean | null = null;
+const checkHealth = () => (health ??= fetch(`${AI_ENDPOINT}/health`).then((r) => r.json()).then((d: { key?: boolean; mock?: boolean }) => !!(d.key || d.mock)).catch(() => false).then((v) => { known = v; return v; }));
+export function useAiReady(): boolean | null {
+  const [ok, setOk] = useState<boolean | null>(known);
+  useEffect(() => { let alive = true; checkHealth().then((v) => { if (alive) setOk(v); }); return () => { alive = false; }; }, []);
+  return ok;
+}
 
 export class AiError extends Error {}
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  if (!aiReady) throw new AiError('無法連線，請稍後再試。');
   let res: Response;
   try {
     res = await fetch(`${AI_ENDPOINT}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

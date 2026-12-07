@@ -26,6 +26,8 @@ export interface Env {
   LIMITER?: { limit: (o: { key: string }) => Promise<{ success: boolean }> };
 }
 
+const DEFAULT_ORIGINS = 'https://dhoper.github.io,http://localhost:5173,http://localhost:4173';
+
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -33,7 +35,8 @@ class HttpError extends Error {
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
     const origin = req.headers.get('Origin') ?? '';
-    const allowed = (env.ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean);
+    // 沒有另外設定變數時，用內建的網站清單（在 Cloudflare 後台直接貼程式碼部署也能用）
+    const allowed = (env.ALLOWED_ORIGINS || DEFAULT_ORIGINS).split(',').map((s) => s.trim()).filter(Boolean);
     const okOrigin = allowed.includes(origin);
     const cors: Record<string, string> = okOrigin
       ? { 'Access-Control-Allow-Origin': origin, 'Access-Control-Allow-Methods': 'POST, OPTIONS', 'Access-Control-Allow-Headers': 'Content-Type', 'Access-Control-Max-Age': '86400', Vary: 'Origin' }

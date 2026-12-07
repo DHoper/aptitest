@@ -7,7 +7,7 @@ import { Empty, Page, Panel } from '../../ui/page';
 import { Segmented } from '../../ui/layout';
 import { ConfirmDialog, FocusLayout } from '../tests/Runner';
 import { NotFoundPage } from '../../shell/pages';
-import { aiReady, AiError, getReport, getTurn } from './ai';
+import { AiError, getReport, getTurn, useAiReady } from './ai';
 import { interviewOf, loadInterviews, loadProfile, saveInterview } from './store';
 import { speak, speechSupported, stopSpeaking, ttsSupported, VoiceAnswer } from './speech';
 import { CopyButton, DimList, Dots, ProfileBar, profileLine, scoreWord, Thinking, useProfile } from './ui';
@@ -28,6 +28,7 @@ const AUDIO = new Map<string, (string | null)[]>();
 // 設定頁 #/interview
 // ---------------------------------------------------------------
 export function InterviewHome() {
+  const aiReady = useAiReady();
   const [profile, setProfile] = useProfile();
   const [s, setS] = useState<Settings>(loadSettings);
   const set = (x: Partial<Settings>) => { const n = { ...s, ...x }; setS(n); prefs.set('interview', n); };
@@ -92,6 +93,7 @@ export function InterviewHome() {
 type Phase = 'asking' | 'answering' | 'thinking' | 'report' | 'error';
 
 export function InterviewRun() {
+  const aiReady = useAiReady();
   const navigate = useNavigate();
   const [profile] = useState(loadProfile);
   const [settings] = useState(loadSettings);
@@ -150,7 +152,7 @@ export function InterviewRun() {
   useEffect(() => { ask([]); return () => stopSpeaking(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mainNo = turns.filter((t) => !t.followUp).length + (q && !q.followUp && phase !== 'report' ? 1 : 0);
-  if (!aiReady || !speechSupported) return <NotFoundPage />;
+  if (aiReady === false || !speechSupported) return <NotFoundPage />;
 
   return (
     <FocusLayout
