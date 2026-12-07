@@ -108,11 +108,11 @@ function Mock({ target, exam, extras }: { target: TargetKey; exam?: string; extr
             </div>
             <ul className="lead mt-6 list-disc space-y-1.5 pl-5">
               <li>{def.summary}</li>
-              <li>按下開始後立即計時，時間到會自動交卷並進入下一項。</li>
-              {def.autoAdvance && <li>選完答案會直接跳到下一題。題數很多，不必全部做完，以又快又準為目標。</li>}
-              {def.noBack && <li>每題會先顯示要記的內容幾秒鐘，接著遮住再作答。作答後不能回頭修改。</li>}
-              {!def.noBack && !def.autoAdvance && <li>可以標記沒把握的題目，交卷前再回頭檢查。</li>}
-              <li>答錯不倒扣，沒把握也建議作答。</li>
+              <li>開始後立即計時，時間到自動交卷並進入下一項。</li>
+              {def.autoAdvance && <li>選擇答案後自動進入下一題。不需全部作答完畢，以正確與速度為主。</li>}
+              {def.noBack && <li>每題先顯示記憶內容，時間到後遮蓋再作答。作答後無法返回。</li>}
+              {!def.noBack && !def.autoAdvance && <li>可標記不確定的題目，交卷前返回檢查。</li>}
+              <li>答錯不倒扣。</li>
             </ul>
             <button className="btn btn-primary btn-lg mt-8 w-full sm:w-auto" onClick={start}>
               <IconPlayerPlay size={20} />開始{def.name}
@@ -120,7 +120,7 @@ function Mock({ target, exam, extras }: { target: TargetKey; exam?: string; extr
           </div>
         </div>
         <aside className="hidden rounded-box border-2 border-line bg-base-100 p-5 lg:block">
-          <p className="mb-3 text-xs font-semibold text-muted">這次模擬考</p>
+          <p className="mb-3 text-xs font-semibold text-muted">考試項目</p>
           <Outline session={session} current={sec} />
         </aside>
         <LeaveDialog blocker={blocker} />
@@ -208,7 +208,7 @@ function Mock({ target, exam, extras }: { target: TargetKey; exam?: string; extr
           </div>
         </>
       )}
-      {def.noBack && !needStudy && run.answers[qi] === null && <p className="mt-3 text-center text-sm text-muted">選好答案才能進入下一題。</p>}
+      {def.noBack && !needStudy && run.answers[qi] === null && <p className="mt-3 text-center text-sm text-muted">請先作答再進入下一題。</p>}
 
       {showGrid && !def.noBack && (
         <div className="card-line mt-5 p-5 lg:hidden">
@@ -223,9 +223,9 @@ function Mock({ target, exam, extras }: { target: TargetKey; exam?: string; extr
         onConfirm={() => finishSection(false)}
         onCancel={() => setConfirmSubmit(false)}
       >
-        {unanswered > 0 ? `還有 ${unanswered} 題沒作答。` : '所有題目都作答了。'}
-        {run.flags.some(Boolean) && ` 有 ${run.flags.filter(Boolean).length} 題標記了沒把握。`}
-        交卷後不能再修改這一項的答案。
+        {unanswered > 0 ? `尚有 ${unanswered} 題未作答。` : '所有題目均已作答。'}
+        {run.flags.some(Boolean) && ` ${run.flags.filter(Boolean).length} 題已標記。`}
+        交卷後無法修改本項答案。
       </ConfirmDialog>
       <LeaveDialog blocker={blocker} />
     </RunnerLayout>
@@ -272,7 +272,7 @@ function LeaveDialog({ blocker }: { blocker: ReturnType<typeof useBlocker> }) {
       onConfirm={() => blocker.proceed?.()}
       onCancel={() => blocker.reset?.()}
     >
-      離開後這次模擬考不會保留，下次要重新開始。
+      離開後本次模擬考不會保留。
     </ConfirmDialog>
   );
 }

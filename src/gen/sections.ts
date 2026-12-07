@@ -93,7 +93,7 @@ export function fromBank<T extends { level: Level }>(rng: Rng, bank: T[], levels
 /** 題數與時間參考 104 職業智力測驗公布的結構；practice 是練習模式的題數 */
 export const SECTIONS: (SectionDef & { practice: number })[] = [
   {
-    key: 'verbal', name: '語文理解', summary: '看懂詞語之間的關係，找出意思相近的詞。', types: ['類比推理', '同義推理'], count: 20, minutes: 6, practice: 20,
+    key: 'verbal', name: '語文理解', summary: '判斷詞語之間的關係與詞義。', types: ['類比推理', '同義推理'], count: 20, minutes: 6, practice: 20,
     build: (rng, levels) => {
       const [a, s] = split(levels.length, [1, 1]);
       const sorted = [...levels].sort((x, y) => x - y);
@@ -102,23 +102,23 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
     },
   },
   {
-    key: 'numeric', name: '數理概念', summary: '找出數字的規律、計算應用題、看懂圖表。', types: ['數字推理', '圖形推理', '應用計算', '圖表判讀'], count: 10, minutes: 15, practice: 10,
+    key: 'numeric', name: '數理概念', summary: '數字規律、應用計算與圖表判讀。', types: ['數字推理', '圖形推理', '應用計算', '圖表判讀'], count: 10, minutes: 15, practice: 10,
     build: (rng, levels) => byGroups(rng, levels, [[4, seriesQ], [2, triangleQ], [2, appliedQ], [2, chartQ]]),
   },
   {
-    key: 'spatial', name: '空間概念', summary: '在腦中把紙摺起來、把正方體攤開。', types: ['空間摺疊', '空間展開'], count: 20, minutes: 15, practice: 12,
+    key: 'spatial', name: '空間概念', summary: '紙張摺疊與正方體展開的空間判斷。', types: ['空間摺疊', '空間展開'], count: 20, minutes: 15, practice: 12,
     build: (rng, levels) => byGroups(rng, levels, [[6, punchQ], [7, cubeFoldQ], [7, cubeUnfoldQ]]),
   },
   {
-    key: 'speed', name: '知覺速度', summary: '又快又準地比對數字和文字。題數多、時間短，不必全部做完。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true,
+    key: 'speed', name: '知覺速度', summary: '快速比對數字與文字的異同。題數多、時間短。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true,
     build: (rng, levels) => eachLevel(rng, levels, (r, lv) => (r.next() < 0.5 ? proofQ(r, lv) : compareQ(r, lv)), false),
   },
   {
-    key: 'logic', name: '邏輯推理', summary: '從圖形、文字條件和時間表推出結論。', types: ['圖形推理', '歸納推理', '演繹推理', '條件排程'], count: 11, minutes: 15, practice: 11,
+    key: 'logic', name: '邏輯推理', summary: '依圖形、文字條件與時間表進行推理。', types: ['圖形推理', '歸納推理', '演繹推理', '條件排程'], count: 11, minutes: 15, practice: 11,
     build: (rng, levels) => byGroups(rng, levels, [[2, matrixQ], [1, dialQ], [1, oddOneQ], [2, inductionQ], [2, syllogismQ], [1, orderQ], [2, scheduleQ]]),
   },
   {
-    key: 'memory', name: '記憶能力', summary: '短時間看過數字或圖形後，選出剛才看到的內容。', types: ['數字記憶', '圖像記憶'], count: 19, minutes: 9, practice: 10, noBack: true,
+    key: 'memory', name: '記憶能力', summary: '記憶數字或圖形後，選出正確內容。', types: ['數字記憶', '圖像記憶'], count: 19, minutes: 9, practice: 10, noBack: true,
     build: (rng, levels) => byGroups(rng, levels, [[10, digitQ], [9, imageQ]]),
   },
 ];
@@ -128,7 +128,7 @@ export const TOTAL_COUNT = SECTIONS.reduce((s, x) => s + x.count, 0);
 
 /** 情境判斷：104 職業智力測驗沒有這一項，但管理、行政、客服等職缺常考，所以獨立成一項，模擬考可以選擇加考 */
 export const JUDGMENT_SECTION: SectionDef & { practice: number } = {
-  key: 'judgment', name: '情境判斷', summary: '面對工作上的各種狀況，選出最適當的處理方式。', types: ['情境判斷'], count: 10, minutes: 10, practice: 10,
+  key: 'judgment', name: '情境判斷', summary: '依工作情境選出最適當或最不適當的做法。', types: ['情境判斷'], count: 10, minutes: 10, practice: 10,
   build: (rng, levels) => fromBank(rng, JUDGMENTS, levels, judgmentQ),
 };
 export const ALL_SECTIONS = [...SECTIONS, JUDGMENT_SECTION];
@@ -138,9 +138,9 @@ export const sectionOf = (k: string) => ALL_SECTIONS.find((s) => s.key === k);
 export type Mix = Record<Level, number>;
 /** 模擬考難度：和分項練習一樣分三級，每級是基礎／標準／進階題的比例 */
 export const TARGETS = {
-  basic: { name: '基礎', summary: '第一次準備筆試，先熟悉流程與題型。', mix: { 1: 0.6, 2: 0.4, 3: 0 } as Mix },
-  general: { name: '標準', summary: '多數企業筆試的程度。', mix: { 1: 0.3, 2: 0.55, 3: 0.15 } as Mix },
-  advanced: { name: '進階', summary: '大型企業、科技業等競爭較激烈的職缺。', mix: { 1: 0.1, 2: 0.5, 3: 0.4 } as Mix },
+  basic: { name: '基礎', summary: '入門職缺的筆試程度。', mix: { 1: 0.6, 2: 0.4, 3: 0 } as Mix },
+  general: { name: '標準', summary: '多數企業的筆試程度。', mix: { 1: 0.3, 2: 0.55, 3: 0.15 } as Mix },
+  advanced: { name: '進階', summary: '競爭較激烈的職缺，進階題比例較高。', mix: { 1: 0.1, 2: 0.5, 3: 0.4 } as Mix },
 } as const;
 export type TargetKey = keyof typeof TARGETS;
 

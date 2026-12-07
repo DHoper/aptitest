@@ -11,7 +11,7 @@ export interface Stage {
 }
 
 export const STAGES: Stage[] = [
-  { key: 'resume', name: '履歷', summary: '把經歷寫清楚，通過書面審查' },
-  { key: 'written', name: '筆試', summary: '企業常考的能力測驗與實作題' },
-  { key: 'interview', name: '面試', summary: '練習回答常見問題，再上場模擬' },
+  { key: 'resume', name: '履歷', summary: '整理經歷，通過書面審查' },
+  { key: 'written', name: '筆試', summary: '能力測驗與實作題' },
+  { key: 'interview', name: '面試', summary: '面試問答與模擬' },
 ];

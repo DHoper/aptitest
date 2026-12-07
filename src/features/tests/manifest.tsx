@@ -12,7 +12,7 @@ export const tests: FeatureModule = {
   id: 'tests',
   stage: 'written',
   name: '職能測驗',
-  summary: '企業常用的能力測驗：語文、數理、空間、知覺速度、邏輯、記憶，以及情境判斷，另有適性問卷。',
+  summary: '語文、數理、空間、知覺速度、邏輯、記憶等能力測驗，以及適性問卷。',
   status: 'available',
   access: 'free',
   Icon: IconClipboardCheck,

@@ -289,3 +289,23 @@ button.card-line:active {
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 說明文件頁的文字樣式 */
+.prose-like h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin-bottom: 0.6rem;
+}
+.prose-like p,
+.prose-like li {
+  line-height: 1.8;
+  color: color-mix(in oklab, var(--color-ink) 80%, transparent);
+  max-width: 42em;
+}
+.prose-like ul:not([class*="divide"]) {
+  list-style: disc;
+  padding-left: 1.25rem;
+}
+.prose-like ul:not([class*="divide"]) li + li {
+  margin-top: 0.4rem;
+}

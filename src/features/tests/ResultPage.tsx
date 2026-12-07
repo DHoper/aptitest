@@ -13,8 +13,8 @@ export function ResultPage() {
   if (!session || !result) {
     return (
       <div className="mx-auto max-w-xl card-line p-6 text-center md:p-8">
-        <h1 className="text-2xl font-bold">沒有可以顯示的結果</h1>
-        <p className="lead mt-3">重新整理頁面後，逐題檢討的內容就不會保留。歷次成績可以在職能測驗首頁查看。</p>
+        <h1 className="text-2xl font-bold">沒有作答結果</h1>
+        <p className="lead mt-3">重新整理頁面後，逐題解析不會保留。歷次成績請至職能測驗頁查看。</p>
         <Link to="/tests" className="btn btn-primary mt-6">回職能測驗</Link>
       </div>
     );
@@ -35,7 +35,7 @@ export function ResultPage() {
             {prev && <Delta now={pct(result)} before={pct(prev)} />}
           </p>
           {session.mode === 'mock' && (
-            <p className="mt-3 text-sm text-muted">正式測驗會拿你的成績和大量受測者比較，算出百分等級。這裡沒有那份比較資料，所以只顯示答對率，請把它當作練習的參考。</p>
+            <p className="mt-3 text-sm text-muted">正式測驗以常模換算百分等級；此處僅提供答對率，供練習參考。</p>
           )}
         </div>
         <div className="flex flex-wrap gap-3">
@@ -59,7 +59,7 @@ export function ResultPage() {
 
 function Delta({ now, before }: { now: number; before: number }) {
   const d = now - before;
-  if (d === 0) return <span className="ml-2 text-sm text-muted">（和上次一樣）</span>;
+  if (d === 0) return <span className="ml-2 text-sm text-muted">（與上次相同）</span>;
   return (
     <span className={`ml-2 inline-flex items-center gap-0.5 text-sm font-semibold ${d > 0 ? 'text-success' : 'text-error'}`}>
       {d > 0 ? <IconArrowUpRight size={16} /> : <IconArrowDownRight size={16} />}比上次{d > 0 ? '進步' : '退步'} {Math.abs(d)}%
@@ -95,7 +95,7 @@ function SectionCard({ s, prev }: { s: SectionScore; prev?: SectionScore }) {
           <div key={lv} className="flex justify-between gap-3"><dt className="text-muted">{LEVEL_NAME[Number(lv) as Level]}題</dt><dd className="tabular-nums">{t.correct}／{t.total}</dd></div>
         ))}
       </dl>
-      {s.answered < s.total && s.key !== 'speed' && <p className="mt-3 text-sm text-muted">有 {s.total - s.answered} 題沒作答。答錯不倒扣，下次時間快到時記得每題都先選一個。</p>}
+      {s.answered < s.total && s.key !== 'speed' && <p className="mt-3 text-sm text-muted">有 {s.total - s.answered} 題未作答。答錯不倒扣，時間將到時建議每題都先作答。</p>}
     </article>
   );
 }
@@ -108,12 +108,12 @@ function Review({ sessionSections }: { sessionSections: SectionRun[] }) {
   return (
     <section>
       <SectionHead
-        title="逐題檢討"
-        desc="每題都附解析。重新整理頁面後就不會保留。"
+        title="逐題解析"
+        desc="重新整理頁面後不會保留。"
         action={
           <label className="flex cursor-pointer items-center gap-2 text-[0.9375rem]">
             <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={onlyWrong} onChange={(e) => setOnlyWrong(e.target.checked)} />
-            只看答錯和沒作答的
+            只顯示答錯與未作答
           </label>
         }
       />
@@ -125,14 +125,14 @@ function Review({ sessionSections }: { sessionSections: SectionRun[] }) {
         </div>
       )}
       <div className="mt-4 space-y-4">
-        {items.length === 0 && <p className="card-line p-6 text-center text-muted">這一項全部答對了。</p>}
+        {items.length === 0 && <p className="card-line p-6 text-center text-muted">本項全部答對。</p>}
         {items.map(({ q, i, a }) => (
           <article key={q.id} className="card-line p-5 md:p-7">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="badge badge-neutral">第 {i + 1} 題</span>
               <span className="badge badge-ghost border-line">{q.type}</span>
               <span className="badge badge-ghost border-line">{LEVEL_NAME[q.level]}</span>
-              {a === null ? <span className="badge badge-warning">沒作答</span> : a === q.answer ? <span className="badge badge-success">答對</span> : <span className="badge badge-error">答錯</span>}
+              {a === null ? <span className="badge badge-warning">未作答</span> : a === q.answer ? <span className="badge badge-success">答對</span> : <span className="badge badge-error">答錯</span>}
             </div>
             <QuestionView q={q} selected={a} reveal still />
           </article>

@@ -66,14 +66,14 @@ export type Flag = { tone: 'ok' | 'warn'; title: string; text: string };
 export function flagsOf(r: AptitudeResult): Flag[] {
   const f: Flag[] = [];
   f.push(r.consistency >= 0.75
-    ? { tone: 'ok', title: '前後一致', text: `意思相同的題目，你有 ${Math.round(r.consistency * 100)}% 答得一致。` }
-    : { tone: 'warn', title: '前後不一致', text: `意思相同的題目，只有 ${Math.round(r.consistency * 100)}% 答得一致。企業的量表會把前後矛盾的作答判為不可信，可能直接不採用。作答時照實際的自己回答，比較不會前後打架。` });
+    ? { tone: 'ok', title: '前後一致', text: `意思相同的題目中，${Math.round(r.consistency * 100)}% 作答一致。` }
+    : { tone: 'warn', title: '前後不一致', text: `意思相同的題目中，僅 ${Math.round(r.consistency * 100)}% 作答一致。前後矛盾的作答可能被判定為不可信。` });
   f.push(r.ideal < 3.5
-    ? { tone: 'ok', title: '沒有刻意美化', text: '「從來沒生過氣」這類幾乎不可能的敘述，你沒有大量同意。' }
-    : { tone: 'warn', title: '回答得太完美', text: '你對「從來沒說過謊」「從來沒生過氣」這類敘述大多表示同意。這類題目是用來抓刻意美化的作答，同意太多反而會讓整份結果不被採信。' });
-  if (r.neutral > 0.4) f.push({ tone: 'warn', title: '「普通」選太多', text: `你有 ${Math.round(r.neutral * 100)}% 的題目選「普通」。立場太模糊，企業看不出你的特質；有傾向就明確表達。` });
-  if (r.extreme > 0.75) f.push({ tone: 'warn', title: '幾乎都選兩端', text: `你有 ${Math.round(r.extreme * 100)}% 的題目選「非常」。全部選最極端，容易被認為沒有仔細看題目。` });
-  if (r.pace < 1.5) f.push({ tone: 'warn', title: '作答太快', text: `平均每題只用 ${r.pace.toFixed(1)} 秒，可能沒有看完題目。正式測驗也會記錄作答時間。` });
+    ? { tone: 'ok', title: '未過度美化', text: '對「從未說謊」等極端敘述，沒有大量表示同意。' }
+    : { tone: 'warn', title: '過度美化', text: '對「從未說謊」「從未生氣」等極端敘述多表示同意，可能被判定為刻意美化。' });
+  if (r.neutral > 0.4) f.push({ tone: 'warn', title: '「普通」比例過高', text: `${Math.round(r.neutral * 100)}% 的題目選擇「普通」，傾向不明確。` });
+  if (r.extreme > 0.75) f.push({ tone: 'warn', title: '極端選項比例過高', text: `${Math.round(r.extreme * 100)}% 的題目選擇「非常」，可能被認為未仔細閱讀題目。` });
+  if (r.pace < 1.5) f.push({ tone: 'warn', title: '作答太快', text: `平均每題 ${r.pace.toFixed(1)} 秒，作答速度過快。` });
   return f;
 }
 

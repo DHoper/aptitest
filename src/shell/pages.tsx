@@ -46,7 +46,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
         <p className="lead mt-6">{feature.summary}</p>
         {feature.planned && (
           <>
-            <h2 className="mt-8 text-lg font-bold">預計會有</h2>
+            <h2 className="mt-8 text-lg font-bold">預計內容</h2>
             <ul className="mt-3 space-y-2.5">
               {feature.planned.map((p) => (
                 <li key={p} className="flex gap-2.5">
@@ -59,7 +59,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
         )}
         <div className="mt-8 flex flex-wrap gap-3">
           <BackHome />
-          <Link to="/tests" className="btn btn-primary">先去做職能測驗</Link>
+          <Link to="/tests" className="btn btn-primary">前往職能測驗</Link>
         </div>
         </div>
         {feature.scene && <img src={feature.scene} alt="" className="mx-auto w-full max-w-xs lg:max-w-none" />}
@@ -113,8 +113,8 @@ export function NotFoundPage() {
     <div className="mx-auto max-w-xl">
       <div className="card-line p-6 text-center md:p-8">
         <img src={searchScene} alt="" className="mx-auto mb-6 w-full max-w-xs" />
-        <h1 className="text-2xl font-bold">找不到這個頁面</h1>
-        <p className="mt-3 text-ink/70">網址可能打錯了，或這個頁面已經移除。</p>
+        <h1 className="text-2xl font-bold">找不到頁面</h1>
+        <p className="mt-3 text-ink/70">網址有誤，或頁面已移除。</p>
         <div className="mt-6"><BackHome /></div>
       </div>
     </div>

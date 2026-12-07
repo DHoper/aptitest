@@ -135,3 +135,51 @@ export function Crumbs({ items }: { items: { label: string; to?: string }[] }) {
     </nav>
   );
 }
+
+/** 分頁標籤：底線樣式，手機可左右滑動 */
+export function Tabs<K extends string>({ items, value, onChange, label }: {
+  items: { key: K; label: string; count?: number }[]; value: K; onChange: (k: K) => void; label: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} className="-mx-4 flex gap-1 overflow-x-auto border-b-2 border-line px-4 md:mx-0 md:px-0">
+      {items.map((t) => {
+        const on = t.key === value;
+        return (
+          <button
+            key={t.key}
+            role="tab"
+            type="button"
+            aria-selected={on}
+            onClick={() => onChange(t.key)}
+            className={`relative -mb-0.5 flex shrink-0 items-center gap-1.5 border-b-[3px] px-3 pt-2 pb-2.5 text-[0.9375rem] font-semibold transition-colors md:px-4 ${on ? 'border-ink text-ink' : 'border-transparent text-ink/55 hover:text-ink'}`}
+          >
+            {t.label}
+            {t.count !== undefined && t.count > 0 && <span className="rounded-full bg-base-300 px-1.5 text-xs tabular-nums text-ink/70">{t.count}</span>}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 小型分段切換（例如產業篩選） */
+export function Segmented<K extends string>({ items, value, onChange, label }: {
+  items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; label: string;
+}) {
+  return (
+    <div role="radiogroup" aria-label={label} className="inline-flex flex-wrap gap-1 rounded-field border-2 border-line bg-base-100 p-1">
+      {items.map((t) => (
+        <button
+          key={t.key}
+          type="button"
+          role="radio"
+          aria-checked={t.key === value}
+          onClick={() => onChange(t.key)}
+          className={`rounded-[0.55rem] px-3.5 py-1.5 text-sm font-semibold transition-colors ${t.key === value ? 'bg-ink text-white' : 'text-ink/65 hover:bg-base-200 hover:text-ink'}`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+}

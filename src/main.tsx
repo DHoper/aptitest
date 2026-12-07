@@ -9,6 +9,7 @@ import { FEATURES } from './features/registry';
 import { AppLayout } from './shell/AppLayout';
 import { HomePage } from './shell/HomePage';
 import { FeatureGate, NotFoundPage } from './shell/pages';
+import { AboutPage } from './shell/AboutPage';
 
 document.title = SITE.name;
 
@@ -27,6 +28,7 @@ const router = createHashRouter([
     children: [
       { index: true, element: <HomePage /> },
       ...featureRoutes,
+      { path: 'about', element: <AboutPage /> },
       { path: '*', element: <NotFoundPage /> },
     ],
   },

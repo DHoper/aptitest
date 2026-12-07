@@ -88,12 +88,12 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
       {isRight && <span className="auto-bar" style={{ animationDuration: `${autoMs}ms` }} aria-hidden />}
     </button>
   ) : (
-    <span className="hidden text-sm text-muted lg:inline">點選項作答，也可以按鍵盤 1–{q.options.length}</span>
+    <span className="hidden text-sm text-muted lg:inline">可使用鍵盤 1–{q.options.length} 作答</span>
   );
 
   return (
     <>
-    <Crumbs items={[{ label: '職能測驗', to: '/tests' }, { label: def.name, to: `/tests/${def.key}` }, { label: `練習・${LEVEL_NAME[level]}` }]} />
+    <Crumbs items={[{ label: '職能測驗', to: '/tests?tab=practice' }, { label: def.name, to: `/tests/${def.key}` }, { label: `練習・${LEVEL_NAME[level]}` }]} />
     <RunnerLayout
       bar={
         <>
@@ -104,7 +104,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
             </div>
             <div className="text-right text-sm tabular-nums">
               <p><span className="text-muted">已用時間</span> <b>{mmss((now - startAt) / 1000)}</b></p>
-              <p className={slow ? 'text-warning-content' : 'text-muted'}>這題 {Math.floor(qSec)} 秒・正式考試約 {pace} 秒一題</p>
+              <p className={slow ? 'text-warning-content' : 'text-muted'}>本題 {Math.floor(qSec)} 秒・正式測驗約 {pace} 秒／題</p>
             </div>
           </div>
           <progress className="progress progress-primary mt-3 h-1.5 w-full" value={qi + (revealed ? 1 : 0)} max={run.questions.length} aria-hidden />
@@ -113,7 +113,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
       side={
         <>
           <div>
-            <p className="text-xs font-semibold text-muted">練習・不計時</p>
+            <p className="text-xs font-semibold text-muted">練習模式・不限時</p>
             <p className="text-lg font-bold">{title}</p>
           </div>
           <SideBlock label={`第 ${qi + 1} 題／共 ${run.questions.length} 題`}>
@@ -125,11 +125,11 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
               <dd className="text-lg font-bold">{mmss((now - startAt) / 1000)}</dd>
             </div>
             <div className={`rounded-field px-3 py-2 ${slow ? 'bg-warning/30' : 'bg-base-200'}`}>
-              <dt className="text-xs text-muted">這一題</dt>
+              <dt className="text-xs text-muted">本題</dt>
               <dd className="text-lg font-bold">{Math.floor(qSec)} 秒</dd>
             </div>
           </dl>
-          <p className="-mt-1 text-xs text-muted">正式考試平均約 {pace} 秒一題。</p>
+          <p className="-mt-1 text-xs text-muted">正式測驗平均每題約 {pace} 秒。</p>
           <SideBlock label={`目前答對 ${correct}／${done.length} 題`}>
             <div className="flex flex-wrap gap-1.5">
               {run.questions.map((qq, i) => {
@@ -139,7 +139,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
             </div>
           </SideBlock>
           <div className="mt-auto border-t-2 border-line pt-4">
-            <button className="btn btn-sm w-full bg-base-100" onClick={finish}>結束練習，看結果</button>
+            <button className="btn btn-sm w-full bg-base-100" onClick={finish}>結束練習</button>
           </div>
         </>
       }
@@ -164,7 +164,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
           <button className="btn btn-sm btn-ghost lg:hidden" onClick={finish}>結束練習</button>
           {revealed && (
             <p className={`order-last w-full text-center font-semibold lg:order-none lg:w-auto ${selected === q.answer ? 'text-success' : 'text-error'}`} role="status">
-              {selected === q.answer ? '答對了' : '答錯了，看一下上面的解析'}
+              {selected === q.answer ? '答對' : '答錯，請參考解析'}
             </p>
           )}
           {actionBtn}

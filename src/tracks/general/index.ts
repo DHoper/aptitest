@@ -6,10 +6,10 @@ const tests: TestsContribution = {
   roles: [
     {
       id: 'common', name: '通用', status: 'available',
-      summary: '不分產業，多數職缺都適用。',
+      summary: '語文、數理、空間、知覺速度、邏輯、記憶六項，適用多數職缺。',
       basis: '題數與時間依 104 職業智力測驗公布的結構：六項、160 題、65 分鐘。',
       sections: SECTIONS,
-      optional: [{ section: JUDGMENT_SECTION, note: '管理、行政、客服等職缺常考' }],
+      optional: [{ section: JUDGMENT_SECTION, note: '管理、行政、客服等職缺常見' }],
     },
   ],
   practice: ALL_SECTIONS,

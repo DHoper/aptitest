@@ -5,7 +5,7 @@ export type ExamSection = SectionDef & { practice: number };
 
 /**
  * 一種職務的模擬考卷。sections 是必考項目，optional 是可以加考的項目。
- * basis 寫明這份考卷是依據哪些實際考試整理的，會顯示給使用者看。
+ * basis 記錄這份考卷是依據哪些實際考試整理的（內部紀錄，不顯示給使用者）。
  */
 export interface ExamRole {
   id: string;

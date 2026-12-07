@@ -72,9 +72,9 @@ export function StudyPhase({ q, onDone, allowSkip }: { q: Question; onDone: () =
       <div className="flex min-h-48 items-center justify-center rounded-box border-2 border-ink bg-base-100 p-6">{q.study?.node}</div>
       <div className="mx-auto max-w-sm">
         <progress className="progress progress-primary h-3 w-full" value={left} max={total} aria-label="剩餘時間" />
-        <p className="mt-2 text-sm text-muted">{Math.ceil(left)} 秒後會遮住，接著作答</p>
+        <p className="mt-2 text-sm text-muted">{Math.ceil(left)} 秒後遮蓋並開始作答</p>
       </div>
-      {allowSkip && <button className="btn bg-base-100" onClick={onDone}>我記好了</button>}
+      {allowSkip && <button className="btn bg-base-100" onClick={onDone}>提前作答</button>}
     </div>
   );
 }

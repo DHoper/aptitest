@@ -47,7 +47,7 @@ export function SectionPage() {
 
   return (
     <div>
-      <Crumbs items={[{ label: '首頁', to: '/' }, { label: '職能測驗', to: '/tests' }, { label: def.name }]} />
+      <Crumbs items={[{ label: '首頁', to: '/' }, { label: '職能測驗', to: '/tests?tab=practice' }, { label: def.name }]} />
 
       <div className="space-y-10">
       <SplitCard
@@ -65,8 +65,8 @@ export function SectionPage() {
               <div className="mt-3 flex flex-wrap gap-1.5">
                 {def.types.map((t) => <span key={t} className="badge badge-ghost border-line">{t}</span>)}
               </div>
-              {def.autoAdvance && <p className="desc mt-4 text-sm">選完答案會直接跳到下一題。</p>}
-              {def.noBack && <p className="desc mt-4 text-sm">每一題會先顯示要記的內容，時間到就遮住，作答後不能回頭修改。</p>}
+              {def.autoAdvance && <p className="desc mt-4 text-sm">選擇答案後自動進入下一題。</p>}
+              {def.noBack && <p className="desc mt-4 text-sm">每題先顯示記憶內容，時間到後遮蓋，作答後無法返回。</p>}
             </div>
           </div>
         }
@@ -76,8 +76,8 @@ export function SectionPage() {
       <section className="space-y-5">
         <SectionHead
           title="題型範例"
-          desc="每種題型各一題，選一個答案就會顯示解答與說明。想多看幾題，可以按「再出一組範例題」。"
-          action={<button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}><IconRefresh size={16} />再出一組範例題</button>}
+          desc="每種題型各一題，作答後顯示答案與解析。"
+          action={<button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}><IconRefresh size={16} />換一組範例</button>}
         />
         {list.map((q, i) => <Sample key={q.id} q={q} n={i + 1} />)}
       </section>
@@ -87,9 +87,9 @@ export function SectionPage() {
 }
 
 const LEVEL_DESC: Record<Level, string> = {
-  1: '第一次接觸這類題目，先熟悉題型',
-  2: '多數企業筆試的程度',
-  3: '大型企業、科技業的較難題目',
+  1: '入門程度，適合初次練習',
+  2: '多數企業的筆試程度',
+  3: '競爭較激烈職缺的程度',
 };
 
 function PracticeStart({ sectionKey, count }: { sectionKey: string; count: number }) {
@@ -105,7 +105,7 @@ function PracticeStart({ sectionKey, count }: { sectionKey: string; count: numbe
           ))}
         </div>
       </fieldset>
-      <button type="submit" className="btn btn-primary btn-lg mt-auto w-full">開始練習（{count} 題，不計時）</button>
+      <button type="submit" className="btn btn-primary btn-lg mt-auto w-full">開始練習・{count} 題</button>
     </form>
   );
 }

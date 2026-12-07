@@ -6,6 +6,7 @@ import { SITE } from '../config/site';
 import { Logo } from './Logo';
 import { SvgDefs } from './SvgDefs';
 import { StageMenu, StageNav } from './StageNav';
+import { FEATURES } from '../features/registry';
 
 
 export function AppLayout() {
@@ -53,10 +54,31 @@ export function AppLayout() {
           <Outlet />
         </main>
 
-        <footer className="border-t-2 border-line">
-          <div className="page-wrap flex flex-wrap items-center justify-between gap-2 px-4 py-6 text-sm text-muted md:px-6">
-            <span>{SITE.name}　版本 {SITE.version}</span>
-            <span>測驗題目由程式依規則產生並自動檢查，僅供練習參考。</span>
+        <footer className="mt-8 border-t-2 border-line bg-base-100">
+          <div className="page-wrap grid gap-8 px-4 py-10 md:grid-cols-[1.4fr_1fr_1fr] md:px-6">
+            <div>
+              <Logo />
+              <p className="mt-3 max-w-xs text-sm leading-relaxed text-muted">提供能力測驗、適性問卷與產業專屬題型的線上練習。</p>
+            </div>
+            <nav aria-label="功能">
+              <p className="text-sm font-semibold">功能</p>
+              <ul className="mt-3 space-y-2 text-sm text-ink/70">
+                {FEATURES.filter((f) => f.status === 'available').map((f) => <li key={f.id}><Link to={`/${f.id}`} className="hover:text-ink hover:underline underline-offset-4">{f.name}</Link></li>)}
+                <li><Link to="/tests?tab=aptitude" className="hover:text-ink hover:underline underline-offset-4">適性問卷</Link></li>
+              </ul>
+            </nav>
+            <nav aria-label="說明">
+              <p className="text-sm font-semibold">說明</p>
+              <ul className="mt-3 space-y-2 text-sm text-ink/70">
+                <li><Link to="/about" className="hover:text-ink hover:underline underline-offset-4">關於本站</Link></li>
+                              </ul>
+            </nav>
+          </div>
+          <div className="border-t-2 border-line">
+            <div className="page-wrap flex flex-wrap items-center justify-between gap-2 px-4 py-4 text-xs text-muted md:px-6">
+              <span>© {new Date().getFullYear()} {SITE.name}・版本 {SITE.version}</span>
+              <span>成績僅供練習參考。</span>
+            </div>
           </div>
         </footer>
       </div>
