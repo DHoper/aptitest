@@ -72,10 +72,10 @@ export function SectionPage() {
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 className="font-serif text-2xl font-bold">題型範例</h2>
-            <p className="mt-1 text-muted">選一個答案就會顯示解答與說明。</p>
+            <p className="mt-1 text-muted">每種題型各一題，選一個答案就會顯示解答與說明。想多看幾題，可以按「再出一組範例題」，會出同樣題型的其他題目。</p>
           </div>
           <button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}>
-            <IconRefresh size={16} />換一組範例
+            <IconRefresh size={16} />再出一組範例題
           </button>
         </div>
         {list.map((q, i) => <Sample key={q.id} q={q} n={i + 1} />)}
