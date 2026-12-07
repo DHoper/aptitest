@@ -478,3 +478,11 @@ button.card-line:active {
 .thinking > span:nth-child(2) { animation-delay: 0.15s; }
 .thinking > span:nth-child(3) { animation-delay: 0.3s; }
 @keyframes think { 50% { opacity: 0.2; transform: translateY(-2px); } }
+
+/* 手機：同一階段的功能切換列 */
+.subnav { display: flex; gap: 0.25rem; overflow-x: auto; padding: 0 0.75rem 0.5rem; scrollbar-width: none; }
+.subnav::-webkit-scrollbar { display: none; }
+@media (min-width: 64rem) { .subnav { display: none; } }
+.subnav-item { flex-shrink: 0; display: inline-flex; align-items: center; padding: 0.3rem 0.8rem; border-radius: 999px; border: 2px solid var(--color-line); background: var(--color-base-100); font-size: 0.875rem; font-weight: 500; color: color-mix(in oklab, var(--color-ink) 75%, transparent); }
+.subnav-on { background: var(--color-ink); border-color: var(--color-ink); color: #fff; font-weight: 600; }
+.subnav-on .nav-tag { color: rgb(255 255 255 / 0.8); border-color: rgb(255 255 255 / 0.4); }

@@ -28,7 +28,7 @@ export function MockHub() {
     <Page title="模擬考" sub="選擇考卷與難度，依企業筆試的項目與時間完整作答。" cta={cta} wide>
       <div className="split">
         <Panel title="考卷" className="split-list" bodyClass="!p-2">
-          <div className="grid grid-cols-2 gap-1 sm:grid-cols-3 lg:grid-cols-1" role="radiogroup" aria-label="考卷">
+          <div className="grid gap-1 sm:grid-cols-2 lg:grid-cols-1" role="radiogroup" aria-label="考卷">
             {PAPERS.map((p) => {
               const t = totals(p.role.sections);
               const on = p.id === exam;
@@ -42,6 +42,9 @@ export function MockHub() {
                 </button>
               );
             })}
+          </div>
+          {/* 準備中的產業：桌機列在清單裡，手機收成一行，避免清單過長 */}
+          <div className="hidden gap-1 lg:grid">
             {PLANNED_TRACKS.map((t) => (
               <div key={t.id} className="pick pick-off" aria-disabled="true">
                 <img src={paperArt(t.id)} alt="" />
@@ -52,6 +55,7 @@ export function MockHub() {
               </div>
             ))}
           </div>
+          <p className="px-2.5 pt-2 pb-1 text-xs leading-relaxed text-muted lg:hidden">準備中：{PLANNED_TRACKS.map((t) => t.name).join('、')}</p>
         </Panel>
 
         <Panel key={exam} className="enter">

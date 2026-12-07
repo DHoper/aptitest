@@ -1,8 +1,9 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router';
+import { Link, NavLink, useLocation } from 'react-router';
 import { IconChevronLeft } from '@tabler/icons-react';
 import { LogoMark } from '../shell/Logo';
 import { AccountMenu } from '../shell/AppShell';
+import { groupOf } from '../shell/nav';
 
 /*
  * 每一頁共用的版型。
@@ -47,6 +48,7 @@ export function Page({ title, sub, back, actions, cta, wide, children }: {
           {cta && <div className="hidden shrink-0 lg:block">{cta}</div>}
           <div className="lg:hidden"><AccountMenu compact /></div>
         </div>
+        <SubNav />
       </header>
       <main className={`page-body ${wide ? 'page-wide' : ''} ${cta ? 'has-cta' : ''}`}>{children}</main>
       {cta && <div className="page-cta">{cta}</div>}
@@ -80,5 +82,21 @@ export function Empty({ art, title, text, action }: { art?: string; title: strin
       {text && <p className="mt-1 max-w-sm text-sm text-muted">{text}</p>}
       {action && <div className="mt-4">{action}</div>}
     </div>
+  );
+}
+
+/** 手機：同一個求職階段裡的其他功能，在頁首下方左右切換（桌機由側欄負責） */
+function SubNav() {
+  const loc = useLocation();
+  const g = groupOf(loc.pathname);
+  if (!g || g.items.length < 2) return null;
+  return (
+    <nav className="subnav" aria-label={`${g.title}功能`}>
+      {g.items.map((it) => (
+        <NavLink key={it.to} to={it.to} className={({ isActive }) => `subnav-item ${isActive || loc.pathname.startsWith(`${it.to}/`) ? 'subnav-on' : ''}`}>
+          {it.label}{it.soon && <span className="nav-tag !ml-1">開發中</span>}
+        </NavLink>
+      ))}
+    </nav>
   );
 }

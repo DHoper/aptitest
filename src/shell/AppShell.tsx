@@ -5,7 +5,7 @@ import { useAuth } from '../core/auth';
 import { SITE } from '../config/site';
 import { Logo } from './Logo';
 import { SvgDefs } from './SvgDefs';
-import { getNav, getTabs, type NavLinkItem } from './nav';
+import { getNav, getTabs, groupOf, type NavLinkItem } from './nav';
 
 /**
  * 網站外殼。
@@ -60,8 +60,8 @@ function NavRow({ item, onClick }: { item: NavLinkItem; onClick?: () => void }) 
 function NavGroups({ onPick }: { onPick?: () => void }) {
   return (
     <>
-      {getNav().map((g, i) => (
-        <div key={i} className="nav-group">
+      {getNav().map((g) => (
+        <div key={g.key} className="nav-group">
           {g.title && <p className="nav-title">{g.title}</p>}
           {g.items.map((it) => <NavRow key={it.to} item={it} onClick={onPick} />)}
         </div>
@@ -113,14 +113,19 @@ export function AccountMenu({ up, compact }: { up?: boolean; compact?: boolean }
 }
 
 function TabBar({ onMore, moreOpen }: { onMore: () => void; moreOpen: boolean }) {
+  const loc = useLocation();
+  const cur = groupOf(loc.pathname)?.key;
   return (
     <nav className="tabbar" aria-label="主要導覽">
-      {getTabs().map((t) => (
-        <NavLink key={t.to} to={t.to} end={t.end} className={({ isActive }) => `tab-item ${isActive && !moreOpen ? 'tab-on' : ''}`}>
-          <t.Icon size={22} stroke={1.8} />
-          <span>{t.label}</span>
-        </NavLink>
-      ))}
+      {getTabs().map((t) => {
+        const on = cur === t.key && !moreOpen;
+        return (
+          <Link key={t.key} to={t.to} className={`tab-item ${on ? 'tab-on' : ''}`} aria-current={on ? 'page' : undefined}>
+            <t.Icon size={22} stroke={1.8} />
+            <span>{t.label}</span>
+          </Link>
+        );
+      })}
       <button type="button" className={`tab-item ${moreOpen ? 'tab-on' : ''}`} onClick={onMore} aria-haspopup="dialog" aria-expanded={moreOpen}>
         <IconDots size={22} stroke={1.8} />
         <span>更多</span>
