@@ -1,10 +1,10 @@
 import { Link, Outlet } from 'react-router';
-import { IconArrowLeft, IconCheck, IconLock, IconTool, IconUserCircle } from '@tabler/icons-react';
+import { IconCheck, IconLock, IconTool } from '@tabler/icons-react';
 import type { FeatureModule } from '../core/types';
 import { useAuth } from '../core/auth';
+import { Empty, Page, Panel } from '../ui/page';
 import searchScene from '../assets/scenes/search.webp';
 import { STAGES } from '../core/stages';
-import { Crumbs } from '../ui/layout';
 
 /** 依功能狀態與權限，決定顯示功能內容、開發中頁面或登入提示 */
 export function FeatureGate({ feature }: { feature: FeatureModule }) {
@@ -14,109 +14,65 @@ export function FeatureGate({ feature }: { feature: FeatureModule }) {
   return <Outlet />;
 }
 
-function BackHome() {
-  return (
-    <Link to="/" className="btn bg-base-100">
-      <IconArrowLeft size={16} />
-      回首頁
-    </Link>
-  );
-}
-
 export function BuildingPage({ feature }: { feature: FeatureModule }) {
+  const stage = STAGES.find((x) => x.key === feature.stage)?.name ?? '';
   return (
-    <div className={`mx-auto ${feature.scene ? 'max-w-5xl' : 'max-w-2xl'}`}>
-      <Crumbs items={[{ label: '首頁', to: '/' }, { label: STAGES.find((x) => x.key === feature.stage)?.name ?? '' }, { label: feature.name }]} />
-      <div className={`card-line p-6 md:p-8 2xl:p-10 ${feature.scene ? 'grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,24rem)]' : ''}`}>
-        <div>
-        <div className="flex items-center gap-4">
-          {feature.illustration ? (
-            <img src={feature.illustration} alt="" className="size-20 shrink-0" />
-          ) : (
-            <span className="icon-tile size-14 bg-base-100"><feature.Icon size={28} stroke={1.9} /></span>
-          )}
+    <Page title={feature.name} sub={`${stage}・開發中`}>
+      <Panel>
+        <div className={feature.scene ? 'grid items-center gap-8 md:grid-cols-[minmax(0,1fr)_16rem]' : ''}>
           <div>
-            <h1 className="text-2xl font-bold md:text-3xl">{feature.name}</h1>
-            <span className="badge badge-secondary mt-1 gap-1 border-ink">
-              <IconTool size={14} />
-              開發中
-            </span>
+            <div className="flex items-center gap-4">
+              {feature.illustration && <img src={feature.illustration} alt="" className="size-16 shrink-0" />}
+              <div>
+                <span className="badge badge-secondary gap-1 border-ink"><IconTool size={14} />開發中</span>
+                <p className="lead mt-2">{feature.summary}</p>
+              </div>
+            </div>
+            {feature.planned && (
+              <div className="well mt-6">
+                <p className="font-semibold">預計內容</p>
+                <ul className="mt-2 space-y-2">
+                  {feature.planned.map((p) => (
+                    <li key={p} className="flex gap-2.5 text-[0.9375rem]">
+                      <IconCheck size={20} className="mt-0.5 shrink-0 text-primary" stroke={2.4} />
+                      <span>{p}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link to="/tests/mock" className="btn btn-primary">先做模擬考</Link>
+              <Link to="/" className="btn bg-base-100">回首頁</Link>
+            </div>
           </div>
+          {feature.scene && <img src={feature.scene} alt="" className="mx-auto hidden w-full max-w-64 md:block" />}
         </div>
-        <p className="lead mt-6">{feature.summary}</p>
-        {feature.planned && (
-          <>
-            <h2 className="mt-8 text-lg font-bold">預計內容</h2>
-            <ul className="mt-3 space-y-2.5">
-              {feature.planned.map((p) => (
-                <li key={p} className="flex gap-2.5">
-                  <IconCheck size={20} className="mt-0.5 shrink-0 text-primary" stroke={2.4} />
-                  <span>{p}</span>
-                </li>
-              ))}
-            </ul>
-          </>
-        )}
-        <div className="mt-8 flex flex-wrap gap-3">
-          <BackHome />
-          <Link to="/tests" className="btn btn-primary">前往職能測驗</Link>
-        </div>
-        </div>
-        {feature.scene && <img src={feature.scene} alt="" className="mx-auto w-full max-w-xs lg:max-w-none" />}
-      </div>
-    </div>
+      </Panel>
+    </Page>
   );
 }
 
 function AccessPage({ feature }: { feature: FeatureModule }) {
   return (
-    <div className="mx-auto max-w-xl">
-      <div className="card-line p-6 text-center md:p-8">
-        <IconLock size={36} className="mx-auto" stroke={1.8} />
-        <h1 className="mt-4 text-2xl font-bold">{feature.name}需要{feature.access === 'paid' ? '付費方案' : '登入會員'}</h1>
-        <p className="mt-3 text-ink/70">請登入後使用。</p>
-        <div className="mt-6"><BackHome /></div>
-      </div>
-    </div>
-  );
-}
-
-export function AccountPage() {
-  const { user, accountsEnabled } = useAuth();
-  return (
-    <div className="mx-auto max-w-xl">
-      <Crumbs items={[{ label: '首頁', to: '/' }, { label: '帳號' }]} />
-      <div className="card-line p-6 md:p-8">
-        <div className="flex items-center gap-4">
-          <span className="icon-tile size-14 bg-base-100">
-            <IconUserCircle size={30} stroke={1.8} />
-          </span>
-          <div>
-            <h1 className="text-2xl font-bold">{user.displayName}</h1>
-            <p className="text-sm text-muted">目前以訪客身分使用</p>
-          </div>
+    <Page title={feature.name}>
+      <Panel>
+        <div className="py-6 text-center">
+          <IconLock size={36} className="mx-auto" stroke={1.8} />
+          <p className="mt-4 text-xl font-bold">需要{feature.access === 'paid' ? '付費方案' : '登入會員'}</p>
+          <Link to="/" className="btn mt-6 bg-base-100">回首頁</Link>
         </div>
-        <p className="mt-6 leading-relaxed text-ink/75">
-          作答紀錄存在這台裝置的瀏覽器裡。換裝置或清除瀏覽器資料後，紀錄就不會保留。
-        </p>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <button className="btn btn-primary" disabled={!accountsEnabled}>登入</button>
-          <button className="btn bg-base-100" disabled={!accountsEnabled}>註冊</button>
-        </div>
-      </div>
-    </div>
+      </Panel>
+    </Page>
   );
 }
 
 export function NotFoundPage() {
   return (
-    <div className="mx-auto max-w-xl">
-      <div className="card-line p-6 text-center md:p-8">
-        <img src={searchScene} alt="" className="mx-auto mb-6 w-full max-w-xs" />
-        <h1 className="text-2xl font-bold">找不到頁面</h1>
-        <p className="mt-3 text-ink/70">網址有誤，或頁面已移除。</p>
-        <div className="mt-6"><BackHome /></div>
-      </div>
-    </div>
+    <Page title="找不到頁面">
+      <Panel>
+        <Empty art={searchScene} title="網址有誤，或頁面已移除。" action={<Link to="/" className="btn btn-primary">回首頁</Link>} />
+      </Panel>
+    </Page>
   );
 }

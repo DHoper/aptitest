@@ -1,12 +1,26 @@
-import { IconClipboardCheck } from '@tabler/icons-react';
+import { IconChartBar, IconClipboardCheck, IconClipboardList, IconPencil } from '@tabler/icons-react';
+import { Navigate, useParams, useSearchParams } from 'react-router';
 import { AptitudePage } from './aptitude/AptitudePage';
 import type { FeatureModule } from '../../core/types';
-import { TestsHome } from './TestsHome';
-import { SectionPage } from './SectionPage';
+import { MockHub } from './MockHub';
+import { PracticeHub } from './PracticeHub';
+import { HistoryPage } from './HistoryPage';
 import { MockPage } from './MockPage';
 import { PracticePage } from './PracticePage';
 import { ResultPage } from './ResultPage';
 import testsArt from '../../assets/icons/tests.webp';
+
+/** 舊網址：#/tests?tab=… 與 #/tests/<項目> */
+function TestsIndex() {
+  const [p] = useSearchParams();
+  const tab = p.get('tab');
+  if (tab === 'practice' || tab === 'aptitude' || tab === 'history') return <Navigate to={`/tests/${tab}`} replace />;
+  return <Navigate to={`/tests/mock${p.get('exam') ? `?exam=${p.get('exam')}` : ''}`} replace />;
+}
+function OldSection() {
+  const { section = '' } = useParams();
+  return <Navigate to={`/tests/practice/${section}`} replace />;
+}
 
 export const tests: FeatureModule = {
   id: 'tests',
@@ -17,12 +31,22 @@ export const tests: FeatureModule = {
   access: 'free',
   Icon: IconClipboardCheck,
   illustration: testsArt,
+  nav: [
+    { to: '/tests/mock', label: '模擬考', Icon: IconClipboardCheck },
+    { to: '/tests/practice', label: '分項練習', Icon: IconPencil },
+    { to: '/tests/aptitude', label: '適性問卷', Icon: IconClipboardList },
+    { to: '/tests/history', label: '成績紀錄', Icon: IconChartBar },
+  ],
   routes: [
-    { index: true, element: <TestsHome /> },
+    { index: true, element: <TestsIndex /> },
+    { path: 'mock', element: <MockHub /> },
     { path: 'mock/:target', element: <MockPage /> },
+    { path: 'practice', element: <PracticeHub /> },
+    { path: 'practice/:section', element: <PracticeHub /> },
     { path: 'practice/:section/:level', element: <PracticePage /> },
+    { path: 'history', element: <HistoryPage /> },
     { path: 'result', element: <ResultPage /> },
     { path: 'aptitude', element: <AptitudePage /> },
-    { path: ':section', element: <SectionPage /> },
+    { path: ':section', element: <OldSection /> },
   ],
 };

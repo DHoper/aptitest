@@ -6,7 +6,9 @@ import { QuestionView } from '../../question/QuestionView';
 import { getCurrent, mmss, pct, previousOf, score, type ResultSummary, type SectionRun, type SectionScore } from './session';
 import { SECTION_ICONS } from './sectionIcons';
 import resultScene from '../../assets/scenes/result.webp';
-import { Crumbs, ProgressBar, Segmented, Tabs } from '../../ui/layout';
+import { ProgressBar, Segmented, Tabs } from '../../ui/layout';
+import { Empty, Page, Panel } from '../../ui/page';
+import emptyScene from '../../assets/scenes/empty.webp';
 
 export function ResultPage() {
   const [view, setView] = useState<'score' | 'review'>('score');
@@ -14,54 +16,53 @@ export function ResultPage() {
   const result = useMemo(() => (session ? score(session) : null), [session]);
   if (!session || !result) {
     return (
-      <div className="mx-auto max-w-xl card-line p-6 text-center md:p-8">
-        <h1 className="text-2xl font-bold">沒有作答結果</h1>
-        <p className="lead mt-3">重新整理頁面後，逐題解析不會保留。歷次成績請至職能測驗頁查看。</p>
-        <Link to="/tests" className="btn btn-primary mt-6">回職能測驗</Link>
-      </div>
+      <Page title="作答結果" back={{ to: '/tests/history', label: '成績紀錄' }}>
+        <Panel>
+          <Empty art={emptyScene} title="沒有作答結果" text="重新整理頁面後，逐題解析不會保留。歷次成績請至成績紀錄查看。"
+            action={<Link to="/tests/history" className="btn btn-primary">成績紀錄</Link>} />
+        </Panel>
+      </Page>
     );
   }
   const prev = previousOf(result);
   const wrongCount = result.total - result.correct;
   const again = session.mode === 'mock' ? `/tests/mock/${session.target}?exam=${session.exam}` : `/tests/practice/${session.sections[0].def.key}/${session.level}`;
+  const back = session.mode === 'mock' ? { to: '/tests/mock', label: '模擬考' } : { to: `/tests/practice/${session.sections[0].def.key}`, label: '分項練習' };
+  const cta = <Link to={again} className="btn btn-primary"><IconRefresh size={18} />{session.mode === 'mock' ? '再考一次' : '再練一次'}</Link>;
 
   return (
-    <div>
-    <Crumbs items={[{ label: '職能測驗', to: '/tests' }, { label: '作答結果' }]} />
-    <div className="space-y-8">
-      <header className="card-line grid gap-6 p-5 md:grid-cols-[1fr_auto] md:items-center md:p-7">
-        <div>
-          <p className="text-sm font-semibold text-muted">{result.label}・{new Date(result.finishedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}</p>
-          <h1 className="mt-1 text-2xl font-bold md:text-3xl">答對 {result.correct} 題，共 {result.total} 題</h1>
-          <p className="lead mt-2">
-            整體答對率 {pct(result)}%
-            {prev && <Delta now={pct(result)} before={pct(prev)} />}
-          </p>
-          {session.mode === 'mock' && (
-            <p className="mt-3 text-sm text-muted">正式測驗以常模換算百分等級；此處僅提供答對率，供練習參考。</p>
-          )}
-        </div>
-        <img src={resultScene} alt="" className="hidden h-36 md:block" />
-        <div className="flex flex-wrap gap-3 md:col-span-2">
-          <Link to={again} className="btn btn-primary"><IconRefresh size={18} />{session.mode === 'mock' ? '再考一次' : '再練一次'}</Link>
-          <Link to="/tests" className="btn bg-base-100">回職能測驗</Link>
-        </div>
-      </header>
+    <Page title="作答結果" sub={`${result.label}・${new Date(result.finishedAt).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}`} back={back} cta={cta}>
+      <div className="grid gap-4 lg:gap-6">
+        <Panel>
+          <div className="flex items-center gap-5">
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-muted lg:hidden">{result.label}</p>
+              <p className="text-2xl font-bold md:text-3xl">答對 {result.correct} 題<span className="text-lg font-semibold text-muted">，共 {result.total} 題</span></p>
+              <p className="mt-1 text-[0.9375rem]">
+                整體答對率 <b className="tabular-nums">{pct(result)}%</b>
+                {prev && <Delta now={pct(result)} before={pct(prev)} />}
+              </p>
+              <ProgressBar className="mt-3 max-w-md" value={pct(result)} max={100} tone={pct(result) >= 70 ? 'success' : pct(result) >= 40 ? 'primary' : 'error'} />
+              {session.mode === 'mock' && <p className="mt-3 text-sm text-muted">正式測驗以常模換算百分等級；此處僅提供答對率，供練習參考。</p>}
+            </div>
+            <img src={resultScene} alt="" className="hidden h-32 shrink-0 sm:block" />
+          </div>
+        </Panel>
 
-      <div>
-        <Tabs label="結果" value={view} onChange={setView} items={[{ key: 'score', label: '各項表現' }, { key: 'review', label: '逐題解析', count: wrongCount }]} />
-        <div key={view} className="enter mt-6">
-          {view === 'score' ? (
-            <ul className="divide-y-2 divide-line overflow-hidden rounded-box border-2 border-line bg-base-100">
-              {result.sections.map((s) => <SectionRow key={s.key} s={s} prev={prev?.sections.find((x) => x.key === s.key)} />)}
-            </ul>
-          ) : (
-            <Review sessionSections={session.sections} />
-          )}
-        </div>
+        <section className="panel">
+          <div className="px-3 pt-1 md:px-4"><Tabs label="結果" value={view} onChange={setView} items={[{ key: 'score', label: '各項表現' }, { key: 'review', label: '逐題解析', count: wrongCount }]} /></div>
+          <div key={view} className="enter p-4 md:p-6">
+            {view === 'score' ? (
+              <ul className="rows overflow-hidden rounded-field border-2 border-line">
+                {result.sections.map((s) => <SectionRow key={s.key} s={s} prev={prev?.sections.find((x) => x.key === s.key)} />)}
+              </ul>
+            ) : (
+              <Review sessionSections={session.sections} />
+            )}
+          </div>
+        </section>
       </div>
-    </div>
-    </div>
+    </Page>
   );
 }
 
@@ -136,9 +137,9 @@ function Review({ sessionSections }: { sessionSections: SectionRun[] }) {
       </div>
       <p className="mt-3 text-sm text-muted">{all.length ? `共 ${all.length} 題。` : ''}重新整理頁面後不會保留。</p>
       <div className="mt-4 space-y-4">
-        {items.length === 0 && <p className="card-line p-6 text-center text-muted">本項全部答對。</p>}
+        {items.length === 0 && <p className="well p-6 text-center text-muted">本項全部答對。</p>}
         {items.map(({ q, i, a }) => (
-          <article key={q.id} className="card-line p-5 md:p-7">
+          <article key={q.id} className="rounded-box border-2 border-line p-4 md:p-6">
             <div className="mb-4 flex flex-wrap items-center gap-2">
               <span className="badge badge-neutral">第 {i + 1} 題</span>
               <span className="badge badge-ghost border-line">{q.type}</span>

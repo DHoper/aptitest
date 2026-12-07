@@ -5,8 +5,7 @@ import { LEVEL_NAME, type Level } from '../../engine/core';
 import { QuestionView } from '../../question/QuestionView';
 import { NotFoundPage } from '../../shell/pages';
 import { createPractice, mmss, saveHistory, score, setCurrent, type Session } from './session';
-import { Crumbs } from '../../ui/layout';
-import { RunnerLayout, SideBlock, StudyPhase, useNow } from './Runner';
+import { FocusLayout, SideBlock, StudyPhase, useNow } from './Runner';
 
 export function PracticePage() {
   const { section = '', level = '' } = useParams();
@@ -88,43 +87,31 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
       {isRight && <span className="auto-bar" style={{ animationDuration: `${autoMs}ms` }} aria-hidden />}
     </button>
   ) : (
-    <span className="hidden text-sm text-muted lg:inline">可使用鍵盤 1–{q.options.length} 作答</span>
+    <span className="text-sm text-muted">選擇答案後立即顯示解析<span className="hidden lg:inline">・可用鍵盤 1–{q.options.length}</span></span>
   );
 
   return (
-    <>
-    <Crumbs items={[{ label: '職能測驗', to: '/tests?tab=practice' }, { label: def.name, to: `/tests/${def.key}` }, { label: `練習・${LEVEL_NAME[level]}` }]} />
-    <RunnerLayout
-      bar={
-        <>
-          <div className="flex items-center justify-between gap-3">
-            <div className="min-w-0">
-              <p className="truncate text-sm font-semibold">{title}</p>
-              <p className="text-sm text-muted tabular-nums">第 {qi + 1} 題／共 {run.questions.length} 題</p>
-            </div>
-            <div className="text-right text-sm tabular-nums">
-              <p><span className="text-muted">已用時間</span> <b>{mmss((now - startAt) / 1000)}</b></p>
-              <p className={slow ? 'text-warning-content' : 'text-muted'}>本題 {Math.floor(qSec)} 秒・正式測驗約 {pace} 秒／題</p>
-            </div>
-          </div>
-          <progress className="progress progress-primary mt-3 h-1.5 w-full" value={qi + (revealed ? 1 : 0)} max={run.questions.length} aria-hidden />
-        </>
+    <FocusLayout
+      onExit={() => navigate(`/tests/practice/${def.key}`)}
+      exitLabel="離開練習"
+      title={title}
+      sub={`第 ${qi + 1} 題／共 ${run.questions.length} 題・答對 ${correct}／${done.length}`}
+      progress={done.length / run.questions.length}
+      right={
+        <div className="text-right text-sm leading-snug tabular-nums">
+          <p><span className="text-muted">已用</span> <b>{mmss((now - startAt) / 1000)}</b></p>
+          <p className={slow ? 'font-semibold text-warning-content' : 'text-muted'}>本題 {Math.floor(qSec)} 秒</p>
+        </div>
       }
       side={
         <>
-          <div>
-            <p className="text-xs font-semibold text-muted">練習模式・不限時</p>
-            <p className="text-lg font-bold">{title}</p>
-          </div>
-          <SideBlock label={`第 ${qi + 1} 題／共 ${run.questions.length} 題`}>
-            <progress className="progress progress-primary h-1.5 w-full" value={qi + (revealed ? 1 : 0)} max={run.questions.length} aria-hidden />
-          </SideBlock>
+          <p className="text-sm font-semibold text-muted">練習模式・不限時</p>
           <dl className="grid grid-cols-2 gap-3 text-sm tabular-nums">
-            <div className="rounded-field bg-base-200 px-3 py-2">
+            <div className="well px-3 py-2">
               <dt className="text-xs text-muted">已用時間</dt>
               <dd className="text-lg font-bold">{mmss((now - startAt) / 1000)}</dd>
             </div>
-            <div className={`rounded-field px-3 py-2 ${slow ? 'bg-warning/30' : 'bg-base-200'}`}>
+            <div className={`well px-3 py-2 ${slow ? '!bg-warning/30' : ''}`}>
               <dt className="text-xs text-muted">本題</dt>
               <dd className="text-lg font-bold">{Math.floor(qSec)} 秒</dd>
             </div>
@@ -138,34 +125,23 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
               })}
             </div>
           </SideBlock>
-          <div className="mt-auto border-t-2 border-line pt-4">
-            <button className="btn btn-sm w-full bg-base-100" onClick={finish}>結束練習</button>
-          </div>
+        </>
+      }
+      bottom={
+        <>
+          <button className="btn btn-ghost" onClick={finish}>結束練習</button>
+          <span className="flex-1" />
+          {!needStudy && actionBtn}
         </>
       }
     >
-      <div className="card-line p-5 md:p-8 lg:p-7 2xl:p-9">
+      <section className="panel p-5 md:p-7">
         {needStudy ? (
           <StudyPhase key={qi} q={q} allowSkip onDone={() => { setStudied((s) => new Set(s).add(qi)); setQStart(Date.now()); }} />
         ) : (
-          <QuestionView
-            key={qi}
-            q={q}
-            selected={selected}
-            onSelect={revealed ? undefined : answer}
-            reveal={revealed}
-            hideStudy
-          />
+          <QuestionView key={qi} q={q} selected={selected} onSelect={revealed ? undefined : answer} reveal={revealed} hideStudy />
         )}
-      </div>
-
-      {!needStudy && (
-        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 lg:justify-end lg:gap-5">
-          <button className="btn btn-sm btn-ghost lg:hidden" onClick={finish}>結束練習</button>
-          {actionBtn}
-        </div>
-      )}
-    </RunnerLayout>
-    </>
+      </section>
+    </FocusLayout>
   );
 }

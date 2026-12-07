@@ -11,6 +11,12 @@ export type Access = 'free' | 'member' | 'paid';
 /** available：可以使用；building：開發中，點進去會顯示開發中頁面 */
 export type FeatureStatus = 'available' | 'building';
 
+export interface NavItem {
+  to: string;
+  label: string;
+  Icon: ComponentType<IconProps>;
+}
+
 export interface IconProps {
   size?: number | string;
   stroke?: number;
@@ -39,6 +45,8 @@ export interface FeatureModule {
   illustration?: string;
   /** 人物場景插圖（開發中頁面等大版面用） */
   scene?: string;
+  /** 側欄與手機導覽的項目。沒有設定時以功能本身（/<id>）當成一個項目 */
+  nav?: NavItem[];
   /** 模組自己的子路由（相對於 /<id>） */
   routes?: RouteObject[];
 }

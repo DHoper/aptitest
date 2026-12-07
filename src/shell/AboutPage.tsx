@@ -1,15 +1,13 @@
 import { Link } from 'react-router';
 import { SITE } from '../config/site';
-import { Crumbs, PageHeader } from '../ui/layout';
+import { Page, Panel } from '../ui/page';
 
 
 export function AboutPage() {
   return (
-    <div className="mx-auto max-w-3xl">
-      <Crumbs items={[{ label: '首頁', to: '/' }, { label: '關於本站' }]} />
-      <PageHeader title="關於本站" lead={`${SITE.name} 提供企業筆試與面試的線上練習。`} />
-
-      <div className="prose-like mt-10 space-y-10">
+    <Page title="關於本站" sub={`${SITE.name} 提供企業筆試與面試的線上練習。`}>
+      <Panel>
+      <div className="prose-like space-y-8">
         <section>
           <h2>題目</h2>
           <ul>
@@ -37,9 +35,10 @@ export function AboutPage() {
         <section>
           <h2>成績</h2>
           <p>成績以答對率呈現，僅供練習參考，不代表任何企業的評分結果。</p>
-          <Link to="/tests" className="btn btn-primary mt-5">前往職能測驗</Link>
+          <Link to="/tests/mock" className="btn btn-primary mt-5">開始模擬考</Link>
         </section>
       </div>
-    </div>
+      </Panel>
+    </Page>
   );
 }

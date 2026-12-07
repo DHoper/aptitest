@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { IconFlag, IconFlagFilled } from '@tabler/icons-react';
+import { IconFlag, IconFlagFilled, IconX } from '@tabler/icons-react';
+import { useFocusMode } from '../../shell/AppShell';
 import type { Question } from '../../engine/core';
 import { mmss } from './session';
 
@@ -80,17 +81,44 @@ export function StudyPhase({ q, onDone, allowSkip }: { q: Question; onDone: () =
 }
 
 /**
- * 作答畫面版型
- * 手機、平板：上方固定一條狀態列（bar），題目在下面。
- * 筆電以上：左邊題目，右邊固定側欄（side），狀態列隱藏。
+ * 作答畫面版型（專注模式）：側欄與分頁列收起。
+ *   上方：離開、標題與題號、計時等狀態，底下一條進度。
+ *   中間：題目；筆電以上右側另有側欄（題號總覽等）。
+ *   下方：上一題、下一題、交卷等操作，固定在畫面底部。
  */
-export function RunnerLayout({ bar, side, children }: { bar: ReactNode; side: ReactNode; children: ReactNode }) {
+export function FocusLayout({ onExit, exitLabel, title, sub, right, progress, side, bottom, children }: {
+  onExit: () => void; exitLabel: string; title: ReactNode; sub?: ReactNode; right?: ReactNode;
+  progress?: number; side?: ReactNode; bottom?: ReactNode; children: ReactNode;
+}) {
+  useFocusMode();
+  const narrow = side ? '' : 'focus-narrow';
   return (
-    <div className="mx-auto max-w-3xl lg:grid lg:max-w-none lg:grid-cols-[minmax(0,1fr)_17rem] lg:items-start lg:gap-8 2xl:grid-cols-[minmax(0,1fr)_19rem] 2xl:gap-10">
-      <div className="sticky top-[4.75rem] z-20 -mx-4 -mt-2 mb-5 border-b-2 border-line bg-base-200/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6 lg:hidden">{bar}</div>
-      <div className="min-w-0">{children}</div>
-      <aside className="sticky top-24 hidden flex-col gap-4 rounded-box border-2 border-line bg-base-100 p-5 lg:flex">{side}</aside>
-    </div>
+    <>
+      <header className="focus-top">
+        <div className={`focus-inner focus-bar ${narrow}`}>
+          <button type="button" className="btn btn-ghost btn-square btn-sm -ml-1.5" onClick={onExit} aria-label={exitLabel} title={exitLabel}>
+            <IconX size={22} />
+          </button>
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-semibold leading-snug">{title}</p>
+            {sub && <p className="truncate text-sm leading-snug text-muted tabular-nums">{sub}</p>}
+          </div>
+          {right}
+        </div>
+        {progress !== undefined && <div className="focus-progress" aria-hidden><span style={{ width: `${Math.min(1, Math.max(0, progress)) * 100}%` }} /></div>}
+      </header>
+      <main className="focus-main">
+        <div className={`focus-inner ${side ? 'focus-grid' : narrow}`}>
+          <div className="min-w-0">{children}</div>
+          {side && <aside className="focus-side panel hidden flex-col gap-4 p-5 lg:flex">{side}</aside>}
+        </div>
+      </main>
+      {bottom && (
+        <footer className="focus-bottom">
+          <div className={`focus-inner focus-actions ${narrow}`}>{bottom}</div>
+        </footer>
+      )}
+    </>
   );
 }
 
@@ -134,9 +162,31 @@ export function QuestionGrid({ count, current, answered, flags, onJump, disabled
 
 export function FlagButton({ on, onToggle }: { on: boolean; onToggle: () => void }) {
   return (
-    <button className={`btn btn-sm ${on ? 'btn-accent' : 'bg-base-100'}`} onClick={onToggle} aria-pressed={on}>
-      {on ? <IconFlagFilled size={16} /> : <IconFlag size={16} />}
-      {on ? '已標記' : '標記這題'}
+    <button className={`btn ${on ? 'btn-accent' : 'bg-base-100'}`} onClick={onToggle} aria-pressed={on} title="標記這題，交卷前回來檢查">
+      {on ? <IconFlagFilled size={18} /> : <IconFlag size={18} />}
+      <span className="hidden sm:inline">{on ? '已標記' : '標記'}</span>
     </button>
+  );
+}
+
+/** 從底部滑出的面板（手機的題號總覽等） */
+export function Sheet({ open, title, onClose, children }: { open: boolean; title: string; onClose: () => void; children: ReactNode }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog ref={ref} className="modal modal-bottom sm:modal-middle" onCancel={(e) => { e.preventDefault(); onClose(); }} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+      <div className="modal-box border-2 border-ink">
+        <div className="mb-4 flex items-center justify-between">
+          <h3 className="text-lg font-bold">{title}</h3>
+          <button className="btn btn-ghost btn-circle btn-sm" onClick={onClose} aria-label="關閉"><IconX size={20} /></button>
+        </div>
+        {children}
+      </div>
+    </dialog>
   );
 }

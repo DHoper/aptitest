@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link, useBlocker } from 'react-router';
+import { useBlocker } from 'react-router';
 import { IconAlertTriangle, IconCircleCheck, IconClock, IconListNumbers, IconPlayerPlay, IconRefresh } from '@tabler/icons-react';
-import { Crumbs, Meta, MetaRow, ProgressBar, SectionHead } from '../../../ui/layout';
-import { ConfirmDialog, useNow } from '../Runner';
+import { Meta, MetaRow, ProgressBar } from '../../../ui/layout';
+import { Page, Panel } from '../../../ui/page';
+import { ConfirmDialog, FocusLayout, useNow } from '../Runner';
 import { mmss } from '../session';
 import aptitudeScene from '../../../assets/scenes/aptitude.webp';
 import { DIMS, SCALE, SUGGESTED_MINUTES } from './bank';
@@ -14,68 +15,50 @@ export function AptitudePage() {
   const [phase, setPhase] = useState<Phase>(() => (loadAptitude() ? 'done' : 'intro'));
   const [result, setResult] = useState<AptitudeResult | null>(loadAptitude);
   const [runKey, setRunKey] = useState(0);
-  const crumbs = [{ label: '職能測驗', to: '/tests?tab=aptitude' }, { label: '適性問卷' }];
+  const begin = () => { setRunKey((k) => k + 1); setPhase('run'); window.scrollTo(0, 0); };
 
   if (phase === 'run') {
-    return (
-      <>
-        <Crumbs items={crumbs} />
-        <Run key={runKey} onDone={(r) => { saveAptitude(r); setResult(r); setPhase('done'); window.scrollTo(0, 0); }} />
-      </>
-    );
+    return <Run key={runKey} onExit={() => { setPhase(result ? 'done' : 'intro'); window.scrollTo(0, 0); }} onDone={(r) => { saveAptitude(r); setResult(r); setPhase('done'); window.scrollTo(0, 0); }} />;
   }
-  if (phase === 'done' && result) {
-    return (
-      <>
-        <Crumbs items={crumbs} />
-        <Report r={result} onAgain={() => { setRunKey((k) => k + 1); setPhase('run'); window.scrollTo(0, 0); }} />
-      </>
-    );
-  }
-  return (
-    <>
-      <Crumbs items={crumbs} />
-      <Intro onStart={() => { setRunKey((k) => k + 1); setPhase('run'); window.scrollTo(0, 0); }} />
-    </>
-  );
-}
-
-function Intro({ onStart }: { onStart: () => void }) {
   const total = buildOrder(1).length;
+  const cta = <button className="btn btn-primary" onClick={begin}>{result ? <><IconRefresh size={18} />重新作答</> : <><IconPlayerPlay size={18} />開始作答</>}</button>;
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="card-line p-6 md:p-8">
-        <div className="flex flex-col gap-5 sm:flex-row sm:items-center">
-          <img src={aptitudeScene} alt="" className="h-32 shrink-0 self-center sm:h-36" />
-          <div>
-            <h1 className="text-2xl font-bold md:text-3xl">適性問卷</h1>
-            <MetaRow className="mt-2">
-              <Meta icon={IconListNumbers}>{total} 題</Meta>
-              <Meta icon={IconClock}>約 {SUGGESTED_MINUTES} 分鐘</Meta>
-            </MetaRow>
-          </div>
-        </div>
-        <p className="lead mt-6">適性問卷用於了解應徵者的工作態度與個性傾向，是企業筆試中常見的項目。</p>
-        <h2 className="mt-6 text-base font-bold">作答說明</h2>
-        <ul className="lead mt-2 list-disc space-y-1.5 pl-5">
-          <li>每題為一句敘述，請依符合程度作答，沒有標準答案。</li>
-          <li>作答後自動進入下一題，無法返回修改。</li>
-          <li>建議在 {SUGGESTED_MINUTES} 分鐘內完成。</li>
-        </ul>
-        <button className="btn btn-primary btn-lg mt-7 w-full sm:w-auto" onClick={onStart}>
-          <IconPlayerPlay size={20} />開始作答
-        </button>
-      </div>
-    </div>
+    <Page title="適性問卷" sub={`工作態度與個性傾向・${total} 題・約 ${SUGGESTED_MINUTES} 分鐘・不計分`} cta={cta}>
+      {phase === 'done' && result ? <Report r={result} /> : <Intro total={total} onStart={begin} />}
+    </Page>
   );
 }
 
-function Run({ onDone }: { onDone: (r: AptitudeResult) => void }) {
+function Intro({ total, onStart }: { total: number; onStart: () => void }) {
+  return (
+    <Panel>
+      <div className="grid items-center gap-6 md:grid-cols-[minmax(0,1fr)_14rem]">
+        <div>
+          <MetaRow className="text-muted">
+            <Meta icon={IconListNumbers}>{total} 題</Meta>
+            <Meta icon={IconClock}>約 {SUGGESTED_MINUTES} 分鐘</Meta>
+          </MetaRow>
+          <p className="lead mt-3">企業筆試中常見的項目，用於了解應徵者的工作態度與個性傾向。結果會整理成七個面向，並提醒作答方式是否會被判定為不可信。</p>
+          <ul className="well mt-4 list-disc space-y-1 pl-9 text-[0.9375rem] leading-relaxed">
+            <li>每題為一句敘述，依符合程度作答，沒有標準答案。</li>
+            <li>作答後自動進入下一題，無法返回修改。</li>
+            <li>建議在 {SUGGESTED_MINUTES} 分鐘內完成。</li>
+          </ul>
+          <button className="btn btn-primary btn-lg mt-6 hidden lg:inline-flex" onClick={onStart}><IconPlayerPlay size={20} />開始作答</button>
+        </div>
+        <img src={aptitudeScene} alt="" className="mx-auto hidden h-44 md:block" />
+      </div>
+    </Panel>
+  );
+}
+
+function Run({ onDone, onExit }: { onDone: (r: AptitudeResult) => void; onExit: () => void }) {
   const [order] = useState(() => buildOrder(Math.floor(Math.random() * 2 ** 31)));
   const [i, setI] = useState(0);
   const [answers, setAnswers] = useState<Answers>({});
   const [picked, setPicked] = useState<number | null>(null);
   const [start] = useState(() => Date.now());
+  const [leaving, setLeaving] = useState(false);
   const finished = useRef(false);
   const now = useNow();
   const item = order[i];
@@ -104,28 +87,22 @@ function Run({ onDone }: { onDone: (r: AptitudeResult) => void }) {
   const elapsed = (now - start) / 1000;
   const over = elapsed > SUGGESTED_MINUTES * 60;
   return (
-    <div className="mx-auto max-w-3xl">
-      <div className="mb-4 flex items-center justify-between gap-3 text-sm tabular-nums">
-        <span className="font-semibold">第 {i + 1} 題／共 {order.length} 題</span>
-        <span className={over ? 'font-semibold text-error' : 'text-muted'}>已用 {mmss(elapsed)}（建議 {SUGGESTED_MINUTES} 分鐘）</span>
-      </div>
-      <ProgressBar value={i} max={order.length} />
-      <div key={item.id} className="card-line enter mt-5 p-6 md:p-8">
+    <FocusLayout
+      onExit={() => setLeaving(true)}
+      exitLabel="離開適性問卷"
+      title="適性問卷"
+      sub={`第 ${i + 1} 題／共 ${order.length} 題`}
+      progress={i / order.length}
+      right={<span className={`text-sm tabular-nums ${over ? 'font-semibold text-error' : 'text-muted'}`}>已用 {mmss(elapsed)}<span className="hidden sm:inline">（建議 {SUGGESTED_MINUTES} 分鐘）</span></span>}
+    >
+      <section key={item.id} className="panel enter p-5 md:p-8">
         <p className="text-sm font-semibold text-muted">請選擇符合程度</p>
         <p className="mt-3 min-h-[3.5em] text-xl leading-relaxed font-bold md:text-2xl">{item.text}</p>
         <div className="mt-6 grid gap-2.5 sm:grid-cols-5" role="radiogroup" aria-label="符合程度">
           {SCALE.map((label, k) => {
             const v = k + 1;
             return (
-              <button
-                key={label}
-                role="radio"
-                aria-checked={picked === v}
-                className="opt likert"
-                data-state={picked === v ? 'selected' : 'idle'}
-                data-tone={v}
-                onClick={() => choose(v)}
-              >
+              <button key={label} role="radio" aria-checked={picked === v} className="opt likert" data-state={picked === v ? 'selected' : 'idle'} data-tone={v} onClick={() => choose(v)}>
                 <span className="likert-dot" aria-hidden />
                 <span>{label}</span>
               </button>
@@ -133,44 +110,38 @@ function Run({ onDone }: { onDone: (r: AptitudeResult) => void }) {
           })}
         </div>
         <p className="mt-5 hidden text-center text-sm text-muted lg:block">可使用鍵盤 1～5 作答</p>
-      </div>
+      </section>
       <ConfirmDialog
-        open={blocker.state === 'blocked'}
+        open={blocker.state === 'blocked' || leaving}
         title="要離開適性問卷嗎？"
         confirmText="離開"
         cancelText="繼續作答"
         danger
-        onConfirm={() => blocker.proceed?.()}
-        onCancel={() => blocker.reset?.()}
+        onConfirm={() => { if (blocker.state === 'blocked') blocker.proceed?.(); else { finished.current = true; onExit(); } }}
+        onCancel={() => { blocker.reset?.(); setLeaving(false); }}
       >
         離開後本次作答不會保留。
       </ConfirmDialog>
-    </div>
+    </FocusLayout>
   );
 }
 
-function Report({ r, onAgain }: { r: AptitudeResult; onAgain: () => void }) {
+function Report({ r }: { r: AptitudeResult }) {
   const flags = flagsOf(r);
   const warn = flags.filter((f) => f.tone === 'warn').length;
   return (
-    <div className="space-y-10">
-      <header className="card-line grid gap-6 p-5 md:grid-cols-[1fr_auto] md:items-center md:p-7">
-        <div>
-          <p className="text-sm font-semibold text-muted">
-            適性問卷・{new Date(r.at).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}・用時 {mmss(r.seconds)}
-          </p>
-          <h1 className="mt-1 text-2xl font-bold md:text-3xl">{warn ? `作答方式有 ${warn} 項需注意` : '作答方式無明顯問題'}</h1>
-          <p className="lead mt-2">適性問卷沒有對錯，企業依各面向的傾向與作答可信度進行評估。</p>
-        </div>
-        <div className="flex flex-wrap gap-3">
-          <button className="btn btn-primary" onClick={onAgain}><IconRefresh size={18} />重新作答</button>
-          <Link to="/tests" className="btn bg-base-100">回職能測驗</Link>
-        </div>
-      </header>
+    <div className="grid gap-4 lg:gap-6">
+      <Panel>
+        <p className="text-sm font-semibold text-muted">
+          上次作答・{new Date(r.at).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}・用時 {mmss(r.seconds)}
+        </p>
+        <p className="mt-1 text-2xl font-bold md:text-3xl">{warn ? `作答方式有 ${warn} 項需注意` : '作答方式無明顯問題'}</p>
+        <p className="desc mt-2">適性問卷沒有對錯，企業依各面向的傾向與作答可信度進行評估。</p>
+      </Panel>
 
-      <section>
-        <SectionHead title="作答方式" desc="企業的量表通常會檢查以下項目，作答被判定為不可信時，結果可能不被採用。" />
-        <ul className="mt-5 grid gap-3 md:grid-cols-2">
+      <Panel title="作答方式">
+        <p className="desc -mt-1 mb-4 text-sm">企業的量表通常會檢查以下項目，作答被判定為不可信時，結果可能不被採用。</p>
+        <ul className="grid gap-3 md:grid-cols-2">
           {flags.map((f) => (
             <li key={f.title} className={`flex gap-3 rounded-box border-2 p-4 ${f.tone === 'ok' ? 'border-success/40 bg-success/5' : 'border-warning bg-warning/15'}`}>
               {f.tone === 'ok'
@@ -183,16 +154,16 @@ function Report({ r, onAgain }: { r: AptitudeResult; onAgain: () => void }) {
             </li>
           ))}
         </ul>
-      </section>
+      </Panel>
 
-      <section>
-        <SectionHead title="各面向的傾向" desc="分數 0～100，由同意程度換算，高低沒有好壞之分，重點在於是否符合職務需求。" />
-        <div className="mt-5 grid gap-4 md:grid-cols-2">
+      <Panel title="各面向的傾向">
+        <p className="desc -mt-1 mb-4 text-sm">分數 0～100，由同意程度換算，高低沒有好壞之分，重點在於是否符合職務需求。</p>
+        <div className="grid gap-3 md:grid-cols-2">
           {DIMS.map((d) => {
             const s = r.dims.find((x) => x.key === d.key)!.score;
             const lv = levelOf(s);
             return (
-              <article key={d.key} className="card-line p-5">
+              <article key={d.key} className="rounded-field border-2 border-line p-4">
                 <div className="flex items-baseline justify-between gap-3">
                   <h3 className="text-lg font-bold">{d.name}</h3>
                   <span className="text-sm font-semibold tabular-nums">
@@ -208,7 +179,7 @@ function Report({ r, onAgain }: { r: AptitudeResult; onAgain: () => void }) {
             );
           })}
         </div>
-      </section>
+      </Panel>
     </div>
   );
 }

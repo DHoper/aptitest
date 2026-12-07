@@ -6,7 +6,7 @@ import './question/question.css';
 import { SITE } from './config/site';
 import { AuthProvider } from './core/auth';
 import { FEATURES } from './features/registry';
-import { AppLayout } from './shell/AppLayout';
+import { AppShell } from './shell/AppShell';
 import { HomePage } from './shell/HomePage';
 import { FeatureGate, NotFoundPage } from './shell/pages';
 import { AboutPage } from './shell/AboutPage';
@@ -24,7 +24,7 @@ const featureRoutes: RouteObject[] = FEATURES.map((f) => ({
 const router = createHashRouter([
   {
     path: '/',
-    element: <AppLayout />,
+    element: <AppShell />,
     children: [
       { index: true, element: <HomePage /> },
       ...featureRoutes,

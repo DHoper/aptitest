@@ -41,12 +41,19 @@ src/
 scripts/verify.ts       題目自動檢查
 ```
 
+### 版面結構
+
+- 外殼 `src/shell/AppShell.tsx`：桌機左側固定側欄；手機底部固定分頁（首頁、模擬考、分項練習、適性問卷、更多）。作答畫面呼叫 `useFocusMode()` 進入專注模式，側欄與分頁收起。
+- 每一頁用 `src/ui/page.tsx` 的 `Page`：固定在上方的頁首列（返回、標題、操作、主要動作）；手機的主要動作固定在分頁列上方。
+- 層次：頁面底色（灰）→ `.panel`（白）→ `.well`（淺灰）。清單＋內容的頁面用 `.split`。
+- 作答畫面用 `FocusLayout`：上方狀態列（離開、題號、計時、進度）、下方操作列（上一題、標記、題號、下一題、交卷）都固定。
+
 ### 新增一個功能
 
 1. 在 `src/features/<id>/` 建立 `manifest.tsx`，匯出一個 `FeatureModule`（名稱、說明、圖示、狀態、權限、子路由）。
 2. 加到 `src/features/registry.ts` 的 `FEATURES`。
 
-導覽列、首頁卡片、路由會自動出現。開發中的功能把 `status` 設成 `'building'`，點進去就會顯示開發中頁面。
+側欄、手機分頁、首頁、頁尾與路由會自動出現；功能有多個入口時，在 manifest 的 `nav` 列出。開發中的功能把 `status` 設成 `'building'`，點進去就會顯示開發中頁面。
 
 ### 產業模組
 

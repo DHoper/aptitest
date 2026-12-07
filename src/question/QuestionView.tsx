@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { IconCircleCheckFilled, IconCircleXFilled } from '@tabler/icons-react';
 import type { Question } from '../engine/core';
 import { LETTERS } from '../engine/core';
@@ -18,6 +19,9 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy, still }
   /** 記憶題作答時，題幹（要記的內容）已經遮住 */
   hideStudy?: boolean;
 }) {
+  // 顯示解析時，如果解析在畫面外就捲到看得見的位置（逐題解析頁一次列很多題，不捲動）
+  const revealRef = useRef<HTMLDivElement>(null);
+  useEffect(() => { if (reveal && !still) revealRef.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, [reveal, still]);
   const stateOf = (i: number): OptState => {
     if (reveal) {
       if (i === q.answer) return 'correct';
@@ -44,7 +48,7 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy, still }
           <div className="flex justify-center">{q.study.node}</div>
         </div>
       )}
-      {q.stem && <div className="flex justify-center overflow-x-auto">{q.stem}</div>}
+      {q.stem && <div className="q-stem flex justify-center overflow-x-auto">{q.stem}</div>}
       <div className={`grid gap-3 ${cols}`} role="radiogroup" aria-label="選項">
         {q.options.map((o, i) => (
           <button
@@ -64,7 +68,7 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy, still }
         ))}
       </div>
       {reveal && (
-        <div className={`rounded-box border-2 p-4 leading-relaxed ${verdict === 'wrong' ? 'border-error/40 bg-[#fdf3f3]' : 'border-success/40 bg-[#eefaf4]'} ${still ? '' : 'enter'}`}>
+        <div ref={revealRef} className={`q-reveal rounded-box border-2 p-4 leading-relaxed ${verdict === 'wrong' ? 'border-error/40 bg-[#fdf3f3]' : 'border-success/40 bg-[#eefaf4]'} ${still ? '' : 'enter'}`}>
           {verdict && (
             <p className={`mb-1.5 flex items-center gap-1.5 font-bold ${verdict === 'right' ? 'text-success' : 'text-error'}`}>
               {verdict === 'right' ? <IconCircleCheckFilled size={20} /> : <IconCircleXFilled size={20} />}

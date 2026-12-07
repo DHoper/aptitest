@@ -1,118 +1,145 @@
 import { Link } from 'react-router';
-import { IconArrowRight, IconClock, IconListNumbers, IconTargetArrow, IconUserCheck } from '@tabler/icons-react';
-import { PAPERS } from '../features/tests/catalog';
-import { FEATURES_BY_STAGE } from '../features/registry';
+import { IconArrowRight, IconChevronRight, IconClock, IconListNumbers, IconPlayerPlay } from '@tabler/icons-react';
 import { SITE } from '../config/site';
-import { Meta, MetaRow, SectionHead } from '../ui/layout';
+import { prefs } from '../core/prefs';
+import { TARGETS, type TargetKey } from '../gen/sections';
+import { FEATURES_BY_STAGE } from '../features/registry';
+import { ALL_SECTIONS, DEFAULT_EXAM, examOf, GROUPS, groupOf, loadExamChoice } from '../features/tests/catalog';
+import { loadHistory, pct } from '../features/tests/session';
+import { flagsOf, loadAptitude } from '../features/tests/aptitude/scoring';
+import { paperArt } from '../features/tests/paperArt';
+import { APTITUDE_ICON, SECTION_ICONS } from '../features/tests/sectionIcons';
+import { Meta, MetaRow, ProgressBar } from '../ui/layout';
+import { Page, Panel } from '../ui/page';
 import puzzleScene from '../assets/scenes/puzzle.webp';
 
-
-const WAYS = [
-  { Icon: IconTargetArrow, title: '分項練習', text: '選擇單一項目與難度，不限時。每題作答後即時顯示答案與解析。', to: '/tests?tab=practice', cta: '選擇項目' },
-  { Icon: IconUserCheck, title: '適性問卷', text: '企業常用的工作性格問卷，結果呈現七個面向的傾向與作答一致性。', to: '/tests?tab=aptitude', cta: '查看說明' },
-];
-
+/** 首頁：接續上次的考卷、最近成績、適性問卷與各項練習的入口 */
 export function HomePage() {
-  return (
-    <div className="space-y-12 md:space-y-16">
-      <section className="text-inset grid items-center gap-10 lg:grid-cols-[1.2fr_1fr]">
-        <div>
-          <h1 className="text-[1.75rem] leading-snug font-bold whitespace-pre-line md:text-[2.4rem] md:leading-tight xl:text-[2.6rem]">{SITE.headline}</h1>
-          <p className="lead mt-5 max-w-xl">{SITE.intro}</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Link to="/tests" className="btn btn-primary btn-lg w-full sm:w-auto">
-              開始職能測驗
-              <IconArrowRight size={20} />
-            </Link>
-            <a href="#features" className="btn btn-lg w-full bg-base-100 sm:w-auto" onClick={(e) => { e.preventDefault(); document.getElementById('features')?.scrollIntoView({ behavior: 'smooth' }); }}>
-              瀏覽所有功能
-            </a>
-          </div>
-        </div>
-        <img src={puzzleScene} alt="一個人正把三角形拼圖放進圖形題目板" className="mx-auto w-full max-w-[26rem] lg:max-w-[30rem] 2xl:max-w-[34rem]" />
-      </section>
+  const exam = loadExamChoice();
+  const { track, role } = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
+  const t = prefs.get<string>('target', 'general');
+  const target = (t in TARGETS ? t : 'general') as TargetKey;
+  const count = role.sections.reduce((n, x) => n + x.count, 0), minutes = role.sections.reduce((n, x) => n + x.minutes, 0);
+  const start = `/tests/mock/${target}?exam=${exam}`;
+  const history = loadHistory();
+  const apt = loadAptitude();
+  const warn = apt ? flagsOf(apt).filter((f) => f.tone === 'warn').length : 0;
+  const cta = <Link to={start} className="btn btn-primary"><IconPlayerPlay size={18} />開始模擬考</Link>;
 
-      <section>
-        <SectionHead title="模擬考卷" desc="依應徵對象選擇考卷，各項限時作答。" />
-        <div className="mt-6 grid gap-5 md:grid-cols-2">
-          {PAPERS.map(({ id, role }) => {
-            const count = role.sections.reduce((n, x) => n + x.count, 0), minutes = role.sections.reduce((n, x) => n + x.minutes, 0);
+  return (
+    <Page title="首頁" sub={SITE.tagline} cta={cta}>
+      <div className="grid gap-4 lg:grid-cols-3 lg:gap-6">
+        {!history.length && (
+          <Panel className="lg:col-span-3">
+            <div className="flex items-center gap-6">
+              <div className="min-w-0 flex-1">
+                <p className="text-xl font-bold md:text-2xl">歡迎使用 {SITE.name}</p>
+                <p className="desc mt-2">{SITE.intro}</p>
+              </div>
+              <img src={puzzleScene} alt="" className="hidden h-32 shrink-0 md:block" />
+            </div>
+          </Panel>
+        )}
+
+        <Panel title={history.some((h) => h.mode === 'mock') ? '繼續模擬考' : '模擬考'} action={<Link to="/tests/mock" className="text-sm font-semibold text-primary hover:underline">更換考卷</Link>} className="lg:col-span-2">
+          <div className="flex items-center gap-4">
+            <img src={paperArt(track.id)} alt="" className="size-16 shrink-0 md:size-20" />
+            <div className="min-w-0 flex-1">
+              <p className="text-xl font-bold">{role.name}<span className="ml-2 align-middle text-sm font-semibold text-muted">{TARGETS[target].name}</span></p>
+              <MetaRow className="mt-1 text-muted">
+                <Meta icon={IconListNumbers}>{role.sections.length} 項・{count} 題</Meta>
+                <Meta icon={IconClock}>{minutes} 分鐘</Meta>
+              </MetaRow>
+            </div>
+          </div>
+          <div className="mt-4 flex flex-wrap gap-1.5">
+            {role.sections.map((x) => <span key={x.key} className="badge badge-ghost border-line">{x.name}</span>)}
+          </div>
+          <Link to={start} className="btn btn-primary mt-5 hidden lg:inline-flex"><IconPlayerPlay size={18} />開始模擬考</Link>
+        </Panel>
+
+        <Panel title="適性問卷">
+          <div className="flex items-start gap-4">
+            <img src={APTITUDE_ICON} alt="" className="size-14 shrink-0" />
+            <div className="min-w-0">
+              {apt ? (
+                <>
+                  <p className="font-semibold">{warn ? `作答方式有 ${warn} 項需注意` : '作答方式無明顯問題'}</p>
+                  <p className="text-sm text-muted">{new Date(apt.at).toLocaleDateString('zh-TW')} 作答</p>
+                </>
+              ) : (
+                <>
+                  <p className="font-semibold">尚未作答</p>
+                  <p className="text-sm text-muted">工作態度與個性傾向，約 15 分鐘。</p>
+                </>
+              )}
+            </div>
+          </div>
+          <Link to="/tests/aptitude" className="btn mt-5 w-full bg-base-100">{apt ? '查看結果' : '開始作答'}<IconArrowRight size={18} /></Link>
+        </Panel>
+
+        <Panel title="最近成績" action={history.length ? <Link to="/tests/history" className="text-sm font-semibold text-primary hover:underline">全部紀錄</Link> : undefined} className="lg:col-span-2" bodyClass={history.length ? 'flush' : ''}>
+          {history.length ? (
+            <ul className="rows">
+              {history.slice(0, 5).map((h) => {
+                const p = pct(h);
+                return (
+                  <li key={h.id} className="flex items-center gap-4 px-4 py-3 md:px-5">
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate font-medium">{h.label}</p>
+                      <p className="text-xs text-muted tabular-nums">{new Date(h.finishedAt).toLocaleString('zh-TW', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })}</p>
+                    </div>
+                    <ProgressBar className="hidden w-32 sm:block" value={p} max={100} tone={p >= 70 ? 'success' : p >= 40 ? 'primary' : 'error'} />
+                    <b className="w-12 text-right text-lg tabular-nums">{p}%</b>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-sm text-muted">完成模擬考或練習後，最近的成績會顯示在這裡。</p>
+          )}
+        </Panel>
+
+        <Panel title="分項練習" action={<Link to="/tests/practice" className="text-sm font-semibold text-primary hover:underline">全部</Link>} bodyClass="!p-2">
+          {GROUPS.map((g) => {
+            const first = ALL_SECTIONS.find((x) => groupOf(x.key)?.key === g.key);
+            if (!first) return null;
             return (
-              <Link key={id} to={`/tests?exam=${id}`} className="card-line flex flex-col p-5 md:p-6">
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-xl font-bold">{role.name}</h3>
-                  <MetaRow className="shrink-0 text-muted">
-                    <Meta icon={IconListNumbers}>{count} 題</Meta>
-                    <Meta icon={IconClock}>{minutes} 分鐘</Meta>
-                  </MetaRow>
-                </div>
-                <p className="mt-2 text-[0.9375rem] leading-relaxed text-ink/70">{role.summary}</p>
-                <ol className="mt-4 flex flex-1 flex-wrap content-start gap-1.5">
-                  {role.sections.map((x) => <li key={x.key} className="badge badge-ghost border-line">{x.name}</li>)}
-                </ol>
-                <span className="mt-5 inline-flex items-center gap-1 border-t-2 border-line pt-4 text-sm font-semibold text-primary">選擇難度並開始<IconArrowRight size={16} /></span>
+              <Link key={g.key} to={`/tests/practice/${first.key}`} className="pick">
+                <img src={SECTION_ICONS[first.key]} alt="" className="!size-9" />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-semibold leading-snug">{g.name}</span>
+                  <span className="block truncate text-xs text-muted">{ALL_SECTIONS.filter((x) => groupOf(x.key)?.key === g.key).map((x) => x.name).join('、')}</span>
+                </span>
+                <IconChevronRight size={18} className="shrink-0 text-muted" />
               </Link>
             );
           })}
-        </div>
-      </section>
+        </Panel>
 
-      <section id="features" className="scroll-mt-28">
-        <SectionHead title="從投履歷到面試" desc="依求職的三個階段整理。目前開放職能測驗，其他功能陸續推出。" />
-        <div className="mt-6 grid gap-8 lg:grid-cols-3 lg:gap-6 2xl:gap-8">
-          {FEATURES_BY_STAGE.map(({ stage, features }, si) => (
-            <div key={stage.key}>
-              <div className="flex items-center gap-3 border-b-2 border-ink pb-3">
-                <span className="grid size-8 shrink-0 place-items-center rounded-full bg-ink text-sm font-bold text-white">{si + 1}</span>
-                <div className="min-w-0">
-                  <h3 className="text-lg font-bold leading-tight">{stage.name}</h3>
-                  <p className="text-sm text-muted">{stage.summary}</p>
-                </div>
-              </div>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-1">
-                {features.map((f) => {
-                  const ready = f.status === 'available';
-                  return (
-                    <Link key={f.id} to={`/${f.id}`} className="card-line flex gap-4 p-4 md:p-5">
-                      {f.illustration ? (
-                        <img src={f.illustration} alt="" className="size-14 shrink-0 2xl:size-16" />
-                      ) : (
-                        <span className="icon-tile size-12 shrink-0 bg-base-100"><f.Icon size={24} stroke={1.9} /></span>
-                      )}
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-center gap-2">
-                          <h4 className="text-lg font-bold">{f.name}</h4>
-                          {ready ? <span className="badge badge-secondary badge-sm border-ink">可以使用</span> : <span className="badge badge-ghost badge-sm border-line text-muted">開發中</span>}
-                        </div>
-                        <p className="mt-1 text-[0.9375rem] leading-relaxed text-ink/70">{f.summary}</p>
-                        <span className={`mt-2 inline-flex items-center gap-1 text-sm font-semibold ${ready ? 'text-primary' : 'text-muted'}`}>
-                          {ready ? '進入' : '查看內容'}
-                          <IconArrowRight size={16} />
-                        </span>
-                      </div>
+        <Panel title="求職準備" className="lg:col-span-3" bodyClass="grid gap-4 md:grid-cols-3">
+          {FEATURES_BY_STAGE.map(({ stage, features }, i) => (
+            <div key={stage.key} className="well">
+              <p className="flex items-center gap-2 font-semibold">
+                <span className="grid size-6 place-items-center rounded-full bg-ink text-xs text-white">{i + 1}</span>
+                {stage.name}
+                <span className="text-sm font-normal text-muted">{stage.summary}</span>
+              </p>
+              <ul className="mt-2 space-y-1">
+                {features.map((f) => (
+                  <li key={f.id}>
+                    <Link to={f.nav?.[0]?.to ?? `/${f.id}`} className="flex items-center gap-2 rounded-field px-1 py-1 text-[0.9375rem] hover:underline">
+                      <f.Icon size={18} stroke={1.8} />
+                      <span className="flex-1">{f.name}</span>
+                      {f.status === 'building' ? <span className="nav-tag">開發中</span> : <span className="text-xs font-semibold text-success">可使用</span>}
                     </Link>
-                  );
-                })}
-              </div>
+                  </li>
+                ))}
+              </ul>
             </div>
           ))}
-        </div>
-      </section>
-
-      <section>
-        <SectionHead title="其他練習" desc="先以分項練習熟悉題型，再以模擬考檢驗整體表現。" />
-        <div className="mt-6 grid gap-5 md:grid-cols-2">
-          {WAYS.map((x) => (
-            <Link key={x.title} to={x.to} className="card-line flex flex-col p-5 md:p-6">
-              <span className="icon-tile size-11 bg-base-100"><x.Icon size={22} stroke={1.9} /></span>
-              <h3 className="mt-4 text-lg font-bold">{x.title}</h3>
-              <p className="mt-2 flex-1 text-[0.9375rem] leading-relaxed text-ink/70">{x.text}</p>
-              <span className="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-primary">{x.cta}<IconArrowRight size={16} /></span>
-            </Link>
-          ))}
-        </div>
-      </section>
-
-    </div>
+        </Panel>
+      </div>
+    </Page>
   );
 }
