@@ -38,7 +38,7 @@ export function InterviewReportPage() {
       <div className="grid gap-4 lg:gap-6">
         <Panel>
           <div className="flex items-start gap-4">
-            <span className="iv-frame hidden size-20 shrink-0 sm:block"><Interviewer kind={r.setup.kind} /></span>
+            <span className="iv-frame hidden size-20 shrink-0 sm:block"><Interviewer gender={r.gender ?? 'f'} /></span>
             <div className="min-w-0 flex-1">
               <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
                 <span className="score-pill text-4xl">{rep.overall}<span className="text-base text-muted">／5</span></span>

@@ -4,7 +4,7 @@
  */
 import assert from 'node:assert/strict';
 import worker from '../worker/src/index';
-import { inventsFacts, paceOf, repeats, stateOf } from '../worker/src/flow';
+import { inventsFacts, paceOf, repeats, stateOf, wandering } from '../worker/src/flow';
 import { talkMessages } from '../worker/src/prompts';
 import { LIMITS, type Turn, type TurnRequest } from '../shared/ai';
 
@@ -30,9 +30,22 @@ for (const kind of ['manager', 'hr'] as const) for (const [name, say] of Object.
   const rep = await post('/v1/interview/report', { profile, setup: { kind }, turns });
   assert.equal(rep.questions.length, turns.length);
 }
+// 一直閒聊：第三次就結束
+{
+  const turns: Turn[] = [];
+  let done = false;
+  while (!done && turns.length < 10) {
+    const r = await post('/v1/interview/turn', { profile, setup: { kind: 'hr' }, turns });
+    if (r.off) turns.at(-1)!.off = true;
+    done = r.done;
+    if (!done) turns.push({ q: r.question, a: '講個笑話', reverse: r.reverse });
+  }
+  assert.ok(done && turns.length === 3, `閒聊 ${turns.length} 次才結束`);
+}
 const req = (n: number, reverse = false): TurnRequest => ({ profile, setup: { kind: 'hr' }, turns: Array.from({ length: n }, (_, i) => ({ q: `問題${i}`, a: `回答${i}`, reverse })) });
 // 對方剛說的話一定在最後一則
 assert.ok(talkMessages(req(3), 'talk').at(-1)!.content.includes('回答2'));
+assert.ok(!wandering(req(3), true) && !wandering(req(9), false));
 // 剛開始不會突然收尾；求職者要結束就結束
 assert.equal(stateOf(req(2), paceOf(req(2)), 'wrap'), 'talk');
 assert.equal(stateOf(req(2), paceOf(req(2)), 'end'), 'end');

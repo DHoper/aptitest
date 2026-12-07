@@ -14,7 +14,7 @@ import {
 } from '../../shared/ai';
 import { answerFeedbackPrompt, openingPrompt, reportPrompt, talkMessages } from './prompts';
 import { transcribe, type SpeechAI } from './transcribe';
-import { inventsFacts, paceOf, repeats, stateOf } from './flow';
+import { inventsFacts, paceOf, repeats, stateOf, wandering } from './flow';
 import { mockFeedback, mockOpening, mockReport, mockTalk } from './mock';
 
 export interface Env {
@@ -102,7 +102,7 @@ function parseTurn(b: Record<string, unknown>): TurnRequest & ReportRequest {
   const s = (b.setup ?? {}) as Record<string, unknown>;
   const turns: Turn[] = (Array.isArray(b.turns) ? b.turns : []).slice(0, LIMITS.turns).map((t) => {
     const x = (t ?? {}) as Record<string, unknown>;
-    return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), reverse: x.reverse === true };
+    return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), reverse: x.reverse === true, off: x.off === true };
   });
   return { profile: parseProfile(b.profile), setup: { kind: s.kind === 'hr' ? 'hr' : 'manager', style: s.style === 'easy' || s.style === 'strict' ? s.style : 'normal' }, turns };
 }
@@ -198,6 +198,7 @@ const CLOSING = {
   manager: '好，那今天就先聊到這邊。謝謝你特地過來，後續有結果，人資會再跟你聯絡。',
   hr: '好，那今天就先到這邊。謝謝你特地過來，後續有結果我會再跟你聯絡。',
 };
+const OFF_TOPIC = '看起來今天不太適合繼續面試，我們就先到這邊。等你準備好，歡迎再過來聊。';
 const UNSURE = '這個我現在沒辦法跟你確定，之後會再跟你說明。還有其他想問的嗎？';
 
 async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
@@ -211,13 +212,15 @@ async function nextTurn(r: TurnRequest, env: Env): Promise<TurnResponse> {
   const bad = (t: string) => !t || (pace === 'reverse' ? inventsFacts(t, r.profile.job) : repeats(t, r));
   const go = async () => {
     const raw = mock ? mockTalk(r, pace) : await chat(env, talkMessages(r, pace), 600, 0.8);
-    return { say: spoken(str(raw.say)), state: stateOf(r, pace, raw.state) };
+    return { say: spoken(str(raw.say)), state: stateOf(r, pace, raw.state), off: raw.off === true };
   };
   let x = await go();
-  if (bad(x.say)) x = await go();
+  if (wandering(r, x.off)) return { done: true, closing: OFF_TOPIC };
+  // 離題時本來就會重複拉回面試，不必重講
+  if (bad(x.say) && !x.off) x = await go();
   if (x.state === 'end') return { done: true, closing: bad(x.say) ? CLOSING[r.setup.kind] : x.say };
   const spare = pace === 'reverse' ? UNSURE : '嗯，這部分你可以再多跟我說一點嗎？';
-  return { done: false, question: (pace === 'reverse' ? bad(x.say) : !x.say) ? spare : x.say, reverse: x.state === 'wrap' };
+  return { done: false, question: (pace === 'reverse' ? bad(x.say) : !x.say) ? spare : x.say, reverse: x.state === 'wrap', off: x.off };
 }
 
 async function report(r: ReportRequest, env: Env): Promise<InterviewReport> {

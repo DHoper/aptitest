@@ -19,6 +19,13 @@ export function stateOf(r: TurnRequest, pace: Pace, raw: unknown): State {
   return pace === 'free' && raw === 'wrap' ? 'wrap' : 'talk';
 }
 
+/** 和面試無關的話，連續 3 次或累計 5 次就結束，避免浪費額度。now：這一次是不是 */
+export function wandering(r: TurnRequest, now: boolean): boolean {
+  if (!now) return false;
+  const off = [...r.turns.slice(0, -1).map((t) => !!t.off), true];
+  return off.slice(-3).filter(Boolean).length === 3 || off.filter(Boolean).length >= 5;
+}
+
 const pairs = (t: string) => new Set([...t.replace(/[^\p{L}\p{N}]/gu, '')].map((c, i, a) => c + (a[i + 1] ?? '')));
 /** 和前面說過的話幾乎一樣 */
 export function repeats(say: string, r: TurnRequest): boolean {

@@ -26,6 +26,7 @@ export function mockFeedback(r: AnswerFeedbackRequest): Record<string, unknown> 
 
 export function mockTalk(r: TurnRequest, pace: Pace): Record<string, unknown> {
   const a = r.turns[r.turns.length - 1].a;
+  if (/笑話/.test(a)) return { say: '測試：我們先回到面試。', state: 'talk', off: true };
   if (pace === 'reverse') return /沒有/.test(a) ? { say: '測試：謝謝你今天過來。', state: 'end' } : { say: '測試：這個之後會再跟你說明，還有其他想問的嗎？', state: 'wrap' };
   if (pace === 'wrap') return { say: '測試：差不多了，你有沒有想問我的？', state: 'wrap' };
   return { say: `測試：你剛剛說「${a.slice(0, 20)}」，可以多說一點嗎？`, state: 'talk' };

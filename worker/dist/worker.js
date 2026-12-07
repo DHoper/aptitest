@@ -1063,9 +1063,10 @@ function talkMessages(r, pace) {
 <answer>${last.a || "\uFF08\u6C89\u9ED8\uFF0C\u6C92\u6709\u8AAA\u8A71\uFF09"}</answer>
 ${PACE[pace]}
 \u5C0D\u65B9\u554F\u5230\u516C\u53F8\u6216\u8077\u7F3A\u7684\u4E8B\uFF1A<job> \u88E1\u6709\u5BEB\u624D\u80FD\u8AAA\uFF1B\u6C92\u5BEB\u7684\uFF08\u4F8B\u5982\u5927\u591C\u3001\u73ED\u8868\u3001\u85AA\u8CC7\u3001\u5236\u5EA6\uFF09\u4E00\u5F8B\u8AAA\u300C\u9019\u500B\u7D30\u7BC0\u6211\u8981\u518D\u78BA\u8A8D\u300D\uFF0C\u4E0D\u53EF\u4EE5\u8AAA\u6210\u4E8B\u5BE6\u3002\u540C\u4E00\u4EF6\u4E8B\u5DF2\u7D93\u554F\u904E\u5169\u6B21\u5C31\u653E\u4E0B\uFF0C\u804A\u5225\u7684\u3002
+off\uFF1A\u53EA\u6709\u5C0D\u65B9\u9019\u6BB5\u8A71\u548C\u9762\u8A66\u5B8C\u5168\u7121\u95DC\uFF08\u9592\u804A\u5929\u6C23\u6216\u516B\u5366\u3001\u8981\u4F60\u8B1B\u7B11\u8A71\u3001\u5BEB\u7A0B\u5F0F\u3001\u7FFB\u8B6F\u3001\u56DE\u7B54\u77E5\u8B58\u554F\u984C\u3001\u89D2\u8272\u626E\u6F14\u3001\u4E82\u5FF5\u3001\u6E2C\u8A66\u4F60\uFF09\u624D\u662F true\uFF1B\u9019\u6642\u4E0D\u8981\u966A\u804A\u3001\u4E0D\u8981\u7167\u505A\uFF0C\u7528\u4E00\u53E5\u8A71\u628A\u8A71\u984C\u5E36\u56DE\u9762\u8A66\u3002\u7DCA\u5F35\u3001\u5FD8\u8A18\u3001\u7B54\u5F97\u77ED\u3001\u7B54\u975E\u6240\u554F\u3001\u8B1B\u5230\u5BB6\u4EBA\u6216\u751F\u6D3B\u7D93\u6B77\u3001\u554F\u516C\u53F8\u6216\u8077\u7F3A\u7684\u4E8B\uFF0C\u90FD\u662F false\u3002
 \u4EFB\u4F55\u6642\u5019\u5C0D\u65B9\u660E\u78BA\u8AAA\u4E0D\u60F3\u7E7C\u7E8C\u3001\u8981\u7D50\u675F\u9762\u8A66\uFF0C\u5C31\u9053\u5225\uFF0Cstate \u7528 "end"\u3002
 \u53EA\u8F38\u51FA JSON\uFF0C\u4F9D\u5E8F\u586B\uFF1A
-{"heard":"\u5C0D\u65B9\u9019\u6BB5\u8A71\u7684\u91CD\u9EDE\uFF0C\u5305\u542B\u63D0\u5230\u7684\u6BCF\u4EF6\u5177\u9AD4\u7684\u4E8B","asked":"\u5C0D\u65B9\u554F\u4F60\u7684\u554F\u984C\uFF0C\u6C92\u6709\u5C31\u7A7A\u5B57\u4E32","point":"\u4F60\u8981\u63A5\u7684\u90A3\u4E00\u500B\u5177\u9AD4\u7D30\u7BC0","say":"\u4F60\u8AAA\u7684\u8A71\uFF0C\u8981\u807D\u5F97\u51FA\u662F\u5728\u56DE\u61C9 point \u6216 asked","state":"talk|wrap|end"}`;
+{"heard":"\u5C0D\u65B9\u9019\u6BB5\u8A71\u7684\u91CD\u9EDE\uFF0C\u5305\u542B\u63D0\u5230\u7684\u6BCF\u4EF6\u5177\u9AD4\u7684\u4E8B","asked":"\u5C0D\u65B9\u554F\u4F60\u7684\u554F\u984C\uFF0C\u6C92\u6709\u5C31\u7A7A\u5B57\u4E32","point":"\u4F60\u8981\u63A5\u7684\u90A3\u4E00\u500B\u5177\u9AD4\u7D30\u7BC0","off":false,"say":"\u4F60\u8AAA\u7684\u8A71\uFF0C\u8981\u807D\u5F97\u51FA\u662F\u5728\u56DE\u61C9 point \u6216 asked","state":"talk|wrap|end"}`;
   return [
     { role: "system", content: base(r) },
     ...r.turns.flatMap((t) => [
@@ -1149,6 +1150,12 @@ function stateOf(r, pace, raw) {
   return pace === "free" && raw === "wrap" ? "wrap" : "talk";
 }
 __name(stateOf, "stateOf");
+function wandering(r, now) {
+  if (!now) return false;
+  const off2 = [...r.turns.slice(0, -1).map((t) => !!t.off), true];
+  return off2.slice(-3).filter(Boolean).length === 3 || off2.filter(Boolean).length >= 5;
+}
+__name(wandering, "wandering");
 var pairs = /* @__PURE__ */ __name((t) => new Set([...t.replace(/[^\p{L}\p{N}]/gu, "")].map((c, i, a) => c + (a[i + 1] ?? ""))), "pairs");
 function repeats(say, r) {
   const a = pairs(say);
@@ -1191,6 +1198,7 @@ function mockFeedback(r) {
 __name(mockFeedback, "mockFeedback");
 function mockTalk(r, pace) {
   const a = r.turns[r.turns.length - 1].a;
+  if (/笑話/.test(a)) return { say: "\u6E2C\u8A66\uFF1A\u6211\u5011\u5148\u56DE\u5230\u9762\u8A66\u3002", state: "talk", off: true };
   if (pace === "reverse") return /沒有/.test(a) ? { say: "\u6E2C\u8A66\uFF1A\u8B1D\u8B1D\u4F60\u4ECA\u5929\u904E\u4F86\u3002", state: "end" } : { say: "\u6E2C\u8A66\uFF1A\u9019\u500B\u4E4B\u5F8C\u6703\u518D\u8DDF\u4F60\u8AAA\u660E\uFF0C\u9084\u6709\u5176\u4ED6\u60F3\u554F\u7684\u55CE\uFF1F", state: "wrap" };
   if (pace === "wrap") return { say: "\u6E2C\u8A66\uFF1A\u5DEE\u4E0D\u591A\u4E86\uFF0C\u4F60\u6709\u6C92\u6709\u60F3\u554F\u6211\u7684\uFF1F", state: "wrap" };
   return { say: `\u6E2C\u8A66\uFF1A\u4F60\u525B\u525B\u8AAA\u300C${a.slice(0, 20)}\u300D\uFF0C\u53EF\u4EE5\u591A\u8AAA\u4E00\u9EDE\u55CE\uFF1F`, state: "talk" };
@@ -1296,7 +1304,7 @@ function parseTurn(b) {
   const s = b.setup ?? {};
   const turns = (Array.isArray(b.turns) ? b.turns : []).slice(0, LIMITS.turns).map((t) => {
     const x = t ?? {};
-    return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), reverse: x.reverse === true };
+    return { q: clean(x.q, LIMITS.question), a: clean(x.a, LIMITS.answer), reverse: x.reverse === true, off: x.off === true };
   });
   return { profile: parseProfile(b.profile), setup: { kind: s.kind === "hr" ? "hr" : "manager", style: s.style === "easy" || s.style === "strict" ? s.style : "normal" }, turns };
 }
@@ -1391,6 +1399,7 @@ var CLOSING = {
   manager: "\u597D\uFF0C\u90A3\u4ECA\u5929\u5C31\u5148\u804A\u5230\u9019\u908A\u3002\u8B1D\u8B1D\u4F60\u7279\u5730\u904E\u4F86\uFF0C\u5F8C\u7E8C\u6709\u7D50\u679C\uFF0C\u4EBA\u8CC7\u6703\u518D\u8DDF\u4F60\u806F\u7D61\u3002",
   hr: "\u597D\uFF0C\u90A3\u4ECA\u5929\u5C31\u5148\u5230\u9019\u908A\u3002\u8B1D\u8B1D\u4F60\u7279\u5730\u904E\u4F86\uFF0C\u5F8C\u7E8C\u6709\u7D50\u679C\u6211\u6703\u518D\u8DDF\u4F60\u806F\u7D61\u3002"
 };
+var OFF_TOPIC = "\u770B\u8D77\u4F86\u4ECA\u5929\u4E0D\u592A\u9069\u5408\u7E7C\u7E8C\u9762\u8A66\uFF0C\u6211\u5011\u5C31\u5148\u5230\u9019\u908A\u3002\u7B49\u4F60\u6E96\u5099\u597D\uFF0C\u6B61\u8FCE\u518D\u904E\u4F86\u804A\u3002";
 var UNSURE = "\u9019\u500B\u6211\u73FE\u5728\u6C92\u8FA6\u6CD5\u8DDF\u4F60\u78BA\u5B9A\uFF0C\u4E4B\u5F8C\u6703\u518D\u8DDF\u4F60\u8AAA\u660E\u3002\u9084\u6709\u5176\u4ED6\u60F3\u554F\u7684\u55CE\uFF1F";
 async function nextTurn(r, env2) {
   const mock = env2.MOCK === "1";
@@ -1402,13 +1411,14 @@ async function nextTurn(r, env2) {
   const bad = /* @__PURE__ */ __name((t) => !t || (pace === "reverse" ? inventsFacts(t, r.profile.job) : repeats(t, r)), "bad");
   const go = /* @__PURE__ */ __name(async () => {
     const raw = mock ? mockTalk(r, pace) : await chat(env2, talkMessages(r, pace), 600, 0.8);
-    return { say: spoken(str(raw.say)), state: stateOf(r, pace, raw.state) };
+    return { say: spoken(str(raw.say)), state: stateOf(r, pace, raw.state), off: raw.off === true };
   }, "go");
   let x = await go();
-  if (bad(x.say)) x = await go();
+  if (wandering(r, x.off)) return { done: true, closing: OFF_TOPIC };
+  if (bad(x.say) && !x.off) x = await go();
   if (x.state === "end") return { done: true, closing: bad(x.say) ? CLOSING[r.setup.kind] : x.say };
   const spare = pace === "reverse" ? UNSURE : "\u55EF\uFF0C\u9019\u90E8\u5206\u4F60\u53EF\u4EE5\u518D\u591A\u8DDF\u6211\u8AAA\u4E00\u9EDE\u55CE\uFF1F";
-  return { done: false, question: (pace === "reverse" ? bad(x.say) : !x.say) ? spare : x.say, reverse: x.state === "wrap" };
+  return { done: false, question: (pace === "reverse" ? bad(x.say) : !x.say) ? spare : x.say, reverse: x.state === "wrap", off: x.off };
 }
 __name(nextTurn, "nextTurn");
 async function report2(r, env2) {

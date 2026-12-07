@@ -24,7 +24,7 @@ export function saveAttempt(qid: string, a: Attempt) {
   store.set('attempts', all);
 }
 
-export interface InterviewRecord { id: string; at: number; profile: Profile; setup: InterviewSetup; turns: Turn[]; report: InterviewReport; /** 每題回答幾秒（舊紀錄沒有） */ secs?: number[] }
+export interface InterviewRecord { id: string; at: number; profile: Profile; setup: InterviewSetup; turns: Turn[]; report: InterviewReport; /** 每題回答幾秒（舊紀錄沒有） */ secs?: number[]; /** 面試官的聲音與頭像（舊紀錄沒有） */ gender?: 'f' | 'm' }
 export const loadInterviews = (): InterviewRecord[] => store.get<InterviewRecord[]>('records', []);
 export const interviewOf = (id: string) => loadInterviews().find((r) => r.id === id);
 export function saveInterview(r: InterviewRecord) {

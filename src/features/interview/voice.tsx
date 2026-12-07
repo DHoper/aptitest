@@ -1,16 +1,30 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconMicrophone, IconPlayerStopFilled } from '@tabler/icons-react';
 import { useVoice } from './speech';
+import type { Gender } from './interviewer';
 
 /* ------------------------------------------------------------------
  * 朗讀（面試官說話）
  * ------------------------------------------------------------------ */
 export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
 
-/** 挑最自然的中文語音，台灣口音優先 */
-function bestVoice(): SpeechSynthesisVoice | undefined {
-  const rank = (v: SpeechSynthesisVoice) => (/TW/i.test(v.lang) ? 0 : 10) + (/natural|neural|premium|enhanced/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2);
-  return speechSynthesis.getVoices().filter((v) => /^zh[-_](TW|CN)/i.test(v.lang)).sort((a, b) => rank(a) - rank(b))[0];
+// 語音清單是非同步載入的，先要一次，第一句話才選得到
+if (ttsSupported) speechSynthesis.getVoices();
+
+/* 各系統中文語音的名字（Windows、Edge、macOS、iOS）。手機常常只有一個、名字也看不出性別 */
+const MALE = /yunjhe|yun-?jhe|zhiwei|yunxi|yunyang|yunjian|yunxia|kangkang|\bmale\b|雲哲|云哲|志威|男/i;
+const FEMALE = /hsiao|hanhan|yating|meijia|mei-jia|xiaoxiao|xiaoyi|huihui|yaoyao|tingting|ting-ting|\bfemale\b|曉|晓|美佳|雅婷|涵涵|婷婷|女/i;
+
+/** 挑聲音：先看性別，再看台灣口音與自然度。找不到對應性別時用音高調整 */
+function pickVoice(gender: Gender): { voice?: SpeechSynthesisVoice; pitch: number } {
+  const want = gender === 'm' ? MALE : FEMALE;
+  const other = gender === 'm' ? FEMALE : MALE;
+  const tw = (v: SpeechSynthesisVoice) => /TW/i.test(v.lang);
+  const rank = (v: SpeechSynthesisVoice) => (tw(v) ? 0 : 10) + (want.test(v.name) ? 0 : other.test(v.name) ? 30 : 4) + (/natural|neural|premium|enhanced/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2);
+  const voice = speechSynthesis.getVoices().filter((v) => /^(zh|cmn)[-_](Hant[-_])?(TW|CN)/i.test(v.lang)).sort((a, b) => rank(a) - rank(b))[0];
+  const exact = !!voice && want.test(voice.name);
+  // 看不出性別的多半是女聲
+  return { voice, pitch: exact ? 1 : gender === 'm' ? 0.6 : voice && MALE.test(voice.name) ? 1.4 : 1 };
 }
 
 let current = 0;
@@ -23,11 +37,11 @@ export const stopSpeaking = () => {
 };
 
 /** 一句一句唸（長句在 Chrome 會中斷）。唸完、被打斷或無法朗讀時結束 */
-export async function speak(text: string): Promise<void> {
+export async function speak(text: string, gender: Gender): Promise<void> {
   if (!ttsSupported) return;
   stopSpeaking();
   const id = current;
-  const voice = bestVoice();
+  const { voice, pitch } = pickVoice(gender);
   for (const part of text.match(/[^。！？!?]+[。！？!?]*/g) ?? [text]) {
     const ok = await new Promise<boolean>((resolve) => {
       // 有些瀏覽器不會觸發 onend，依字數設上限
@@ -37,6 +51,7 @@ export async function speak(text: string): Promise<void> {
       u.lang = 'zh-TW';
       if (voice) u.voice = voice;
       u.rate = 1.05;
+      u.pitch = pitch;
       u.onend = () => end(true);
       u.onerror = () => end(false);
       interrupt = () => end(false);

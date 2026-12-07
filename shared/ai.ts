@@ -55,6 +55,8 @@ export interface Turn {
   a: string;
   /** 面試官已經開始收尾，換求職者提問 */
   reverse?: boolean;
+  /** 這次回答和面試完全無關（由後端判斷，前端原樣帶回） */
+  off?: boolean;
 }
 
 export interface InterviewSetup {
@@ -71,7 +73,7 @@ export interface TurnRequest {
 
 export type TurnResponse =
   | { done: true; /** 面試官的結語 */ closing: string }
-  | { done: false; question: string; reverse: boolean };
+  | { done: false; question: string; reverse: boolean; /** 剛剛那次回答和面試無關 */ off?: boolean };
 
 export interface ReportRequest {
   profile: Profile;

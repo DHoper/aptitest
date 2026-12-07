@@ -19,7 +19,7 @@ function Lobby({ settings, onEnter, onVoice }: { settings: Settings; onEnter: ()
   return (
     <section className="panel grid gap-6 p-5 md:p-8">
       <div className="flex items-center gap-4">
-        <span className="iv-frame size-24 shrink-0"><Interviewer kind={settings.kind} /></span>
+        <span className="iv-frame size-24 shrink-0"><Interviewer gender={settings.gender} /></span>
         <div>
           <h2 className="text-xl font-bold">{k.who}準備好了</h2>
           <p className="mt-0.5 text-muted">{k.title}・{STYLES[settings.style].name}風格</p>
@@ -42,7 +42,7 @@ function Lobby({ settings, onEnter, onVoice }: { settings: Settings; onEnter: ()
               <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={settings.voice} onChange={(e) => onVoice(e.target.checked)} />
               <span className="font-semibold">面試官用語音說話</span>
             </label>
-            <button type="button" className="btn btn-sm bg-base-100" onClick={() => speak('你好，聽得到我的聲音嗎？')}><IconVolume size={16} />試聽</button>
+            <button type="button" className="btn btn-sm bg-base-100" onClick={() => speak(`你好，我是${k.who}，聽得到我的聲音嗎？`, settings.gender)}><IconVolume size={16} />試聽</button>
           </div>
         )}
       </div>
@@ -100,7 +100,7 @@ export function InterviewRun() {
   /** 面試官說話，說完（或被略過）就輪到求職者 */
   const say = async (text: string) => {
     setPhase('speaking');
-    if (voice.current) await speak(text);
+    if (voice.current) await speak(text, settings.gender);
     if (alive.current && !ending.current) setPhase('answering');
   };
   const ask = async (list: Turn[]) => {
@@ -109,6 +109,7 @@ export function InterviewRun() {
     try {
       const r = await getTurn({ profile, setup, turns: list });
       if (!alive.current || ending.current) return;
+      if (!r.done && r.off) { list = list.map((t, i) => (i === list.length - 1 ? { ...t, off: true } : t)); setTurns(list); }
       if (r.done) { finish(list, r.closing); return; }
       setQ({ text: r.question, reverse: r.reverse });
       say(r.question);
@@ -121,10 +122,10 @@ export function InterviewRun() {
     retry.current = () => finish(list);
     if (closing) setQ({ text: closing, reverse: false });
     try {
-      const [report] = await Promise.all([getReport({ profile, setup, turns: list }), closing && voice.current ? speak(closing) : undefined]);
+      const [report] = await Promise.all([getReport({ profile, setup, turns: list }), closing && voice.current ? speak(closing, settings.gender) : undefined]);
       if (!alive.current) return;
       const id = `i${Date.now()}`;
-      saveInterview({ id, at: Date.now(), profile, setup, turns: list, report, secs: secs.current });
+      saveInterview({ id, at: Date.now(), profile, setup, turns: list, report, secs: secs.current, gender: settings.gender });
       AUDIO.set(id, audios.current);
       finished.current = true;
       navigate(`/interview/report/${id}`, { replace: true });
@@ -169,7 +170,7 @@ export function InterviewRun() {
       ) : (
         <div className="grid gap-4">
           <section className={`room room-${mood}`}>
-            <span className="iv-frame room-face"><Interviewer kind={settings.kind} mood={mood} /></span>
+            <span className="iv-frame room-face"><Interviewer gender={settings.gender} mood={mood} /></span>
             <p className="text-sm"><b>{k.who}</b><span className="ml-2 text-muted" role="status">{status}</span></p>
             <div className="room-line" aria-live="polite">
               {phase === 'thinking' ? <span className="thinking" aria-hidden><span /><span /><span /></span> : <p className="text-lg leading-relaxed font-semibold md:text-xl">{q?.text}</p>}

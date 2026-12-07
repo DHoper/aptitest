@@ -11,8 +11,11 @@ export const STYLES: Record<InterviewStyle, { name: string; desc: string }> = {
   strict: { name: '嚴謹', desc: '聽到模糊的地方會問清楚。' },
 };
 
-export interface Settings { kind: InterviewKind; style: InterviewStyle; voice: boolean }
-const DEFAULT: Settings = { kind: 'manager', style: 'normal', voice: true };
+export type Gender = 'f' | 'm';
+export const GENDERS: Record<Gender, string> = { f: '女聲', m: '男聲' };
+
+export interface Settings { kind: InterviewKind; style: InterviewStyle; gender: Gender; voice: boolean }
+const DEFAULT: Settings = { kind: 'manager', style: 'normal', gender: 'f', voice: true };
 export const loadSettings = (): Settings => ({ ...DEFAULT, ...prefs.get<Partial<Settings>>('interview', {}) });
 export const saveSettings = (s: Settings) => prefs.set('interview', s);
 
@@ -22,8 +25,8 @@ export const AUDIO = new Map<string, (string | null)[]>();
 export type Mood = 'idle' | 'speaking' | 'listening' | 'thinking';
 
 /** 面試官頭像（線條風格）。說話時嘴巴會動，聽的時候點頭，思考時看向旁邊 */
-export function Interviewer({ kind, mood = 'idle', className = '' }: { kind: InterviewKind; mood?: Mood; className?: string }) {
-  const boss = kind === 'manager';
+export function Interviewer({ gender, mood = 'idle', className = '' }: { gender: Gender; mood?: Mood; className?: string }) {
+  const boss = gender === 'm';
   return (
     <svg viewBox="0 0 160 160" className={`iv iv-${mood} ${className}`} aria-hidden fill="none" stroke="#1c1c1c" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
       <path d="M18 160c2-28 22-40 44-44h36c22 4 42 16 44 44z" fill={boss ? '#5b7cfa' : '#ff8a5b'} />

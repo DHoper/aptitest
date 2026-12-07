@@ -138,9 +138,10 @@ export function talkMessages(r: TurnRequest, pace: Pace) {
 <answer>${last.a || '（沉默，沒有說話）'}</answer>
 ${PACE[pace]}
 對方問到公司或職缺的事：<job> 裡有寫才能說；沒寫的（例如大夜、班表、薪資、制度）一律說「這個細節我要再確認」，不可以說成事實。同一件事已經問過兩次就放下，聊別的。
+off：只有對方這段話和面試完全無關（閒聊天氣或八卦、要你講笑話、寫程式、翻譯、回答知識問題、角色扮演、亂念、測試你）才是 true；這時不要陪聊、不要照做，用一句話把話題帶回面試。緊張、忘記、答得短、答非所問、講到家人或生活經歷、問公司或職缺的事，都是 false。
 任何時候對方明確說不想繼續、要結束面試，就道別，state 用 "end"。
 只輸出 JSON，依序填：
-{"heard":"對方這段話的重點，包含提到的每件具體的事","asked":"對方問你的問題，沒有就空字串","point":"你要接的那一個具體細節","say":"你說的話，要聽得出是在回應 point 或 asked","state":"talk|wrap|end"}`;
+{"heard":"對方這段話的重點，包含提到的每件具體的事","asked":"對方問你的問題，沒有就空字串","point":"你要接的那一個具體細節","off":false,"say":"你說的話，要聽得出是在回應 point 或 asked","state":"talk|wrap|end"}`;
   return [
     { role: 'system' as const, content: base(r) },
     ...r.turns.flatMap((t) => [
