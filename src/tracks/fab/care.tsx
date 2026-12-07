@@ -15,9 +15,9 @@ export function matchQ(rng: Rng, level: Level = 2): Question {
     if (wrong.size < 3) continue;
     const { items, answer } = assemble(rng, a, [...wrong], String);
     return {
-      id: qid('match'), dim: 'speed', type: '比對作業', level, prompt: '下列哪一個選項與題目完全相同？', layout: 'row',
+      id: qid('match'), dim: 'speed', type: '比對作業', level, prompt: '下列哪一個選項與題目完全相同？', layout: 'list',
       stem: <div className="pairs pairs-one"><span>{a}</span></div>,
-      options: items.map(String), optionKeys: items.map(String), answer,
+      options: items.map((x) => <span key={x} className="code-text">{x}</span>), optionKeys: items.map(String), answer,
       explain: `題目是「${a}」，其餘選項各有一個字不同或順序對調。`,
     };
   }

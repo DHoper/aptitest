@@ -45,7 +45,7 @@ export function PracticeHub() {
   if (section && !def) return <NotFoundPage />;
   if (!def) return null;
 
-  const start = `/tests/practice/${def.key}/${lv}`;
+  const start = `/tests/practice/${def.key}/${def.fixedLevel ?? lv}`;
   const cta = <Link to={start} className="btn btn-primary"><IconPlayerPlay size={18} />開始練習・{def.practice} 題</Link>;
   const pick = (k: string) => { prefs.set('section', k); navigate(`/tests/practice/${k}`); };
 
@@ -111,9 +111,15 @@ function Detail({ sectionKey, lv, setLv, start }: { sectionKey: string; lv: Leve
           {def.types.map((t) => <span key={t} className="badge badge-ghost border-line">{t}</span>)}
         </div>
         <div className="mt-5 flex flex-wrap items-center gap-x-4 gap-y-2 border-t-2 border-line pt-5">
-          <span className="text-[0.9375rem] font-semibold">難度</span>
-          <Segmented label="練習難度" value={String(lv)} onChange={(v) => setLv(Number(v) as Level)} items={([1, 2, 3] as Level[]).map((l) => ({ key: String(l), label: LEVEL_NAME[l] }))} />
-          <span className="text-sm text-muted">{LEVEL_DESC[lv]}</span>
+          {def.fixedLevel ? (
+            <span className="text-sm text-muted">這一項每題難度相同，測的是作答速度與正確率，沒有難度之分。</span>
+          ) : (
+            <>
+              <span className="text-[0.9375rem] font-semibold">難度</span>
+              <Segmented label="練習難度" value={String(lv)} onChange={(v) => setLv(Number(v) as Level)} items={([1, 2, 3] as Level[]).map((l) => ({ key: String(l), label: LEVEL_NAME[l] }))} />
+              <span className="text-sm text-muted">{LEVEL_DESC[lv]}</span>
+            </>
+          )}
           <Link to={start} className="btn btn-primary ml-auto hidden lg:inline-flex"><IconPlayerPlay size={18} />開始練習・{def.practice} 題</Link>
         </div>
       </Panel>

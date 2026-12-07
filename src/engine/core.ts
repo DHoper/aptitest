@@ -39,6 +39,8 @@ export interface SectionDef {
   minutes: number;
   /** 作答後自動跳下一題（速度型測驗） */
   autoAdvance?: boolean;
+  /** 只有一種難度的項目（例如比對速度：實際測驗每題難度相同，測的是速度與正確率），練習時不提供難度選擇 */
+  fixedLevel?: Level;
   /** 記憶題不能回頭 */
   noBack?: boolean;
   /** levels 長度等於題數，依序指定每一題的難度 */

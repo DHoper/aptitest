@@ -76,7 +76,7 @@ function Practice({ sectionKey, level }: { sectionKey: string; level: Level }) {
 
   const done = run.answers.slice(0, qi + (revealed ? 1 : 0));
   const correct = done.filter((a, i) => a === run.questions[i].answer).length;
-  const title = `${def.name}練習・${LEVEL_NAME[level]}`;
+  const title = def.fixedLevel ? `${def.name}練習` : `${def.name}練習・${LEVEL_NAME[level]}`;
   const slow = qSec > pace && !revealed;
   const isRight = revealed && selected === q.answer;
   // 答對後自動換題的等待時間：知覺速度題很短，其他題留時間看一眼解析

@@ -168,3 +168,53 @@ export function speak(text: string) {
 }
 export const stopSpeaking = () => { if (typeof speechSynthesis !== 'undefined') speechSynthesis.cancel(); };
 export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+
+/**
+ * 只用語音作答（模擬面試）：按下開始說話，辨識的文字顯示在下方，說完按停止。
+ * 不提供打字，比照實際面試要開口回答。
+ */
+export function VoiceAnswer({ value, onChange, onAudio, max, onListening }: {
+  value: string; onChange: (v: string) => void; onAudio?: (url: string) => void; max: number; onListening?: (on: boolean) => void;
+}) {
+  const live = useRef(value);
+  live.current = value;
+  const [startAt, setStartAt] = useState(0);
+  const [now, setNow] = useState(0);
+  const d = useDictation({
+    lang: 'zh', record: true, onAudio: (u) => onAudio?.(u),
+    onFinal: (t) => {
+      const cur = live.current;
+      const sep = cur && !/[\s，。！？、,.!?]$/.test(cur) ? '，' : '';
+      onChange((cur + sep + t).slice(0, max));
+    },
+  });
+  useEffect(() => { onListening?.(d.listening); }, [d.listening]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!d.listening) return;
+    const t = window.setInterval(() => setNow(Date.now()), 500);
+    return () => window.clearInterval(t);
+  }, [d.listening]);
+  const sec = d.listening ? Math.max(0, Math.floor((now - startAt) / 1000)) : 0;
+  const start = () => { setStartAt(Date.now()); setNow(Date.now()); d.start(); };
+
+  if (!d.supported) {
+    return <p className="text-center text-[0.9375rem] font-semibold text-error">語音作答需要使用 Chrome、Edge 或 Safari 瀏覽器。</p>;
+  }
+  return (
+    <div className="grid justify-items-center gap-4">
+      <button type="button" className={`voice-btn ${d.listening ? 'voice-on' : ''}`} onClick={d.listening ? d.stop : start} aria-pressed={d.listening} aria-label={d.listening ? '停止回答' : '開始回答'}>
+        {d.listening ? <IconPlayerStopFilled size={34} /> : <IconMicrophone size={34} />}
+      </button>
+      <p className="text-[0.9375rem] font-semibold tabular-nums" role="status">
+        {d.listening ? <span className="text-error">回答中 {Math.floor(sec / 60)}:{String(sec % 60).padStart(2, '0')}・說完請按停止</span> : value ? '可以送出，或按麥克風繼續補充' : '按下麥克風開始回答'}
+      </p>
+      {(value || d.interim) && (
+        <div className="well w-full text-[0.9375rem] leading-relaxed">
+          {value}<span className="text-muted">{d.interim}</span>
+        </div>
+      )}
+      {value && !d.listening && <button type="button" className="btn btn-ghost btn-sm" onClick={() => { onChange(''); d.clearAudio(); }}>清除，重新回答</button>}
+      {d.error && <p className="text-sm text-error">{d.error}</p>}
+    </div>
+  );
+}

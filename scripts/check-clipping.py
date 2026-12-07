@@ -21,6 +21,11 @@ JS = '''() => {
       break;
     }
   }
+  // 選項文字不能超出選項框
+  for (const o of document.querySelectorAll('.opt')) {
+    const b = o.getBoundingClientRect();
+    for (const c of o.querySelectorAll('*')) { const r = c.getBoundingClientRect(); if (r.width && (r.right > b.right + 1 || r.left < b.left - 1)) { out.push('選項文字超出：' + (o.textContent || '').slice(0, 20)); break; } }
+  }
   return [...new Set(out)].slice(0, 4);
 }'''
 
@@ -38,6 +43,16 @@ with sync_playwright() as p:
                 found = pg.evaluate(JS)
                 if found:
                     bad += 1; print(f'✗ {w}px {k} 範例 {i + 1}：{found}')
+        # 作答畫面：每個項目、每個難度各開幾次（題目隨機），含放大字級（手機設定字體較大時）
+        for k in KEYS:
+            for lv in (1, 2, 3):
+                for big in (False, True):
+                    for _ in range(3):
+                        pg.goto(f'http://localhost:4173/#/tests/practice/{k}/{lv}'); pg.wait_for_timeout(250)
+                        if big: pg.evaluate("document.documentElement.style.fontSize = '20px'"); pg.wait_for_timeout(100)
+                        found = pg.evaluate(JS)
+                        if found:
+                            bad += 1; print(f'✗ {w}px 作答 {k}/{lv}{"（大字）" if big else ""}：{found}'); break
         pg.close()
     b.close()
 print('全部通過' if not bad else f'共 {bad} 處被裁切')

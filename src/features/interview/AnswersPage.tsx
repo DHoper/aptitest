@@ -99,30 +99,12 @@ function Practice({ q, profile, onSaved }: { q: InterviewQ; profile: Profile; on
           {q.kinds.map((k) => <span key={k} className="badge badge-ghost badge-sm border-line">{KIND_NAME[k]}常問</span>)}
         </div>
         <h2 className="mt-2 text-xl leading-snug font-bold md:text-2xl">{q.q}</h2>
-        <div className="well mt-4">
-          <p className="text-sm font-semibold text-muted">面試官想確認的事</p>
-          <p className="mt-1 text-[0.9375rem] leading-relaxed">{q.intent}</p>
-        </div>
-        <details className="group mt-3">
-          <summary className="inline-flex items-center gap-1 text-sm font-semibold text-primary">回答方式與常見地雷<IconChevronRight size={16} className="transition-transform group-open:rotate-90" /></summary>
-          <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            <div>
-              <p className="text-sm font-semibold">回答方式</p>
-              <ul className="mt-1.5 space-y-1.5">{q.tips.map((t) => <li key={t} className="flex gap-2 text-[0.9375rem] leading-relaxed"><IconCheck size={18} className="mt-1 shrink-0 text-success" />{t}</li>)}</ul>
-            </div>
-            <div>
-              <p className="text-sm font-semibold">常見地雷</p>
-              <ul className="mt-1.5 space-y-1.5">{q.avoid.map((t) => <li key={t} className="flex gap-2 text-[0.9375rem] leading-relaxed"><IconAlertTriangle size={18} className="mt-1 shrink-0 text-error" />{t}</li>)}</ul>
-            </div>
-          </div>
-        </details>
+        <Guide q={q} />
       </Panel>
 
       <Panel title="你的回答">
-        {!aiReady && <p className="well mb-3 text-sm">AI 回饋尚未開放。你仍可以先寫下回答，參考上方的回答方式自我檢查。</p>}
         <AnswerBox value={answer} onChange={setAnswer} lang={q.lang === 'en' ? 'en' : 'zh'} max={LIMITS.answer} disabled={busy}
           placeholder={q.lang === 'en' ? 'Type or speak your answer in English.' : undefined} />
-        <p className="mt-2 text-xs text-muted">送出的回答與應徵資料會傳給 AI 產生回饋，不會用於其他用途。</p>
         {err && <p className="mt-2 text-sm text-error" role="alert">{err}</p>}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <button type="button" className="btn btn-primary" onClick={submit} disabled={busy || !aiReady}><IconSend size={18} />取得 AI 回饋</button>
@@ -193,6 +175,35 @@ function FeedbackView({ a, onUse }: { a: Attempt; onUse: (text: string) => void 
           <ul className="space-y-2">{f.followups.map((t) => <li key={t} className="flex gap-2 text-[0.9375rem] leading-relaxed"><span className="font-bold text-primary">Q</span>{t}</li>)}</ul>
         </Panel>
       )}
+    </div>
+  );
+}
+
+type GuideKey = 'intent' | 'tips' | 'avoid';
+/** 作答提示：面試官想確認的事、回答方式、要避免的說法，一次看一項 */
+function Guide({ q }: { q: InterviewQ }) {
+  const [k, setK] = useState<GuideKey>('intent');
+  const tabs: { key: GuideKey; label: string }[] = [{ key: 'intent', label: '面試官想確認' }, { key: 'tips', label: '回答方式' }, { key: 'avoid', label: '要避免' }];
+  return (
+    <div className="mt-4 overflow-hidden rounded-field border-2 border-line">
+      <div className="chips border-b-2 border-line bg-base-200/60 !px-2 py-2" role="tablist" aria-label="作答提示">
+        {tabs.map((t) => (
+          <button key={t.key} type="button" role="tab" aria-selected={k === t.key} className={`chip ${k === t.key ? 'chip-on' : ''}`} onClick={() => setK(t.key)}>{t.label}</button>
+        ))}
+      </div>
+      <div key={k} className="enter px-4 py-3.5 text-[0.9375rem] leading-relaxed">
+        {k === 'intent' && <p>{q.intent}</p>}
+        {k !== 'intent' && (
+          <ul className="space-y-2">
+            {(k === 'tips' ? q.tips : q.avoid).map((t) => (
+              <li key={t} className="flex gap-2.5">
+                {k === 'tips' ? <IconCheck size={18} className="mt-1 shrink-0 text-success" stroke={2.4} /> : <IconAlertTriangle size={18} className="mt-1 shrink-0 text-error" />}
+                <span>{t}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </div>
   );
 }

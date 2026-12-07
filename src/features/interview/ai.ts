@@ -9,7 +9,7 @@ export const aiReady = !!AI_ENDPOINT;
 export class AiError extends Error {}
 
 async function post<T>(path: string, body: unknown): Promise<T> {
-  if (!aiReady) throw new AiError('AI 回饋尚未開放。');
+  if (!aiReady) throw new AiError('無法連線，請稍後再試。');
   let res: Response;
   try {
     res = await fetch(`${AI_ENDPOINT}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });

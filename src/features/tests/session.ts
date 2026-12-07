@@ -56,7 +56,7 @@ export function createPractice(sectionKey: string, level: Level): Session | null
   if (!def) return null;
   const rng = new Rng(seed());
   return {
-    id: `p${Date.now()}`, mode: 'practice', label: `${def.name}練習・${LEVEL_NAME[level]}`, level, startedAt: Date.now(),
+    id: `p${Date.now()}`, mode: 'practice', label: def.fixedLevel ? `${def.name}練習` : `${def.name}練習・${LEVEL_NAME[level]}`, level, startedAt: Date.now(),
     sections: [newRun(def, buildSection(def, rng, levelsFor(def.practice, single(level))))],
   };
 }

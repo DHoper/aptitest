@@ -168,7 +168,7 @@ export function LandingPage() {
       {/* 功能 */}
       <section id="features" className="land-section">
         <div className="land-inner">
-          <LandHead eyebrow="功能" title="從投履歷到面試" text="目前開放筆試的完整練習，履歷與面試的功能陸續推出。" />
+          <LandHead eyebrow="功能" title="從投履歷到面試" />
           <div className="mt-8 grid gap-5 lg:grid-cols-3">
             {FEATURES_BY_STAGE.map(({ stage, features }, i) => (
               <div key={stage.key} className="panel p-5 md:p-6">

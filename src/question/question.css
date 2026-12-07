@@ -282,3 +282,8 @@
   border-color: var(--color-primary);
   transform: scale(1.15);
 }
+
+/* 選項文字一律可以換行，不會超出選項框或壓到 A、B、C 標號 */
+.opt > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+/* 比對用的英數字串：等寬字、加大字距，方便逐字比對 */
+.code-text { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 1.0625rem; font-weight: 600; letter-spacing: 0.12em; }

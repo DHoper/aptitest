@@ -110,7 +110,7 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
     build: (rng, levels) => byGroups(rng, levels, [[6, punchQ], [7, cubeFoldQ], [7, cubeUnfoldQ]]),
   },
   {
-    key: 'speed', name: '知覺速度', summary: '快速比對數字與文字的異同，又稱細心度測驗。題數多、時間短。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true,
+    key: 'speed', name: '知覺速度', summary: '快速比對數字與文字的異同，又稱細心度測驗。題數多、時間短。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true, fixedLevel: 2,
     build: (rng, levels) => eachLevel(rng, levels, (r, lv) => (r.next() < 0.5 ? proofQ(r, lv) : compareQ(r, lv)), false),
   },
   {
@@ -157,6 +157,7 @@ export function levelsFor(n: number, mix: Mix): Level[] {
 export const single = (lv: Level): Mix => ({ 1: lv === 1 ? 1 : 0, 2: lv === 2 ? 1 : 0, 3: lv === 3 ? 1 : 0 });
 
 export function buildSection(def: SectionDef, rng: Rng, levels: Level[]): Question[] {
+  if (def.fixedLevel) levels = levels.map(() => def.fixedLevel!);
   const qs = def.build(rng, levels);
   if (qs.length !== levels.length) throw new Error(`${def.name} 題數 ${qs.length} ≠ ${levels.length}`);
   return qs;

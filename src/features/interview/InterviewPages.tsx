@@ -1,15 +1,15 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
-import { IconMicrophone, IconPlayerPlay, IconRefresh, IconSend, IconVolume, IconVolumeOff } from '@tabler/icons-react';
+import { IconPlayerPlay, IconRefresh, IconSend, IconVolume, IconVolumeOff } from '@tabler/icons-react';
 import { LIMITS, type InterviewKind, type InterviewSetup, type Turn } from '../../../shared/ai';
 import { prefs } from '../../core/prefs';
 import { Empty, Page, Panel } from '../../ui/page';
 import { Segmented } from '../../ui/layout';
-import { ConfirmDialog, FocusLayout, TimerBadge, useCountdown } from '../tests/Runner';
+import { ConfirmDialog, FocusLayout } from '../tests/Runner';
 import { NotFoundPage } from '../../shell/pages';
 import { aiReady, AiError, getReport, getTurn } from './ai';
 import { interviewOf, loadInterviews, loadProfile, saveInterview } from './store';
-import { AnswerBox, speak, stopSpeaking, ttsSupported } from './speech';
+import { speak, speechSupported, stopSpeaking, ttsSupported, VoiceAnswer } from './speech';
 import { CopyButton, DimList, Dots, ProfileBar, profileLine, scoreWord, Thinking, useProfile } from './ui';
 import interviewScene from '../../assets/scenes/interview.webp';
 
@@ -17,8 +17,8 @@ const KINDS: Record<InterviewKind, { name: string; desc: string }> = {
   manager: { name: '主管面試', desc: '用人單位主管：過去經歷與做法、工作內容的理解、遇到問題怎麼處理。' },
   hr: { name: '人資面試', desc: '人資：求職動機、穩定度、離職原因、團隊合作、輪班加班等工作條件。' },
 };
-interface Settings { kind: InterviewKind; total: number; seconds: number; voice: boolean }
-const DEFAULT: Settings = { kind: 'manager', total: 5, seconds: 120, voice: true };
+interface Settings { kind: InterviewKind; total: number; voice: boolean }
+const DEFAULT: Settings = { kind: 'manager', total: 5, voice: true };
 const loadSettings = (): Settings => ({ ...DEFAULT, ...prefs.get<Partial<Settings>>('interview', {}) });
 
 /** 這次開啟頁面時的錄音，依面試紀錄保存（重新整理後不保留） */
@@ -32,31 +32,24 @@ export function InterviewHome() {
   const [s, setS] = useState<Settings>(loadSettings);
   const set = (x: Partial<Settings>) => { const n = { ...s, ...x }; setS(n); prefs.set('interview', n); };
   const records = loadInterviews();
-  const cta = <Link to="/interview/run" className={`btn btn-primary ${aiReady ? '' : 'btn-disabled'}`} aria-disabled={!aiReady}><IconPlayerPlay size={18} />開始面試</Link>;
+  const ok = aiReady && speechSupported;
+  const cta = <Link to="/interview/run" className={`btn btn-primary ${ok ? '' : 'btn-disabled'}`} aria-disabled={!ok} tabIndex={ok ? undefined : -1}><IconPlayerPlay size={18} />開始面試</Link>;
 
   return (
     <Page title="模擬面試" sub="AI 擔任面試官，依你的應徵職務提問並追問，結束後提供逐題回饋。" cta={cta}>
       <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_20rem] lg:gap-6">
         <Panel title="面試設定">
           <ProfileBar profile={profile} onChange={setProfile} />
-          {!profile.role && <p className="mt-2 text-sm text-muted">填寫應徵職務後，面試官會依職務提問。</p>}
           <div className="mt-5 grid gap-5">
             <div>
               <p className="mb-1.5 text-[0.9375rem] font-semibold">面試類型</p>
               <Segmented label="面試類型" value={s.kind} onChange={(k) => set({ kind: k })} items={(Object.keys(KINDS) as InterviewKind[]).map((k) => ({ key: k, label: KINDS[k].name }))} />
               <p className="mt-1.5 text-sm text-muted">{KINDS[s.kind].desc}</p>
             </div>
-            <div className="grid gap-5 sm:grid-cols-2">
-              <div>
-                <p className="mb-1.5 text-[0.9375rem] font-semibold">題數</p>
-                <Segmented label="題數" value={String(s.total)} onChange={(v) => set({ total: Number(v) })} items={[3, 5, 8].map((n) => ({ key: String(n), label: `${n} 題` }))} />
-                <p className="mt-1.5 text-sm text-muted">不含追問，約 {s.total * 3}～{s.total * 4} 分鐘。</p>
-              </div>
-              <div>
-                <p className="mb-1.5 text-[0.9375rem] font-semibold">每題作答時間</p>
-                <Segmented label="每題作答時間" value={String(s.seconds)} onChange={(v) => set({ seconds: Number(v) })} items={[60, 120, 180].map((n) => ({ key: String(n), label: `${n / 60} 分鐘` }))} />
-                <p className="mt-1.5 text-sm text-muted">時間到自動送出目前的回答。</p>
-              </div>
+            <div>
+              <p className="mb-1.5 text-[0.9375rem] font-semibold">題數</p>
+              <Segmented label="題數" value={String(s.total)} onChange={(v) => set({ total: Number(v) })} items={[3, 5, 8].map((n) => ({ key: String(n), label: `${n} 題` }))} />
+              <p className="mt-1.5 text-sm text-muted">不含追問，約 {s.total * 3}～{s.total * 4} 分鐘。</p>
             </div>
             {ttsSupported && (
               <label className="flex cursor-pointer items-center gap-3">
@@ -65,12 +58,8 @@ export function InterviewHome() {
               </label>
             )}
           </div>
-          <ul className="well mt-5 list-disc space-y-1 pl-9 text-sm leading-relaxed text-ink/80">
-            <li>建議用「語音作答」直接說，比較接近真實面試；說完的文字可以修改後再送出。</li>
-            <li>面試中途離開不會保留紀錄。</li>
-            <li>回答內容與應徵資料會傳給 AI 產生問題與回饋，不會用於其他用途。</li>
-          </ul>
-          {!aiReady && <p className="mt-4 text-sm font-semibold text-error">AI 面試官尚未開放。</p>}
+          <p className="well mt-5 text-sm leading-relaxed text-ink/80">比照實際面試，以語音回答，每題說完按停止再送出。</p>
+          {!speechSupported && <p className="mt-3 text-sm font-semibold text-error">語音作答需要使用 Chrome、Edge 或 Safari 瀏覽器。</p>}
         </Panel>
 
         <Panel title="面試紀錄" bodyClass={records.length ? 'flush' : ''}>
@@ -114,7 +103,7 @@ export function InterviewRun() {
   const [err, setErr] = useState('');
   const [leaving, setLeaving] = useState(false);
   const [voice, setVoice] = useState(settings.voice);
-  const [endAt, setEndAt] = useState<number | null>(null);
+  const [recording, setRecording] = useState(false);
   const audios = useRef<(string | null)[]>([]);
   const finished = useRef(false);
   const retry = useRef<() => void>(() => {});
@@ -130,14 +119,13 @@ export function InterviewRun() {
       setQ({ text: r.question, followUp: r.followUp });
       setAnswer('');
       setPhase('answering');
-      setEndAt(Date.now() + settings.seconds * 1000);
       if (voice) speak(r.question);
     } catch (e) {
       setErr(e instanceof AiError ? e.message : '連線發生問題。'); setPhase('error');
     }
   };
   const finish = async (list: Turn[]) => {
-    setPhase('report'); setEndAt(null); setErr('');
+    setPhase('report'); setErr('');
     retry.current = () => finish(list);
     try {
       const report = await getReport({ profile, setup, turns: list });
@@ -156,17 +144,13 @@ export function InterviewRun() {
     const list = [...turns, { q: q.text, a: answer.trim(), followUp: q.followUp }];
     audios.current[turns.length] ??= null;
     setTurns(list);
-    setEndAt(null);
     ask(list);
   };
-  const live = useRef(submit);
-  live.current = submit;
-  const left = useCountdown(phase === 'answering' ? endAt : null, () => live.current());
 
   useEffect(() => { ask([]); return () => stopSpeaking(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const mainNo = turns.filter((t) => !t.followUp).length + (q && !q.followUp && phase !== 'report' ? 1 : 0);
-  if (!aiReady) return <NotFoundPage />;
+  if (!aiReady || !speechSupported) return <NotFoundPage />;
 
   return (
     <FocusLayout
@@ -175,7 +159,6 @@ export function InterviewRun() {
       title={`模擬面試・${KINDS[settings.kind].name}`}
       sub={phase === 'report' ? '產生面試回饋中' : `第 ${Math.max(1, Math.min(mainNo, settings.total))} 題，共 ${settings.total} 題${q?.followUp ? '・追問' : ''}`}
       progress={turns.filter((t) => !t.followUp).length / settings.total}
-      right={phase === 'answering' ? <TimerBadge seconds={left} label="作答" warnBelow={20} /> : undefined}
       bottom={phase === 'answering' ? (
         <>
           {ttsSupported && (
@@ -183,8 +166,9 @@ export function InterviewRun() {
               {voice ? <IconVolume size={18} /> : <IconVolumeOff size={18} />}<span className="hidden sm:inline">{voice ? '朗讀中' : '朗讀'}</span>
             </button>
           )}
-          <span className="flex-1 text-center text-sm text-muted">{answer.trim() ? '' : '沒有回答也可以直接送出'}</span>
-          <button type="button" className="btn btn-primary min-w-32" onClick={submit}><IconSend size={18} />送出回答</button>
+          <span className="flex-1" />
+          <button type="button" className="btn btn-ghost" onClick={submit} disabled={recording}>略過</button>
+          <button type="button" className="btn btn-primary min-w-32" onClick={submit} disabled={recording || !answer.trim()}><IconSend size={18} />送出回答</button>
         </>
       ) : undefined}
     >
@@ -215,9 +199,8 @@ export function InterviewRun() {
         </div>
 
         {phase === 'answering' && q && (
-          <section className="panel enter p-4 md:p-5">
-            <p className="mb-2 flex items-center gap-1.5 text-sm font-semibold"><IconMicrophone size={16} />你的回答</p>
-            <AnswerBox key={turns.length} value={answer} onChange={setAnswer} max={LIMITS.answer} record onAudio={(u) => { audios.current[turns.length] = u; }} rows={6} />
+          <section className="panel enter p-5 md:p-6">
+            <VoiceAnswer key={turns.length} value={answer} onChange={setAnswer} max={LIMITS.answer} onListening={setRecording} onAudio={(u) => { audios.current[turns.length] = u; }} />
           </section>
         )}
 

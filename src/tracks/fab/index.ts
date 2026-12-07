@@ -38,7 +38,7 @@ const pattern: ExamSection = {
 };
 /** 細心度：找出與題目完全相同的選項。題數多於多數人能完成的量，測的是速度與正確率 */
 const care: ExamSection = {
-  key: 'care', name: '細心度', summary: '找出與題目完全相同的一組，並校對兩筆資料是否一致。題數多、時間短。', types: ['比對作業', '校對作業'], count: 100, minutes: 10, practice: 30, autoAdvance: true,
+  key: 'care', name: '細心度', summary: '找出與題目完全相同的一組，並校對兩筆資料是否一致。題數多、時間短。', types: ['比對作業', '校對作業'], count: 100, minutes: 10, practice: 30, autoAdvance: true, fixedLevel: 2,
   build: (rng, levels) => byGroups(rng, levels, [[7, matchQ], [3, proofQ]]),
 };
 
