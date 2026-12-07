@@ -36,6 +36,17 @@
 6. 讓網站連到這個網址：在 GitHub 專案的 Settings → Secrets and variables → Actions → Variables
    新增 `AI_ENDPOINT`，值是第 3 步的網址（結尾不要加 `/`），再到 Actions 重新執行 deploy。
 
+## 之後的更新：自動部署（不需要電腦）
+
+`.github/workflows/worker.yml` 會在 `worker/` 或 `shared/` 有改動、推上 `main` 時自動部署。只要設定一次：
+
+1. Cloudflare 後台 → 右上角頭像 → My Profile → API Tokens → Create Token → 選「Edit Cloudflare Workers」範本 → 帳號選你自己的 → 建立，複製權杖。
+2. GitHub 專案 → Settings → Secrets and variables → Actions → Secrets → New repository secret，
+   名稱 `CLOUDFLARE_API_TOKEN`，值貼上權杖。
+3. GitHub 專案 → Actions → worker → Run workflow，手動部署一次。
+
+DeepSeek 金鑰存在 Cloudflare，自動部署不會動到它。
+
 ## 調整
 
 - 換模型：`wrangler.toml` 的 `MODEL`（預設 `deepseek-flash`；`deepseek-v4-pro` 品質較好但較貴、較慢）。
