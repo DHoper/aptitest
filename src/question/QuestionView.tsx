@@ -31,7 +31,7 @@ export function QuestionView({ q, selected, onSelect, reveal, hideStudy }: {
 
   return (
     <div className="space-y-6">
-      <p className="text-lg leading-relaxed font-semibold">{q.prompt}</p>
+      <p className="text-[1.0625rem] leading-relaxed font-semibold md:text-lg">{q.prompt}</p>
       {q.note && <p className="text-sm text-muted">{q.note}</p>}
       {q.study && !hideStudy && (
         <div className="rounded-box border-2 border-dashed border-line p-5">

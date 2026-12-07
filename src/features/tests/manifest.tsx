@@ -2,6 +2,7 @@ import { IconClipboardCheck } from '@tabler/icons-react';
 import type { FeatureModule } from '../../core/types';
 import { TestsHome } from './TestsHome';
 import { SectionPage } from './SectionPage';
+import testsArt from '../../assets/icons/tests.webp';
 
 export const tests: FeatureModule = {
   id: 'tests',
@@ -10,6 +11,7 @@ export const tests: FeatureModule = {
   status: 'available',
   access: 'free',
   Icon: IconClipboardCheck,
+  illustration: testsArt,
   routes: [
     { index: true, element: <TestsHome /> },
     { path: ':section', element: <SectionPage /> },

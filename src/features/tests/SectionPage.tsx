@@ -22,7 +22,7 @@ function samples(key: string, seed: number): Question[] {
 function Sample({ q, n }: { q: Question; n: number }) {
   const [sel, setSel] = useState<number | null>(null);
   return (
-    <article className="card-line p-6 md:p-8">
+    <article className="card-line p-5 md:p-8">
       <div className="mb-5 flex items-center gap-2">
         <span className="badge badge-neutral">範例 {n}</span>
         <span className="badge badge-ghost border-line">{q.type}</span>
@@ -51,10 +51,12 @@ export function SectionPage() {
         </ul>
       </div>
 
-      <header className="card-line grid gap-6 p-6 md:grid-cols-[1fr_auto] md:items-center md:p-8">
-        <div>
-          <h1 className="font-serif text-3xl font-bold">{def.name}</h1>
-          <p className="mt-3 text-lg leading-relaxed text-ink/75">{def.summary}</p>
+      <header className="card-line grid gap-6 p-5 md:grid-cols-[1fr_auto] md:items-center md:p-8">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:gap-6">
+          <img src={def.icon} alt="" className="size-20 shrink-0 md:size-24" />
+          <div>
+          <h1 className="font-serif text-2xl font-bold md:text-3xl">{def.name}</h1>
+          <p className="lead mt-3">{def.summary}</p>
           <div className="mt-4 flex flex-wrap items-center gap-4 text-sm font-medium">
             <span className="inline-flex items-center gap-1.5"><IconListNumbers size={18} />{def.count} 題</span>
             <span className="inline-flex items-center gap-1.5"><IconClock size={18} />{def.minutes} 分鐘</span>
@@ -62,16 +64,17 @@ export function SectionPage() {
           </div>
           {def.autoAdvance && <p className="mt-3 text-sm text-muted">選完答案會直接跳到下一題。</p>}
           {def.noBack && <p className="mt-3 text-sm text-muted">每一題會先顯示要記的內容，時間到就遮住，作答後不能回頭修改。</p>}
+          </div>
         </div>
-        <div className="tooltip" data-tip="作答畫面製作中">
-          <button className="btn btn-primary btn-lg" disabled>開始作答</button>
+        <div className="tooltip w-full md:w-auto" data-tip="作答畫面製作中">
+          <button className="btn btn-primary btn-lg w-full md:w-auto" disabled>開始作答</button>
         </div>
       </header>
 
       <section className="space-y-5">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div>
-            <h2 className="font-serif text-2xl font-bold">題型範例</h2>
+            <h2 className="font-serif text-xl font-bold md:text-2xl">題型範例</h2>
             <p className="mt-1 text-muted">每種題型各一題，選一個答案就會顯示解答與說明。想多看幾題，可以按「再出一組範例題」，會出同樣題型的其他題目。</p>
           </div>
           <button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}>

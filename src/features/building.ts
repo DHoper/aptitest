@@ -1,5 +1,11 @@
 import { IconBriefcase, IconFileSearch, IconMessages, IconMicrophone } from '@tabler/icons-react';
 import type { FeatureModule } from '../core/types';
+import interviewArt from '../assets/icons/interview.webp';
+import practiceArt from '../assets/icons/practice.webp';
+import resumeArt from '../assets/icons/resume.webp';
+import worksimArt from '../assets/icons/worksim.webp';
+import interviewScene from '../assets/scenes/interview.webp';
+import practiceScene from '../assets/scenes/practice.webp';
 
 // 開發中的功能。內容做好後，把 status 改成 'available' 並加上 routes。
 
@@ -11,6 +17,8 @@ export const interview: FeatureModule = {
   status: 'building',
   access: 'free',
   Icon: IconMicrophone,
+  illustration: interviewArt,
+  scene: interviewScene,
 };
 
 export const practice: FeatureModule = {
@@ -21,6 +29,8 @@ export const practice: FeatureModule = {
   status: 'building',
   access: 'free',
   Icon: IconMessages,
+  illustration: practiceArt,
+  scene: practiceScene,
 };
 
 export const resume: FeatureModule = {
@@ -31,6 +41,7 @@ export const resume: FeatureModule = {
   status: 'building',
   access: 'free',
   Icon: IconFileSearch,
+  illustration: resumeArt,
 };
 
 export const worksim: FeatureModule = {
@@ -41,4 +52,5 @@ export const worksim: FeatureModule = {
   status: 'building',
   access: 'free',
   Icon: IconBriefcase,
+  illustration: worksimArt,
 };

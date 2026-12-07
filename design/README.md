@@ -1,0 +1,7 @@
+# 設計素材
+
+- `style-refs/`：網站上實際的題目圖形截圖，用來在 Recraft 建立「線條幾何」風格（細黑線、藍黃平塗）。
+- `recraft/icon-sheet.webp`：分測驗與功能的圖示組，一次產出 12 個再切開，確保風格一致。切好的檔案在 `src/assets/icons/`。
+- `recraft/scene-sheet-preview.webp`：人物場景組（預覽圖）。高解析度版本由原始 SVG 放大截圖取得，切好的檔案在 `src/assets/scenes/`。
+
+圖示與場景都是用 Recraft 自行產生的，不是第三方素材。之後新增素材也照這個做法：同一類素材一次產一整張再切開。

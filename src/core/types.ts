@@ -30,7 +30,12 @@ export interface FeatureModule {
   planned?: string[];
   status: FeatureStatus;
   access: Access;
+  /** 導覽列用的線條小圖示 */
   Icon: ComponentType<IconProps>;
+  /** 首頁卡片與開發中頁面用的插圖（圖片網址） */
+  illustration?: string;
+  /** 人物場景插圖（開發中頁面等大版面用） */
+  scene?: string;
   /** 模組自己的子路由（相對於 /<id>） */
   routes?: RouteObject[];
 }

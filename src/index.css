@@ -63,6 +63,20 @@ body {
 }
 body {
   -webkit-font-smoothing: antialiased;
+  font-size: 16px;
+  line-height: 1.75;
+  text-size-adjust: 100%;
+}
+/* 說明文字：手機 16px，平板以上 18px */
+.lead {
+  font-size: 1rem;
+  line-height: 1.8;
+  color: color-mix(in oklab, var(--color-ink) 75%, transparent);
+}
+@media (min-width: 48rem) {
+  .lead {
+    font-size: 1.125rem;
+  }
 }
 
 /* ---------- 線條陰影 ----------

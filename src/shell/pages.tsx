@@ -2,6 +2,7 @@ import { Link, Outlet } from 'react-router';
 import { IconArrowLeft, IconCheck, IconLock, IconTool, IconUserCircle } from '@tabler/icons-react';
 import type { FeatureModule } from '../core/types';
 import { useAuth } from '../core/auth';
+import searchScene from '../assets/scenes/search.webp';
 
 /** 依功能狀態與權限，決定顯示功能內容、開發中頁面或登入提示 */
 export function FeatureGate({ feature }: { feature: FeatureModule }) {
@@ -22,12 +23,15 @@ function BackHome() {
 
 export function BuildingPage({ feature }: { feature: FeatureModule }) {
   return (
-    <div className="mx-auto max-w-2xl">
-      <div className="card-line p-8 md:p-10">
+    <div className={`mx-auto ${feature.scene ? 'max-w-5xl' : 'max-w-2xl'}`}>
+      <div className={`card-line p-6 md:p-10 ${feature.scene ? 'grid items-center gap-8 lg:grid-cols-[1fr_minmax(0,24rem)]' : ''}`}>
+        <div>
         <div className="flex items-center gap-4">
-          <span className="icon-tile size-14 bg-base-100">
-            <feature.Icon size={28} stroke={1.9} />
-          </span>
+          {feature.illustration ? (
+            <img src={feature.illustration} alt="" className="size-20 shrink-0" />
+          ) : (
+            <span className="icon-tile size-14 bg-base-100"><feature.Icon size={28} stroke={1.9} /></span>
+          )}
           <div>
             <h1 className="font-serif text-2xl font-bold">{feature.name}</h1>
             <span className="badge badge-secondary mt-1 gap-1 border-ink">
@@ -36,7 +40,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
             </span>
           </div>
         </div>
-        <p className="mt-6 text-lg leading-relaxed text-ink/75">{feature.summary}</p>
+        <p className="lead mt-6">{feature.summary}</p>
         <p className="mt-2 text-ink/75">這個功能還在製作中，完成後會在這裡開放。</p>
         {feature.planned && (
           <>
@@ -55,6 +59,8 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
           <BackHome />
           <Link to="/tests" className="btn btn-primary">先去做職能測驗</Link>
         </div>
+        </div>
+        {feature.scene && <img src={feature.scene} alt="" className="mx-auto w-full max-w-xs lg:max-w-none" />}
       </div>
     </div>
   );
@@ -63,7 +69,7 @@ export function BuildingPage({ feature }: { feature: FeatureModule }) {
 function AccessPage({ feature }: { feature: FeatureModule }) {
   return (
     <div className="mx-auto max-w-xl">
-      <div className="card-line p-8 text-center">
+      <div className="card-line p-6 text-center md:p-8">
         <IconLock size={36} className="mx-auto" stroke={1.8} />
         <h1 className="mt-4 font-serif text-2xl font-bold">{feature.name}需要{feature.access === 'paid' ? '付費方案' : '登入會員'}</h1>
         <p className="mt-3 text-ink/70">會員功能還在製作中。</p>
@@ -77,7 +83,7 @@ export function AccountPage() {
   const { user, accountsEnabled } = useAuth();
   return (
     <div className="mx-auto max-w-xl">
-      <div className="card-line p-8">
+      <div className="card-line p-6 md:p-8">
         <div className="flex items-center gap-4">
           <span className="icon-tile size-14 bg-base-100">
             <IconUserCircle size={30} stroke={1.8} />
@@ -103,7 +109,8 @@ export function AccountPage() {
 export function NotFoundPage() {
   return (
     <div className="mx-auto max-w-xl">
-      <div className="card-line p-8 text-center">
+      <div className="card-line p-6 text-center md:p-8">
+        <img src={searchScene} alt="" className="mx-auto mb-6 w-full max-w-xs" />
         <h1 className="font-serif text-2xl font-bold">找不到這個頁面</h1>
         <p className="mt-3 text-ink/70">網址可能打錯了，或這個頁面已經移除。</p>
         <div className="mt-6"><BackHome /></div>
