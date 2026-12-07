@@ -22,6 +22,8 @@ export interface Session {
   target?: TargetKey;
   /** 考卷代號（產業-職務） */
   exam?: string;
+  /** 只考考卷中的部分項目（使用者自選）；沒有設定代表全部 */
+  only?: string[];
   level?: Level;
   sections: SectionRun[];
   startedAt: number;
@@ -33,14 +35,19 @@ const newRun = (def: SectionDef, questions: Question[]): SectionRun => ({
 });
 const seed = () => Math.floor(Math.random() * 2 ** 31);
 
-export function createMock(target: TargetKey, exam: string = DEFAULT_EXAM): Session {
+export function createMock(target: TargetKey, exam: string = DEFAULT_EXAM, only?: string[]): Session {
   const rng = new Rng(seed());
   const t = TARGETS[target];
   const found = examOf(exam) ?? examOf(DEFAULT_EXAM)!;
+  const all = found.role.sections;
+  // 自選項目：保留考卷原本的順序；選的項目不存在或全選時視為整份
+  const picked = only?.length ? all.filter((d) => only.includes(d.key)) : all;
+  const partial = picked.length > 0 && picked.length < all.length;
+  const secs = partial ? picked : all;
   return {
-    id: `m${Date.now()}`, mode: 'mock', label: `${found.role.name}・${t.name}`,
-    target, exam: examOf(exam) ? exam : DEFAULT_EXAM, startedAt: Date.now(),
-    sections: found.role.sections.map((def) => newRun(def, buildSection(def, rng, levelsFor(def.count, t.mix)))),
+    id: `m${Date.now()}`, mode: 'mock', label: `${found.role.name}${partial ? `（自選 ${secs.length} 項）` : ''}・${t.name}`,
+    target, exam: examOf(exam) ? exam : DEFAULT_EXAM, only: partial ? secs.map((d) => d.key) : undefined, startedAt: Date.now(),
+    sections: secs.map((def) => newRun(def, buildSection(def, rng, levelsFor(def.count, t.mix)))),
   };
 }
 

@@ -26,7 +26,7 @@ export function ResultPage() {
   }
   const prev = previousOf(result);
   const wrongCount = result.total - result.correct;
-  const again = session.mode === 'mock' ? `/tests/mock/${session.target}?exam=${session.exam}` : `/tests/practice/${session.sections[0].def.key}/${session.level}`;
+  const again = session.mode === 'mock' ? `/tests/mock/${session.target}?exam=${session.exam}${session.only ? `&only=${session.only.join(',')}` : ''}` : `/tests/practice/${session.sections[0].def.key}/${session.level}`;
   const back = session.mode === 'mock' ? { to: '/tests/mock', label: '模擬考' } : { to: `/tests/practice/${session.sections[0].def.key}`, label: '分項練習' };
   const cta = <Link to={again} className="btn btn-primary"><IconRefresh size={18} />{session.mode === 'mock' ? '再考一次' : '再練一次'}</Link>;
 

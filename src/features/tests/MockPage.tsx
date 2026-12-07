@@ -15,12 +15,12 @@ export function MockPage() {
   const { target = '' } = useParams();
   const [params] = useSearchParams();
   if (!(target in TARGETS)) return <NotFoundPage />;
-  return <Mock target={target as TargetKey} exam={params.get('exam') ?? undefined} />;
+  return <Mock target={target as TargetKey} exam={params.get('exam') ?? undefined} only={params.get('only')?.split(',').filter(Boolean)} />;
 }
 
-function Mock({ target, exam }: { target: TargetKey; exam?: string }) {
+function Mock({ target, exam, only }: { target: TargetKey; exam?: string; only?: string[] }) {
   const navigate = useNavigate();
-  const [session] = useState<Session>(() => createMock(target, exam));
+  const [session] = useState<Session>(() => createMock(target, exam, only));
   const [, rerender] = useReducer((x: number) => x + 1, 0);
   const [sec, setSec] = useState(0);
   const [phase, setPhase] = useState<Phase>('intro');
