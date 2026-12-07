@@ -47,27 +47,22 @@ function StudyList({ items }: { items: [string, string][] }) {
   );
 }
 
-export function termsQ(rng: Rng, level: Level = 2): Question {
+/**
+ * 實際的記憶測驗形式固定（記 5 個又長又少見的專有名詞，再寫出拼法），沒有難易之分，
+ * 所以只有一種：每題先記 5 個名詞，再從四個拼法中選出正確的一個（錯的拼法只差一兩個字母）。
+ */
+export function termsQ(rng: Rng, _level: Level = 2): Question {
   return retry(() => {
-    const n = level + 2; // 3、4、5 個名詞
+    const n = 5;
     const shown = rng.sample(TERMS, n);
     const target = rng.pick(shown);
-    const study = { node: <StudyList items={shown} />, seconds: 4 * n + 3, hint: `記住這 ${n} 個名詞的中文和英文拼法` };
-    if (level === 1) {
-      const others = rng.sample(TERMS.filter((t) => !shown.includes(t)), 3);
-      const { items, answer } = assemble(rng, target, others, (t) => t[0]);
-      return {
-        id: qid('terms'), dim: 'terms', type: '名詞記憶', level, prompt: '下列哪一個詞剛才有出現？', layout: 'list', study,
-        options: items.map(([en, zh]) => `${zh}　${en}`), optionKeys: items.map((t) => t[0]), answer,
-        explain: `剛才出現的是：${shown.map((t) => t[1]).join('、')}。`,
-      };
-    }
+    const study = { node: <StudyList items={shown} />, seconds: 25, hint: `記住這 ${n} 個名詞的中文和英文拼法` };
     const wrong = new Set<string>();
-    for (let k = 0; k < 30 && wrong.size < 3; k++) { const m = misspell(rng, target[0], level === 3); if (m !== target[0]) wrong.add(m); }
+    for (let k = 0; k < 30 && wrong.size < 3; k++) { const m = misspell(rng, target[0], true); if (m !== target[0]) wrong.add(m); }
     if (wrong.size < 3) throw new Error('few');
     const { items, answer } = assemble(rng, target[0], [...wrong], (s) => s);
     return {
-      id: qid('terms'), dim: 'terms', type: '名詞記憶', level, prompt: `剛才「${target[1]}」的英文拼法是哪一個？`, layout: 'list', study,
+      id: qid('terms'), dim: 'terms', type: '名詞記憶', level: 2, prompt: `剛才「${target[1]}」的英文拼法是哪一個？`, layout: 'list', study,
       options: items.map((s) => <span className="font-mono tracking-wide break-all">{s}</span>), optionKeys: items, answer,
       explain: `「${target[1]}」是 ${target[0]}。`,
     };

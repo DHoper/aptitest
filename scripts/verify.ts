@@ -75,18 +75,21 @@ const GENS: [string, (r: Rng, l: Level) => Question][] = [
 // 題目的「內容指紋」：題目文字＋選項＋答案＋解析，再加上題幹的文字內容
 const textOf = (node: any): string => node == null || typeof node === 'boolean' ? '' : typeof node === 'string' || typeof node === 'number' ? String(node) : Array.isArray(node) ? node.map(textOf).join('|') : node.props ? JSON.stringify(Object.fromEntries(Object.entries(node.props).filter(([k]) => k !== 'children'))) + textOf(node.props.children) : '';
 const counts: string[] = [];
+const SINGLE = new Set(['校對作業', '比較作業', '名詞記憶']);
 for (const [name, g] of GENS) {
-  const row = LEVELS.map((lv) => {
+  const row = (SINGLE.has(name) ? [2 as Level] : LEVELS).map((lv) => {
     const rng = new Rng(lv * 1000 + name.length);
     const seen = new Set<string>();
-    for (let i = 0; i < 3000; i++) { const q = g(rng, lv); checkQuestion(q); if (q.level !== lv) fail(`${name} 難度標記錯誤`); // 不管選項順序，只看題目內容、選項集合與正確答案
+    for (let i = 0; i < 3000; i++) { const q = g(rng, lv); checkQuestion(q); if (q.level !== lv && !SINGLE.has(name)) fail(`${name} 難度標記錯誤`); // 不管選項順序，只看題目內容、選項集合與正確答案
       seen.add(q.prompt + '#' + [...q.optionKeys].sort().join(',') + '#' + q.optionKeys[q.answer] + '#' + textOf(q.stem) + textOf(q.study?.node)); }
     if (seen.size < 50) fail(`${name}・${LEVEL_NAME[lv]} 只有 ${seen.size} 題不重複（需要 50）`);
     return seen.size;
   });
-  counts.push(`${name.padEnd(10, '　')} ${row.map((n, i) => `${LEVEL_NAME[(i + 1) as Level]} ${n >= 3000 ? '3000+' : n}`).join('　')}`);
+  counts.push(`${name.padEnd(10, '　')} ${SINGLE.has(name) ? `單一難度 ${row[0] >= 3000 ? '3000+' : row[0]}` : row.map((n, i) => `${LEVEL_NAME[(i + 1) as Level]} ${n >= 3000 ? '3000+' : n}`).join('　')}`);
 }
-for (const [name, bank] of [['類比推理', ANALOGIES], ['同義推理', SYNONYMS], ['情境判斷', JUDGMENTS], ['英文單字', VOCAB]] as const) {
+if (JUDGMENTS.length < 150) fail(`情境判斷只有 ${JUDGMENTS.length} 題`);
+counts.push(`情境判斷　　　　　　 共 ${JUDGMENTS.length} 題（人工題庫，不分難度）`);
+for (const [name, bank] of [['類比推理', ANALOGIES], ['同義推理', SYNONYMS], ['英文單字', VOCAB]] as const) {
   const row = LEVELS.map((l) => (bank as { level: Level }[]).filter((x) => x.level === l).length);
   row.forEach((n, i) => { if (n < 50) fail(`${name}・${LEVEL_NAME[(i + 1) as Level]} 只有 ${n} 題`); });
   counts.push(`${name.padEnd(10, '　')} ${row.map((n, i) => `${LEVEL_NAME[(i + 1) as Level]} ${n}`).join('　')}（人工題庫）`);

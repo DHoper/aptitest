@@ -27,7 +27,7 @@ const reading: ExamSection = {
   build: (rng, levels) => byGroups(rng, levels, [[10, sentenceQ], [10, passageQ]]),
 };
 const terms: ExamSection = {
-  key: 'terms', name: '名詞記憶', summary: '記憶一組中英文專有名詞後，辨認出現過的詞與正確拼法。', types: ['名詞記憶'], count: 8, minutes: 6, practice: 8, noBack: true,
+  key: 'terms', name: '名詞記憶', summary: '先記 5 個少見的中英文專有名詞，再選出正確的英文拼法。', types: ['名詞記憶'], count: 8, minutes: 6, practice: 8, noBack: true, fixedLevel: 2,
   build: (rng, levels) => eachLevel(rng, levels, termsQ),
 };
 

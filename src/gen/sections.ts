@@ -126,10 +126,12 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
 export const TOTAL_MINUTES = SECTIONS.reduce((s, x) => s + x.minutes, 0);
 export const TOTAL_COUNT = SECTIONS.reduce((s, x) => s + x.count, 0);
 
-/** 情境判斷：104 職業智力測驗沒有這一項，但管理、行政、客服等職缺常考，所以獨立成一項，模擬考可以選擇加考 */
+/** 情境判斷：104 職業智力測驗沒有這一項，但管理、行政、客服等職缺常考，放在分項練習 */
 export const JUDGMENT_SECTION: SectionDef & { practice: number } = {
   key: 'judgment', name: '情境判斷', summary: '依工作情境選出最適當或最不適當的做法。', types: ['情境判斷'], count: 10, minutes: 10, practice: 10,
-  build: (rng, levels) => fromBank(rng, JUDGMENTS, levels, judgmentQ),
+  // 情境判斷沒有難易之分：從整個題庫不重複抽題，一律標為同一難度
+  fixedLevel: 2,
+  build: (rng, levels) => rng.sample(JUDGMENTS, levels.length).map((it) => ({ ...judgmentQ(rng, it), level: 2 as const })),
 };
 export const ALL_SECTIONS = [...SECTIONS, JUDGMENT_SECTION];
 export const sectionOf = (k: string) => ALL_SECTIONS.find((s) => s.key === k);
