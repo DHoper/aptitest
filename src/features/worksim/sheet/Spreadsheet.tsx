@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { IconCheck } from '@tabler/icons-react';
 import { addr, colName, display, FMT_LABEL, isErr, shiftFormula, sortChanges, type Fmt, type Sheet, type SortKey } from './engine';
 
 /* =====================================================================
@@ -531,7 +532,7 @@ function FormatDialog({ current, sample, range, onPick, onClose }: { current: Fm
       <div className="grid grid-cols-[minmax(0,1fr)_9rem] gap-4">
         <div className="space-y-0.5" role="radiogroup">
           {(Object.keys(FMT_LABEL) as Fmt[]).map((k) => (
-            <label key={k} className={`xl-radio ${f === k ? 'on' : ''}`}><input type="radio" name="fmt" checked={f === k} onChange={() => setF(k)} autoFocus={f === k} />{FMT_LABEL[k]}</label>
+            <label key={k} className={`xl-radio ${f === k ? 'on' : ''}`}><input type="radio" name="fmt" className="peer sr-only" checked={f === k} onChange={() => setF(k)} autoFocus={f === k} /><span className="xl-dot" aria-hidden />{FMT_LABEL[k]}</label>
           ))}
         </div>
         <div className="well self-start text-center"><p className="text-xs text-muted">範例</p><p className="mt-1 font-semibold tabular-nums">{display(demo, f)}</p></div>
@@ -559,7 +560,7 @@ function SortDialog({ range, header, cols, first, onSort, onClose }: { range: st
   );
   return (
     <Modal title={`排序（範圍 ${range}）`} onClose={onClose}>
-      <label className="mb-3 flex items-center gap-2 text-sm"><input type="checkbox" className="tick" checked={h} onChange={(e) => setH(e.target.checked)} />範圍的第一列是標題（不參與排序）</label>
+      <label className="mb-3 flex cursor-pointer items-center gap-2 text-sm"><input type="checkbox" className="peer sr-only" checked={h} onChange={(e) => setH(e.target.checked)} /><span className="tick" aria-hidden><IconCheck size={15} stroke={3.2} /></span>範圍的第一列是標題（不參與排序）</label>
       <div className="space-y-2">
         {row('排序方式', k1, setK1)}
         {k2 ? row('次要排序', k2, setK2) : <button type="button" className="btn btn-xs bg-base-100" onClick={() => setK2({ c: cols.find((x) => x.c !== k1.c)?.c ?? k1.c, desc: false })}>＋ 新增層級</button>}
