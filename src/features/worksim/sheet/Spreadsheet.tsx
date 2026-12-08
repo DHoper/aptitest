@@ -1,5 +1,5 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent } from 'react';
-import { addr, colName, display, isErr, shiftFormula, type Fmt, type Sheet } from './engine';
+import { useCallback, useEffect, useMemo, useRef, useState, type ClipboardEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import { addr, colName, display, FMT_LABEL, isErr, shiftFormula, sortChanges, type Fmt, type Sheet, type SortKey } from './engine';
 
 /* =====================================================================
  * 試算表介面。操作方式照 Excel：
@@ -8,6 +8,7 @@ import { addr, colName, display, isErr, shiftFormula, type Fmt, type Sheet } fro
  *   輸入公式時點其他儲存格（或拖曳範圍）會插入參照，F4 切換絕對參照
  *   Ctrl+C／X／V 複製剪下貼上（公式的相對參照會跟著移動），Ctrl+D 向下填滿、Ctrl+R 向右填滿
  *   拖曳選取框右下角的填滿控點複製公式；Delete 清除；Ctrl+Z／Ctrl+Y 復原、重做
+ *   工具列：數值格式（Ctrl+1）、遞增／遞減排序、自訂排序（可設第二層）
  * 不依賴網站其他部分，可以單獨搬去別的專案。
  * ===================================================================== */
 
@@ -24,6 +25,8 @@ export interface SpreadsheetProps {
   /** 作答區：淡黃色底 */
   answer?: Set<string>;
   fmt?: Record<string, Fmt>;
+  /** 有提供時才能設定數值格式（題目給的資料也可以設定格式） */
+  onFormat?: (cells: string[], f: Fmt) => void;
   /** 粗體（標題列） */
   bold?: Set<string>;
   marks?: Record<string, Mark>;
@@ -41,7 +44,7 @@ const canPoint = (text: string, caret: number) => text.startsWith('=') && /[=(,+
 interface Edit { text: string; from: 'cell' | 'bar'; caret: number; point?: { start: number; end: number; anchor: Pos } }
 interface Clip { cells: string[][]; origin: Pos; tsv: string }
 
-export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt = {}, bold, marks, readOnly }: SpreadsheetProps) {
+export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt = {}, onFormat, bold, marks, readOnly }: SpreadsheetProps) {
   const cols = sheet.cols, rows = sheet.rows;
   const [act, setAct] = useState<Pos>({ c: 0, r: 0 });
   const [anc, setAnc] = useState<Pos>({ c: 0, r: 0 });
@@ -50,6 +53,7 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
   const [notice, setNotice] = useState('');
   const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const [fnOpen, setFnOpen] = useState(false);
+  const [dlg, setDlg] = useState<null | 'format' | 'sort'>(null);
   const sink = useRef<HTMLInputElement>(null);
   const bar = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -169,6 +173,41 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
     window.setTimeout(() => { sink.current?.focus(); sink.current?.setSelectionRange(text.length, text.length); }, 0);
   };
 
+  // ---------- 格式、排序 ----------
+  const selCells = () => { const out: string[] = []; for (let r = sel.r1; r <= sel.r2; r++) for (let c = sel.c1; c <= sel.c2; c++) out.push(addr(c, r)); return out; };
+  const setFormat = (f: Fmt) => { if (readOnly || !onFormat) return; onFormat(selCells(), f); };
+  const filledAt = (c: number, r: number) => c >= 0 && r >= 0 && c < cols && r < rows && !!sheet.raw(addr(c, r));
+  /** 從目前格往外擴到相連的資料區（Excel 的「目前區域」） */
+  const currentRegion = (p: Pos) => {
+    let c1 = p.c, c2 = p.c, r1 = p.r, r2 = p.r, grew = true;
+    while (grew) {
+      grew = false;
+      const any = (cs: number[], rs: number[]) => cs.some((c) => rs.some((r) => filledAt(c, r)));
+      const span = (a: number, b: number) => Array.from({ length: b - a + 3 }, (_, i) => a - 1 + i);
+      if (r1 > 0 && any(span(c1, c2), [r1 - 1])) { r1--; grew = true; }
+      if (r2 < rows - 1 && any(span(c1, c2), [r2 + 1])) { r2++; grew = true; }
+      if (c1 > 0 && any([c1 - 1], span(r1, r2))) { c1--; grew = true; }
+      if (c2 < cols - 1 && any([c2 + 1], span(r1, r2))) { c2++; grew = true; }
+    }
+    return { c1, c2, r1, r2 };
+  };
+  /** 第一列都是粗體（標題）就當作有標題列 */
+  const hasHeader = (g: { c1: number; c2: number; r1: number }) => { let n = 0; for (let c = g.c1; c <= g.c2; c++) { const a = addr(c, g.r1); if (sheet.raw(a)) { if (!bold?.has(a)) return false; n++; } } return n > 0; };
+  /** 排序時要用的範圍：選了多格就用選取範圍，只選一格就擴到整個資料區 */
+  const sortTarget = () => (sel.c1 === sel.c2 && sel.r1 === sel.r2 ? currentRegion(act) : { ...sel });
+  const doSort = (g: { c1: number; c2: number; r1: number; r2: number }, header: boolean, keys: SortKey[]) => {
+    if (readOnly) return;
+    const r1 = g.r1 + (header ? 1 : 0);
+    if (r1 >= g.r2) return;
+    for (let r = r1; r <= g.r2; r++) for (let c = g.c1; c <= g.c2; c++) if (locked?.has(addr(c, r))) { flash('範圍內有不能修改的題目資料，不能排序'); return; }
+    apply(sortChanges(sheet, { ...g, r1 }, keys));
+    setAnc({ c: g.c1, r: g.r1 }); setAct({ c: g.c2, r: g.r2 });
+    // 只選一欄、旁邊還有資料時提醒（Excel 會問要不要擴充選取範圍）
+    const wide = currentRegion({ c: g.c1, r: g.r1 });
+    if (wide.c1 < g.c1 || wide.c2 > g.c2) flash('只排序了選取的欄，旁邊欄位的資料沒有跟著移動；如果不對請按 Ctrl+Z 復原');
+  };
+  const quickSort = (desc: boolean) => { const g = sortTarget(); doSort(g, hasHeader(g), [{ c: act.c, desc }]); };
+
   // ---------- 鍵盤 ----------
   const onKey = (e: KeyboardEvent<HTMLInputElement>, from: 'cell' | 'bar') => {
     if (e.nativeEvent.isComposing) return;
@@ -205,6 +244,7 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
     if (ctrl && (k === 'y' || k === 'Y' || ((k === 'z' || k === 'Z') && e.shiftKey))) { e.preventDefault(); history(redo.current, undo.current, 2); return; }
     if (ctrl && (k === 'd' || k === 'D')) { e.preventDefault(); if (!readOnly && sel.r2 > sel.r1) fillFrom({ ...sel, r2: sel.r1 }, sel); return; }
     if (ctrl && (k === 'r' || k === 'R')) { e.preventDefault(); if (!readOnly && sel.c2 > sel.c1) fillFrom({ ...sel, c2: sel.c1 }, sel); return; }
+    if (ctrl && k === '1') { e.preventDefault(); if (onFormat && !readOnly) setDlg('format'); return; }
     if (ctrl && (k === 'a' || k === 'A')) { e.preventDefault(); setAnc({ c: 0, r: 0 }); setAct({ c: cols - 1, r: rows - 1 }); return; }
   };
   const lastFilled = (c: number) => { let last = 0; for (let r = 0; r < rows; r++) if (sheet.raw(addr(c, r))) last = r; return last; };
@@ -342,6 +382,22 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
           onBlur={() => { if (edit?.from === 'bar' && !drag.current) commit(null); }}
         />
       </div>
+      {!readOnly && (
+        <div className="xl-tools">
+          {onFormat && (
+            <label className="xl-tool">
+              <span className="text-muted">數值格式</span>
+              <select className="xl-select" value={fmt[activeAddr] ?? 'general'} onChange={(e) => { setFormat(e.target.value as Fmt); focusSink(); }} aria-label="數值格式">
+                {(Object.keys(FMT_LABEL) as Fmt[]).map((f) => <option key={f} value={f}>{FMT_LABEL[f]}</option>)}
+              </select>
+            </label>
+          )}
+          <span className="xl-sep" />
+          <button type="button" className="xl-tool" onMouseDown={(e) => e.preventDefault()} onClick={() => { quickSort(false); focusSink(); }} title="依目前這一欄由小到大排序">遞增排序 ↑</button>
+          <button type="button" className="xl-tool" onMouseDown={(e) => e.preventDefault()} onClick={() => { quickSort(true); focusSink(); }} title="依目前這一欄由大到小排序">遞減排序 ↓</button>
+          <button type="button" className="xl-tool" onMouseDown={(e) => e.preventDefault()} onClick={() => setDlg('sort')} title="設定排序範圍與多層排序">自訂排序…</button>
+        </div>
+      )}
       <div ref={scroller} className="xl-scroll" onMouseDown={onDown} onMouseMove={onMove} onDoubleClick={() => !edit && startEdit(rawOf(activeAddr))}
         onContextMenu={(e) => {
           e.preventDefault();
@@ -425,16 +481,90 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
             ['向右填滿', 'Ctrl+R', () => fillFrom({ ...sel, c2: sel.c1 }, sel), readOnly || sel.c2 === sel.c1],
             ['清除內容', 'Delete', clearSel, readOnly],
             null,
+            ['儲存格格式…', 'Ctrl+1', () => setDlg('format'), readOnly || !onFormat],
+            ['排序…', '', () => setDlg('sort'), readOnly],
+            null,
             ['復原', 'Ctrl+Z', () => history(undo.current, redo.current, 1), readOnly || !undo.current.length],
           ] as const).map((it, i) => it === null
             ? <hr key={i} className="my-1 border-line" />
             : <button key={it[0]} type="button" role="menuitem" className="xl-menuitem" disabled={it[3]} onMouseDown={(e) => e.preventDefault()} onClick={() => { it[2](); setMenu(null); focusSink(); }}><span>{it[0]}</span><kbd>{it[1]}</kbd></button>)}
         </div>
       )}
+      {dlg === 'format' && <FormatDialog current={fmt[activeAddr] ?? 'general'} sample={sheet.value(activeAddr)} range={nameBox} onPick={(f) => { setFormat(f); setDlg(null); focusSink(); }} onClose={() => { setDlg(null); focusSink(); }} />}
+      {dlg === 'sort' && (() => {
+        const g = sortTarget();
+        const head = hasHeader(g);
+        const names = Array.from({ length: g.c2 - g.c1 + 1 }, (_, i) => { const c = g.c1 + i; const h = sheet.value(addr(c, g.r1)); return { c, label: `${colName(c)} 欄`, head: typeof h === 'string' && h ? h : '' }; });
+        return <SortDialog range={`${addr(g.c1, g.r1)}:${addr(g.c2, g.r2)}`} header={head} cols={names} first={act.c >= g.c1 && act.c <= g.c2 ? act.c : g.c1}
+          onSort={(h, keys) => { doSort(g, h, keys); setDlg(null); focusSink(); }} onClose={() => { setDlg(null); focusSink(); }} />;
+      })()}
       <div className="xl-status" aria-live="polite">
         {notice || (parseErr ? `公式有誤：${parseErr}` : statusOf(sheet, sel))}
       </div>
     </div>
+  );
+}
+
+function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-ink/30" onMouseDown={onClose}>
+      <div className="xl-dialog" role="dialog" aria-label={title} onMouseDown={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') onClose(); }}>
+        <p className="mb-3 font-bold">{title}</p>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+/** 儲存格格式（只做「數值」分類） */
+function FormatDialog({ current, sample, range, onPick, onClose }: { current: Fmt; sample: ReturnType<Sheet['value']>; range: string; onPick: (f: Fmt) => void; onClose: () => void }) {
+  const [f, setF] = useState<Fmt>(current);
+  const demo = typeof sample === 'number' ? sample : 1234.567;
+  return (
+    <Modal title={`儲存格格式（${range}）`} onClose={onClose}>
+      <div className="grid grid-cols-[minmax(0,1fr)_9rem] gap-4">
+        <div className="space-y-0.5" role="radiogroup">
+          {(Object.keys(FMT_LABEL) as Fmt[]).map((k) => (
+            <label key={k} className={`xl-radio ${f === k ? 'on' : ''}`}><input type="radio" name="fmt" checked={f === k} onChange={() => setF(k)} autoFocus={f === k} />{FMT_LABEL[k]}</label>
+          ))}
+        </div>
+        <div className="well self-start text-center"><p className="text-xs text-muted">範例</p><p className="mt-1 font-semibold tabular-nums">{display(demo, f)}</p></div>
+      </div>
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className="btn btn-sm bg-base-100" onClick={onClose}>取消</button>
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => onPick(f)}>確定</button>
+      </div>
+    </Modal>
+  );
+}
+
+/** 自訂排序：最多兩層 */
+function SortDialog({ range, header, cols, first, onSort, onClose }: { range: string; header: boolean; cols: { c: number; label: string; head: string }[]; first: number; onSort: (header: boolean, keys: SortKey[]) => void; onClose: () => void }) {
+  const [h, setH] = useState(header);
+  const [k1, setK1] = useState<SortKey>({ c: first, desc: false });
+  const [k2, setK2] = useState<SortKey | null>(null);
+  const name = (x: { label: string; head: string }) => (h && x.head ? x.head : x.label);
+  const row = (label: string, k: SortKey, set: (k: SortKey) => void) => (
+    <div className="flex items-center gap-2">
+      <span className="w-16 shrink-0 text-sm text-muted">{label}</span>
+      <select className="xl-select flex-1" value={k.c} onChange={(e) => set({ ...k, c: Number(e.target.value) })}>{cols.map((x) => <option key={x.c} value={x.c}>{name(x)}</option>)}</select>
+      <select className="xl-select w-32" value={k.desc ? 'd' : 'a'} onChange={(e) => set({ ...k, desc: e.target.value === 'd' })}><option value="a">最小到最大</option><option value="d">最大到最小</option></select>
+    </div>
+  );
+  return (
+    <Modal title={`排序（範圍 ${range}）`} onClose={onClose}>
+      <label className="mb-3 flex items-center gap-2 text-sm"><input type="checkbox" className="tick" checked={h} onChange={(e) => setH(e.target.checked)} />範圍的第一列是標題（不參與排序）</label>
+      <div className="space-y-2">
+        {row('排序方式', k1, setK1)}
+        {k2 ? row('次要排序', k2, setK2) : <button type="button" className="btn btn-xs bg-base-100" onClick={() => setK2({ c: cols.find((x) => x.c !== k1.c)?.c ?? k1.c, desc: false })}>＋ 新增層級</button>}
+        {k2 && <button type="button" className="btn btn-xs bg-base-100" onClick={() => setK2(null)}>刪除次要排序</button>}
+      </div>
+      <p className="mt-3 text-xs text-muted">範圍是依目前選取的儲存格決定：只選一格時會自動擴大到整個相連的資料區。</p>
+      <div className="mt-4 flex justify-end gap-2">
+        <button type="button" className="btn btn-sm bg-base-100" onClick={onClose}>取消</button>
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => onSort(h, k2 ? [k1, k2] : [k1])}>確定</button>
+      </div>
+    </Modal>
   );
 }
 

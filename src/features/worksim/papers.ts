@@ -1,11 +1,14 @@
 import { Rng } from '../../engine/core';
-import { addr, functionsIn, isErr, parseAddr, rangeCells, Sheet, shiftFormula, type Fmt, type Value } from './sheet/engine';
+import { addr, compareValues, FMT_LABEL, functionsIn, isErr, parseAddr, rangeCells, Sheet, shiftFormula, sortChanges, type Fmt, type SortKey, type Value } from './sheet/engine';
 
 /* =====================================================================
  * Excel 實作試題。題目資料每次依亂數產生，評分完全由程式進行：
  *   每一題的作答格必須是公式（直接輸入數字不給分），且算出的值要和參考公式一致。
  *   參考答案是把「參考公式」放進考生自己的工作表計算出來的，
  *   所以前一題算錯，後面的題目只要公式正確仍然給分，不會一錯錯到底。
+ * 另外有兩種不用公式的題目：
+ *   格式題：指定範圍的數值格式要設定成題目要求的格式（逐格給分）
+ *   排序題：每一列的資料不能錯位，且順序符合題目要求的排序條件（全對才給分）
  * ===================================================================== */
 
 export interface PaperItem {
@@ -19,6 +22,11 @@ export interface PaperItem {
   refs: Record<string, string>;
   /** 必須用到的函數；每一組裡用到其中一個就可以 */
   mustUse?: string[][];
+  kind?: 'formula' | 'format' | 'sort';
+  /** 格式題要求的格式 */
+  want?: Fmt;
+  /** 排序題：資料範圍（不含標題列）、排序條件、排序前每一列的內容 */
+  sort?: { c1: number; c2: number; r1: number; r2: number; keys: SortKey[]; rows: string[][]; key2?: (row: Value[]) => number };
 }
 export interface BuiltPaper {
   cols: number;
@@ -58,6 +66,20 @@ class Builder {
     if (opt.bold) this.bold.add(a);
     if (opt.fmt) this.fmt[a] = opt.fmt;
   }
+  /** 題目給的資料，但可以移動（排序題用） */
+  data(a: string, v: string | number) { this.cells[a] = String(v); }
+  /** 格式題 */
+  formatItem(text: string, points: number, ranges: string[], want: Fmt) {
+    const cells = ranges.flatMap(rangeCells);
+    this.items.push({ no: this.items.length + 1, text, points, cells, refs: {}, kind: 'format', want });
+  }
+  /** 排序題：range 是不含標題列的資料範圍；keys 的欄位用欄號（A=0）；key2 是第二層的排序值（從該列的值算出，選填） */
+  sortItem(text: string, points: number, range: string, keys: SortKey[], key2?: (row: Value[]) => number) {
+    const [a, b] = range.split(':').map((x) => parseAddr(x)!);
+    const rows: string[][] = [];
+    for (let r = a.r; r <= b.r; r++) { const row: string[] = []; for (let c = a.c; c <= b.c; c++) row.push(this.cells[addr(c, r)] ?? ''); rows.push(row); }
+    this.items.push({ no: this.items.length + 1, text, points, cells: [], refs: {}, kind: 'sort', sort: { c1: a.c, c2: b.c, r1: a.r, r2: b.r, keys, rows, key2 } });
+  }
   /** 一列標題 */
   head(row: number, startCol: number, labels: string[]) { labels.forEach((l, i) => this.put(addr(startCol + i, row - 1), l, { bold: true })); }
   /** 一題：range 是作答範圍，formula 是第一格的參考公式，其餘格依相對位置平移 */
@@ -90,6 +112,16 @@ export function solved(b: BuiltPaper): Sheet {
   const s = new Sheet(b.cols, b.rows, b.cells);
   for (const it of b.items) for (const [a, f] of Object.entries(it.refs)) s.set(a, f);
   return s;
+}
+/** 全部做對：公式、排序、格式 */
+export function solvedAll(b: BuiltPaper): { sheet: Sheet; fmt: Record<string, Fmt> } {
+  const s = solved(b);
+  const fmt = { ...b.fmt };
+  for (const it of b.items) {
+    if (it.kind === 'sort') for (const [a, raw] of sortChanges(s, it.sort!, it.sort!.keys)) s.set(a, raw);
+    if (it.kind === 'format') for (const a of it.cells) fmt[a] = it.want!;
+  }
+  return { sheet: s, fmt };
 }
 
 const SURNAMES = ['陳', '林', '黃', '張', '李', '王', '吳', '劉', '蔡', '楊', '許', '鄭', '謝', '郭', '洪', '曾'];
@@ -335,7 +367,45 @@ const roster: Paper = {
   },
 };
 
-export const PAPERS: Paper[] = [sales, orders, expenses, payroll, appraisal, roster];
+// ---------- EX-07 庫存資料排序與格式設定 ----------
+const STOCK: [string, string[]][] = [
+  ['文具', ['原子筆', '資料夾', '便利貼', '釘書機', '白板筆', '透明膠帶', '修正帶', '螢光筆']],
+  ['紙品', ['A4 影印紙', '收據簿', '牛皮紙袋', '標籤貼紙', '名片紙', '便條紙', '信封', '傳真紙']],
+  ['耗材', ['碳粉匣', '墨水匣', '護貝膠膜', '電池', '光碟片', '色帶', '隨身碟', '滑鼠墊']],
+];
+const stock: Paper = {
+  id: 'stock', code: 'EX-07', title: '庫存資料排序與格式設定', minutes: 20,
+  focus: ['排序（兩層）', '儲存格格式', 'SUM', 'SUMIF', '百分比', '絕對參照'],
+  intro: '工作表為倉庫 15 項商品的庫存資料。請計算庫存金額與占比，設定數值格式，並把資料依類別與庫存金額排序。排序與格式題不用公式，請用上方工具列或右鍵選單操作。',
+  build(seed) {
+    const rng = new Rng(seed);
+    for (let t = 0; t < 500; t++) {
+      const b = new Builder(10, 20, [64, 96, 56, 64, 56, 84, 64, 20, 64, 104]);
+      b.put('A1', '倉庫庫存明細', { bold: true });
+      b.head(2, 0, ['品號', '品名', '類別', '庫存量', '單價', '庫存金額', '占比']);
+      const items = rng.shuffle(STOCK.flatMap(([k, names], ki) => rng.sample(names, 5).map((n, i) => ({ code: `${'WPC'[ki]}${String(rng.int(10, 99))}${i}`, n, k, q: rng.int(12, 640), p: rng.pick([12, 18, 25, 35, 48, 60, 85, 120, 180, 260, 390, 1250, 1680]) }))));
+      // 同類別的庫存金額不能相同（排序結果才唯一）；品號不重複
+      if (new Set(items.map((x) => x.code)).size !== 15) continue;
+      if (STOCK.some(([k]) => { const v = items.filter((x) => x.k === k).map((x) => x.q * x.p); return new Set(v).size !== v.length; })) continue;
+      items.forEach((x, i) => { const r = i + 3; b.data(`A${r}`, x.code); b.data(`B${r}`, x.n); b.data(`C${r}`, x.k); b.data(`D${r}`, x.q); b.data(`E${r}`, x.p); });
+      b.put('A19', '合計', { bold: true });
+      b.head(2, 8, ['類別', '庫存金額合計']);
+      STOCK.forEach(([k], i) => b.put(`I${i + 3}`, k));
+      b.item('在 F3:F17 計算「庫存金額」（庫存量 × 單價）。', 15, 'F3:F17', '=D3*E3');
+      b.item('在 F19 計算庫存金額的「合計」。', 10, 'F19', '=SUM(F3:F17)', { mustUse: [['SUM']] });
+      b.item('在 G3:G17 計算每項商品的「占比」（庫存金額 ÷ 合計 F19），公式要能直接往下複製。', 15, 'G3:G17', '=F3/$F$19');
+      b.item('在 J3:J5 用 SUMIF 計算各類別的「庫存金額合計」。', 15, 'J3:J5', '=SUMIF($C$3:$C$17,I3,$F$3:$F$17)', { mustUse: [['SUMIF', 'SUMIFS']] });
+      b.formatItem('把 E3:F17、F19、J3:J5 的數值格式設為「數值（千分位、0 位小數）」。', 10, ['E3:F17', 'F19', 'J3:J5'], 'int');
+      b.formatItem('把 G3:G17 的數值格式設為「百分比（1 位小數）」。', 10, ['G3:G17'], 'pct1');
+      b.sortItem('把 A2:G17 的資料排序：先依「類別」由小到大，同一類別再依「庫存金額」由大到小（提示：選取 A2:G17，用「自訂排序」新增第二層；第一列是標題）。', 25, 'A3:G17',
+        [{ c: 2, desc: false }, { c: 5, desc: true }], (row) => (typeof row[3] === 'number' && typeof row[4] === 'number' ? row[3] * row[4] : NaN));
+      return b.done();
+    }
+    throw new Error('出題失敗');
+  },
+};
+
+export const PAPERS: Paper[] = [sales, orders, expenses, payroll, appraisal, roster, stock];
 export const paperOf = (id: string | undefined) => PAPERS.find((p) => p.id === id);
 
 // ---------- 評分 ----------
@@ -352,8 +422,54 @@ const same = (x: Value, y: Value) => {
   return x === y;
 };
 
-export function grade(b: BuiltPaper, user: Sheet): ItemResult[] {
+/** 作答區是否都已經動過（顯示「已作答」用，不透露對錯） */
+export function answered(item: PaperItem, user: Sheet, fmt: Record<string, Fmt>): boolean {
+  if (item.kind === 'format') return item.cells.every((a) => (fmt[a] ?? 'general') !== 'general');
+  if (item.kind === 'sort') return false;
+  return item.cells.every((a) => user.raw(a));
+}
+
+function gradeSort(item: PaperItem, user: Sheet): ItemResult {
+  const s = item.sort!;
+  const now: string[][] = [], vals: Value[][] = [];
+  for (let r = s.r1; r <= s.r2; r++) {
+    const row: string[] = [], v: Value[] = [];
+    for (let c = s.c1; c <= s.c2; c++) { row.push(user.raw(addr(c, r)) ?? ''); v.push(user.value(addr(c, r))); }
+    now.push(row); vals.push(v);
+  }
+  // 只比對題目給的欄（原本有內容的欄），公式欄會隨排序改變寫法
+  const given = s.rows[0].map((_, i) => s.rows.some((r) => r[i] !== ''));
+  const key = (row: string[]) => row.filter((_, i) => given[i]).join('\u0001');
+  const a = s.rows.map(key).sort(), bb = now.map(key).sort();
+  const notes: string[] = [];
+  if (a.join('\n') !== bb.join('\n')) notes.push('資料列的內容對不起來：排序時要選取整個表格（只排一欄會讓各欄資料錯位），也不能修改資料');
+  else {
+    const unchanged = now.every((r, i) => key(r) === key(s.rows[i]));
+    // 第二層有自訂排序值時用它（例如庫存金額用 庫存量×單價 計算，F 欄還沒算也能判斷）
+    const sortVal = (v: Value[], k: SortKey): Value => (k === s.keys[1] && s.key2 ? s.key2(v) : v[k.c - s.c1]);
+    let ok = true;
+    for (let i = 1; i < vals.length && ok; i++) {
+      for (const k of s.keys) {
+        const d = compareValues(sortVal(vals[i - 1], k), sortVal(vals[i], k), k.desc);
+        if (d < 0) break;
+        if (d > 0) { ok = false; break; }
+      }
+    }
+    if (!ok) notes.push(unchanged ? '資料還沒有排序' : '排序結果不符合題目的條件（注意第一層、第二層的欄位與遞增／遞減）');
+  }
+  return { item, score: notes.length ? 0 : item.points, cells: [], notes };
+}
+
+function gradeFormat(item: PaperItem, fmt: Record<string, Fmt>): ItemResult {
+  const cells = item.cells.map((a): CellResult => { const got = fmt[a] ?? 'general'; return { a, ok: got === item.want, got: FMT_LABEL[got], want: FMT_LABEL[item.want!], raw: FMT_LABEL[got], ref: FMT_LABEL[item.want!] }; });
+  const n = cells.filter((c) => c.ok).length;
+  return { item, score: Math.round((item.points * n) / cells.length), cells, notes: n === cells.length ? [] : ['有儲存格的格式不正確'] };
+}
+
+export function grade(b: BuiltPaper, user: Sheet, fmt: Record<string, Fmt> = b.fmt): ItemResult[] {
   return b.items.map((item) => {
+    if (item.kind === 'sort') return gradeSort(item, user);
+    if (item.kind === 'format') return gradeFormat(item, fmt);
     // 參考答案：在考生自己的工作表上，只把這一題換成參考公式來算
     const ref = user.clone();
     for (const [a, f] of Object.entries(item.refs)) ref.set(a, f);

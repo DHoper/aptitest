@@ -528,7 +528,7 @@ export function display(v: Value, fmt: Fmt = 'general'): string {
   const g = (d: number) => round(v, d).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
   switch (fmt) {
     case 'int': return g(0);
-    case 'money': return g(0);
+    case 'money': return v < 0 ? `-$${g(0).slice(1)}` : `$${g(0)}`;
     case 'dec1': return g(1);
     case 'dec2': return g(2);
     case 'pct': return `${round(v * 100, 0)}%`;
@@ -539,3 +539,49 @@ export function display(v: Value, fmt: Fmt = 'general'): string {
 
 /** 公式裡用到的函數名稱 */
 export const functionsIn = (raw: string): string[] => { try { return tokenize(raw.slice(1)).filter((t) => t.t === 'fn').map((t) => String(t.v)); } catch { return []; } };
+
+/** 儲存格格式對話框的選項（和 Excel「數值」分類對應） */
+export const FMT_LABEL: Record<Fmt, string> = {
+  general: '通用格式',
+  int: '數值（千分位、0 位小數）',
+  dec1: '數值（千分位、1 位小數）',
+  dec2: '數值（千分位、2 位小數）',
+  money: '貨幣（$、0 位小數）',
+  pct: '百分比（0 位小數）',
+  pct1: '百分比（1 位小數）',
+};
+
+// ---------- 排序 ----------
+export interface SortKey { c: number; desc: boolean }
+const textCmp = new Intl.Collator('zh-Hant-TW', { numeric: true });
+/** Excel 的排序規則：數字 < 文字 < 邏輯值；空白不論遞增遞減都排在最後 */
+export function compareValues(x: Value, y: Value, desc: boolean): number {
+  const blank = (v: Value) => v === null || v === '';
+  if (blank(x) || blank(y)) return blank(x) === blank(y) ? 0 : blank(x) ? 1 : -1;
+  const rank = (v: Value) => (typeof v === 'number' ? 0 : typeof v === 'string' ? 1 : typeof v === 'boolean' ? 2 : 3);
+  let d = rank(x) - rank(y);
+  if (!d) {
+    if (typeof x === 'number' && typeof y === 'number') d = x - y;
+    else if (typeof x === 'string' && typeof y === 'string') d = textCmp.compare(x, y);
+    else if (typeof x === 'boolean' && typeof y === 'boolean') d = Number(x) - Number(y);
+  }
+  return desc ? -d : d;
+}
+/** 範圍內各列（r1..r2）依 keys 排序後的新順序：回傳排序後每個位置原本是第幾列 */
+export function sortOrder(sheet: Sheet, r1: number, r2: number, keys: SortKey[]): number[] {
+  const rowsIdx = Array.from({ length: r2 - r1 + 1 }, (_, i) => r1 + i);
+  return rowsIdx.sort((a, b) => {
+    for (const k of keys) { const d = compareValues(sheet.value(addr(k.c, a)), sheet.value(addr(k.c, b)), k.desc); if (d) return d; }
+    return a - b;
+  });
+}
+/** 排序一個範圍（r1..r2 是要排序的列，不含標題）：回傳要寫入的內容；公式的相對參照跟著列移動（和 Excel 一樣） */
+export function sortChanges(sheet: Sheet, g: { c1: number; c2: number; r1: number; r2: number }, keys: SortKey[]): [string, string][] {
+  const order = sortOrder(sheet, g.r1, g.r2, keys);
+  const ch: [string, string][] = [];
+  order.forEach((src, i) => {
+    const to = g.r1 + i;
+    for (let c = g.c1; c <= g.c2; c++) { const raw = sheet.raw(addr(c, src)) ?? ''; ch.push([addr(c, to), raw.startsWith('=') ? shiftFormula(raw, 0, to - src) : raw]); }
+  });
+  return ch;
+}

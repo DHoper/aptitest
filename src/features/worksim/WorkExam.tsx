@@ -4,8 +4,8 @@ import { IconAlertTriangle, IconCheck, IconCircleCheckFilled, IconCircleXFilled,
 import { useFocusMode } from '../../shell/AppShell';
 import { NotFoundPage } from '../../shell/pages';
 import { ConfirmDialog, TimerBadge, useCountdown } from '../tests/Runner';
-import { grade, paperOf, type ItemResult, type Paper } from './papers';
-import { Sheet, display } from './sheet/engine';
+import { answered, grade, paperOf, type ItemResult, type Paper } from './papers';
+import { Sheet, display, type Fmt } from './sheet/engine';
 import { Spreadsheet, type Mark } from './sheet/Spreadsheet';
 import { saveScore } from './store';
 import { useDesktop } from './useDesktop';
@@ -33,6 +33,7 @@ function Exam({ p }: { p: Paper }) {
   const built = useMemo(() => p.build(seed), [p, seed]);
   const sheet = useRef<Sheet>(new Sheet(built.cols, built.rows, built.cells));
   const [rev, setRev] = useState(0);
+  const [fmt, setFmt] = useState<Record<string, Fmt>>(() => ({ ...built.fmt }));
   const [phase, setPhase] = useState<Phase>('intro');
   const [endAt, setEndAt] = useState<number | null>(null);
   const [results, setResults] = useState<ItemResult[] | null>(null);
@@ -41,14 +42,14 @@ function Exam({ p }: { p: Paper }) {
   const [used, setUsed] = useState(0);
 
   const submit = useCallback(() => {
-    const r = grade(built, sheet.current);
+    const r = grade(built, sheet.current, fmt);
     setResults(r);
     setUsed(Math.round((Date.now() - startedAt) / 1000));
     setPhase('done');
     setEndAt(null);
     setAsk(null);
     saveScore(p.id, r.reduce((s, x) => s + x.score, 0));
-  }, [built, p.id, startedAt]);
+  }, [built, fmt, p.id, startedAt]);
   const left = useCountdown(phase === 'run' ? endAt : null, submit);
 
   const start = () => { setPhase('run'); setStartedAt(Date.now()); setEndAt(Date.now() + p.minutes * 60_000); };
@@ -56,16 +57,16 @@ function Exam({ p }: { p: Paper }) {
     const s = newSeed();
     const b = p.build(s);
     sheet.current = new Sheet(b.cols, b.rows, b.cells);
+    setFmt({ ...b.fmt });
     setSeed(s); setRev((x) => x + 1); setResults(null); setPhase('intro');
   };
   const exit = () => (phase === 'run' ? setAsk('exit') : navigate('/worksim'));
 
   const total = results?.reduce((s, x) => s + x.score, 0) ?? 0;
-  const filled = (cells: string[]) => cells.every((a) => sheet.current.raw(a));
   const marks = useMemo(() => {
     if (!results) return undefined;
     const m: Record<string, Mark> = {};
-    for (const r of results) for (const c of r.cells) m[c.a] = c.ok ? 'ok' : 'bad';
+    for (const r of results) if (!r.item.kind || r.item.kind === 'formula') for (const c of r.cells) m[c.a] = c.ok ? 'ok' : 'bad';
     return m;
   }, [results]);
 
@@ -96,7 +97,8 @@ function Exam({ p }: { p: Paper }) {
             <p className="mt-1 leading-relaxed">{p.intro}</p>
             <h2 className="mt-5 font-bold">注意事項</h2>
             <ul className="mt-1 list-disc space-y-1 pl-5 leading-relaxed">
-              <li>只在淡黃色的作答區作答，每一格都要用公式；直接輸入數值不給分。</li>
+              <li>計算題只在淡黃色的作答區作答，每一格都要用公式；直接輸入數值不給分。</li>
+              {built.items.some((it) => it.kind === 'format' || it.kind === 'sort') && <li>格式題與排序題不用公式：用上方工具列的「數值格式」「自訂排序」，或按右鍵選「儲存格格式…」「排序…」。排序時要選取整個表格，只排一欄會讓資料錯位。</li>}
               <li>題目指定的函數一定要用到；需要往下複製的公式，請注意絕對參照（$）。</li>
               <li>按下「開始作答」後開始計時，時間到自動交卷。</li>
             </ul>
@@ -136,7 +138,7 @@ function Exam({ p }: { p: Paper }) {
                       {r.score < 0 ? `${r.item.points} 分` : `${r.score}／${r.item.points}`}
                     </span>
                   </div>
-                  {phase === 'run' && filled(r.item.cells) && <p className="mt-1 flex items-center gap-1 pl-5 text-xs text-success"><IconCheck size={14} />已作答</p>}
+                  {phase === 'run' && answered(r.item, sheet.current, fmt) && <p className="mt-1 flex items-center gap-1 pl-5 text-xs text-success"><IconCheck size={14} />已作答</p>}
                   {phase === 'done' && (
                     <div className="mt-2 pl-5">
                       {r.notes.map((n) => <p key={n} className="flex items-start gap-1.5 text-sm text-error"><IconAlertTriangle size={16} className="mt-0.5 shrink-0" />{n}</p>)}
@@ -157,7 +159,8 @@ function Exam({ p }: { p: Paper }) {
               widths={built.widths}
               locked={built.locked}
               answer={built.answer}
-              fmt={built.fmt}
+              fmt={fmt}
+              onFormat={(cells, f) => setFmt((m) => { const n = { ...m }; for (const a of cells) n[a] = f; return n; })}
               bold={built.bold}
               marks={marks}
               readOnly={phase === 'done'}
@@ -167,7 +170,7 @@ function Exam({ p }: { p: Paper }) {
       )}
 
       <ConfirmDialog open={ask === 'submit'} title="確定要交卷嗎？" confirmText="交卷" onConfirm={submit} onCancel={() => setAsk(null)}>
-        {(() => { const n = built.items.filter((it) => !filled(it.cells)).length; return n ? `還有 ${n} 題沒有完成。交卷後就不能再修改。` : '交卷後就不能再修改。'; })()}
+        {(() => { const n = built.items.filter((it) => it.kind !== 'sort' && !answered(it, sheet.current, fmt)).length; return n ? `還有 ${n} 題沒有完成。交卷後就不能再修改。` : '交卷後就不能再修改。'; })()}
       </ConfirmDialog>
       <ConfirmDialog open={ask === 'exit'} title="要離開這份試題嗎？" confirmText="離開" danger onConfirm={() => navigate('/worksim')} onCancel={() => setAsk(null)}>
         離開後這次的作答不會保留，也不會計分。
@@ -178,6 +181,17 @@ function Exam({ p }: { p: Paper }) {
 
 /** 交卷後每一題：你的公式和參考公式 */
 function ResultDetail({ r }: { r: ItemResult }) {
+  if (r.item.kind === 'sort') return null;
+  if (r.item.kind === 'format') {
+    const bad = r.cells.find((c) => !c.ok);
+    const ok = r.cells.length - r.cells.filter((c) => !c.ok).length;
+    return (
+      <div className="mt-1.5 space-y-1 text-sm">
+        <p className="text-muted">{ok}／{r.cells.length} 格正確</p>
+        {bad && <p><span className="text-muted">{bad.a} 你的格式：</span>{bad.raw}<span className="text-muted">，應為：</span>{bad.ref}</p>}
+      </div>
+    );
+  }
   const first = r.cells.find((c) => !c.ok) ?? r.cells[0];
   const ok = r.cells.filter((c) => c.ok).length;
   return (

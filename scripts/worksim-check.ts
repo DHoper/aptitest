@@ -1,14 +1,14 @@
 /** Excel 實作試題：參考公式全對要滿分、空白與直接打數值要 0 分、題目算不出錯誤值 */
 import assert from 'node:assert/strict';
-import { PAPERS, grade, solved } from '../src/features/worksim/papers';
-import { Sheet, display, isErr } from '../src/features/worksim/sheet/engine';
+import { PAPERS, grade, solved, solvedAll } from '../src/features/worksim/papers';
+import { Sheet, display, isErr, sortChanges } from '../src/features/worksim/sheet/engine';
 
 for (const p of PAPERS) {
   for (let seed = 1; seed <= 150; seed++) {
     const b = p.build(seed);
-    const full = solved(b);
+    const { sheet: full, fmt } = solvedAll(b);
     for (const it of b.items) for (const a of it.cells) assert.ok(!isErr(full.value(a)), `${p.code} 種子 ${seed} ${a} 算出錯誤值 ${display(full.value(a))}`);
-    const g = grade(b, full);
+    const g = grade(b, full, fmt);
     assert.equal(g.reduce((s, r) => s + r.score, 0), 100, `${p.code} 種子 ${seed} 參考公式沒有滿分：${JSON.stringify(g.filter((r) => r.score !== r.item.points).map((r) => [r.item.no, r.notes]))}`);
     const blank = new Sheet(b.cols, b.rows, b.cells);
     assert.equal(grade(b, blank).reduce((s, r) => s + r.score, 0), 0);
@@ -61,5 +61,36 @@ for (const p of PAPERS) {
   const u = solved(pay);
   for (let r = 3; r <= 12; r++) u.set(`I${r}`, `=SUM(F${r}:H${r})`);
   assert.equal(grade(pay, u)[3].score, 10, '實領用 SUM 也算對');
+}
+// 排序題與格式題
+{
+  const p = PAPERS.find((x) => x.id === 'stock')!;
+  for (let seed = 1; seed <= 40; seed++) {
+    const b = p.build(seed);
+    const sortNo = b.items.findIndex((it) => it.kind === 'sort');
+    const it = b.items[sortNo];
+    const g0 = it.sort!;
+    // 只選 C 欄（類別）排序：資料錯位
+    const one = solved(b);
+    for (const [a, raw] of sortChanges(one, { ...g0, c1: 2, c2: 2 }, [{ c: 2, desc: false }])) one.set(a, raw);
+    assert.equal(grade(b, one)[sortNo].score, 0, '只排一欄要 0 分');
+    assert.match(grade(b, one)[sortNo].notes.join(), /錯位/);
+    // 只排第一層
+    const lv1 = solved(b);
+    for (const [a, raw] of sortChanges(lv1, g0, [g0.keys[0]])) lv1.set(a, raw);
+    assert.equal(grade(b, lv1)[sortNo].score, 0, '少了第二層要 0 分');
+    // 先排序（F 欄還沒算）再寫公式：第二層沒有效果，0 分
+    const early = new Sheet(b.cols, b.rows, b.cells);
+    for (const [a, raw] of sortChanges(early, g0, g0.keys)) early.set(a, raw);
+    for (const x of b.items) for (const [a, f] of Object.entries(x.refs)) early.set(a, f);
+    assert.equal(grade(b, early)[sortNo].score, 0);
+    // 先寫公式再排序：公式跟著移動，其他題仍然全對
+    const { sheet, fmt } = solvedAll(b);
+    assert.equal(grade(b, sheet, fmt).reduce((s, r) => s + r.score, 0), 100);
+    // 格式只設一部分：部分給分
+    const half = { ...fmt }; for (const a of b.items.find((x) => x.want === 'pct1')!.cells.slice(0, 5)) half[a] = 'pct';
+    const fr = grade(b, sheet, half).find((r) => r.item.want === 'pct1')!;
+    assert.ok(fr.score > 0 && fr.score < fr.item.points);
+  }
 }
 console.log('Excel 實作試題：全部通過');
