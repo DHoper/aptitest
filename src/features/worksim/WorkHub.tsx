@@ -41,7 +41,7 @@ export function WorkHub() {
                         <span className="block truncate font-semibold leading-snug">{x.title}</span>
                         <span className="block truncate text-xs text-muted">{x.summary}</span>
                       </span>
-                      {s && <span className="shrink-0 text-sm font-bold tabular-nums text-success" title="最佳成績">{s.best}</span>}
+                      {s && <span className="shrink-0 rounded-full border-2 border-line px-1.5 text-xs font-semibold tabular-nums text-muted" title="最佳成績">{s.best}</span>}
                     </button>
                   );
                 })}
