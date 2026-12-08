@@ -6,9 +6,9 @@ import { loadProfile } from './store';
 
 /* ------------------------------------------------------------------
  * 語音轉文字
- *   主要：錄音 → Worker → Whisper。
- *   桌機同時開瀏覽器內建辨識：顯示即時字幕，Whisper 失敗時用它的結果。
- *   手機無法同時錄音與辨識，所以只錄音；Whisper 失敗後，下一次改用內建辨識。
+ *   桌機：錄音 → Worker → Whisper，同時開瀏覽器內建辨識顯示即時字幕，Whisper 失敗時用它的結果。
+ *   手機無法同時錄音與辨識：優先用內建辨識（有即時字幕）；
+ *   內建辨識不能用或失敗過，才改成錄音 → Whisper（說完才出現文字）。
  * ------------------------------------------------------------------ */
 
 type Rec = {
@@ -25,8 +25,10 @@ const CAN_RECORD = typeof MediaRecorder !== 'undefined' && typeof navigator !== 
 const MOBILE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
 export const voiceSupported = CAN_RECORD || !!SR;
 
-/** 這次開啟頁面期間 Whisper 失敗過：手機改用內建辨識 */
-let whisperDown = false;
+/** 這次開啟頁面期間手機的內建辨識失敗過：改用錄音 + Whisper */
+let srDown = false;
+/** 手機這次用內建辨識（有即時字幕） */
+const mobileSR = () => MOBILE && !!SR && !srDown;
 
 const NO_MIC = '麥克風權限未開啟，請在瀏覽器網址列旁的設定中允許使用麥克風。';
 const ERRORS: Record<string, string> = {
@@ -147,7 +149,7 @@ export function useVoice({ lang, onText, onAudio }: {
     to('starting'); setError(''); setLive(''); setSec(0);
     blob.current = null;
     backup.current = '';
-    const record = CAN_RECORD && !(MOBILE && whisperDown && SR);
+    const record = CAN_RECORD && !mobileSR();
     if (record) {
       try {
         const r = await recorder();
@@ -164,7 +166,12 @@ export function useVoice({ lang, onText, onAudio }: {
       try {
         cap.current = captions(lang, (t) => { if (id === run.current) setLive(t); }, (msg) => {
           // 有錄音時字幕失敗沒關係，Whisper 會處理
-          if (id === run.current && !rec.current) { setError(msg); to('idle'); }
+          if (id !== run.current || rec.current) return;
+          // 手機：下一次改用錄音辨識（麥克風權限問題換方法也沒用）
+          const retry = MOBILE && CAN_RECORD && msg !== NO_MIC;
+          if (retry) srDown = true;
+          setError(retry ? `${msg.replace(/請再試一次。$/, '')}請再試一次（會改用錄音辨識）。` : msg);
+          to('idle');
         });
       } catch { /* 沒有字幕 */ }
     }
@@ -177,9 +184,8 @@ export function useVoice({ lang, onText, onAudio }: {
     let text = '';
     if (blob.current) {
       try { text = await transcribe(blob.current, lang, speechContext()); } catch {
-        whisperDown = true;
         if (id !== run.current) return;
-        if (!backup.current) { setError(SR && MOBILE ? '語音辨識失敗，可以再辨識一次，或重新回答（會改用瀏覽器內建辨識）。' : '語音辨識失敗，請再辨識一次。'); to('failed'); return; }
+        if (!backup.current) { setError('語音辨識失敗，請再辨識一次。'); to('failed'); return; }
       }
     }
     if (id !== run.current) return;
@@ -217,7 +223,7 @@ export function useVoice({ lang, onText, onAudio }: {
     return () => window.clearInterval(t);
   }, [state]);
 
-  return { state, live, error, sec, captions: !!SR && !MOBILE, start, stop, retry };
+  return { state, live, error, sec, captions: !!SR && (!MOBILE || mobileSR()), start, stop, retry };
 }
 
 /** 作答框：打字或按麥克風說話，辨識結果接在後面 */

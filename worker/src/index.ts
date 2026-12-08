@@ -14,6 +14,7 @@ import {
 } from '../../shared/ai';
 import { answerFeedbackPrompt, openingPrompt, reportPrompt, resumeCheckPrompt, talkMessages } from './prompts';
 import { transcribe, type SpeechAI } from './transcribe';
+import { synthesize, TTS_MAX } from './tts';
 import { invented, quoted } from './grounding';
 import { inventsFacts, paceOf, repeats, stateOf, wandering } from './flow';
 import { mockFeedback, mockOpening, mockReport, mockResume, mockTalk } from './mock';
@@ -28,6 +29,10 @@ export interface Env {
   MOCK?: string;
   /** Cloudflare Workers AI，用來辨識語音 */
   AI?: SpeechAI;
+  /** Azure 語音服務：面試官的聲音（沒設定時網站用瀏覽器內建朗讀） */
+  AZURE_SPEECH_KEY?: string;
+  /** 例如 eastasia、japaneast */
+  AZURE_SPEECH_REGION?: string;
   LIMITER?: { limit: (o: { key: string }) => Promise<{ success: boolean }> };
 }
 
@@ -50,7 +55,7 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: okOrigin ? 204 : 403, headers: cors });
     const path = new URL(req.url).pathname;
-    if (req.method === 'GET' && path === '/health') return json({ ok: true, mock: env.MOCK === '1', key: !!env.DEEPSEEK_API_KEY });
+    if (req.method === 'GET' && path === '/health') return json({ ok: true, mock: env.MOCK === '1', key: !!env.DEEPSEEK_API_KEY, tts: !!(env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) });
     if (!okOrigin) return json({ error: '不允許的來源' }, 403);
     if (req.method !== 'POST') return json({ error: '不支援的方法' }, 405);
 
@@ -62,6 +67,7 @@ export default {
       }
       if (path === '/v1/transcribe') return json({ text: await speech(req, env) });
       const body = await readBody(req);
+      if (path === '/v1/tts') return new Response(await tts(body, env), { headers: { 'Content-Type': 'audio/mpeg', ...cors } });
       if (path === '/v1/answer-feedback') return json(await answerFeedback(parseAnswer(body), env));
       if (path === '/v1/interview/turn') return json(await nextTurn(parseTurn(body), env));
       if (path === '/v1/interview/report') return json(await report(parseTurn(body), env));
@@ -131,6 +137,27 @@ async function speech(req: Request, env: Env): Promise<string> {
     console.error('whisper', e);
     // 503：今天的免費額度用完，或服務異常；網站會改用瀏覽器內建的辨識
     throw new HttpError(503, '語音辨識暫時無法使用。');
+  }
+}
+
+// ---------- 面試官的聲音 ----------
+async function tts(b: Record<string, unknown>, env: Env): Promise<ArrayBuffer> {
+  const text = clean(b.text, TTS_MAX);
+  if (!text) throw new HttpError(400, '缺少文字');
+  if (!env.AZURE_SPEECH_KEY || !env.AZURE_SPEECH_REGION) throw new HttpError(503, '語音朗讀尚未設定。');
+  const gender = b.gender === 'm' ? 'm' : 'f';
+  // 同一句話（例如試聽、開場白）只產生一次，省免費額度
+  const cache = (globalThis as unknown as { caches?: { default: Cache } }).caches?.default;
+  const key = new Request(`https://tts.cache/${gender}/${encodeURIComponent(text)}`);
+  const hit = await cache?.match(key);
+  if (hit) return hit.arrayBuffer();
+  try {
+    const audio = await synthesize(env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION, text, gender);
+    await cache?.put(key, new Response(audio.slice(0), { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'max-age=2592000' } })).catch(() => {});
+    return audio;
+  } catch (e) {
+    console.error(e);
+    throw new HttpError(503, '語音朗讀暫時無法使用。');
   }
 }
 

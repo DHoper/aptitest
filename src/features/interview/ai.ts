@@ -9,7 +9,10 @@ import { useEffect, useState } from 'react';
 export const AI_ENDPOINT = ((import.meta.env.VITE_AI_ENDPOINT as string | undefined) || 'https://career-ready-ai.oracle-tarot.workers.dev').replace(/\/$/, '');
 let health: Promise<boolean> | null = null;
 let known: boolean | null = null;
-const checkHealth = () => (health ??= fetch(`${AI_ENDPOINT}/health`).then((r) => r.json()).then((d: { key?: boolean; mock?: boolean }) => !!(d.key || d.mock)).catch(() => false).then((v) => { known = v; return v; }));
+/** 後端有設定面試官的聲音（Azure） */
+let cloudTts = false;
+const checkHealth = () => (health ??= fetch(`${AI_ENDPOINT}/health`).then((r) => r.json()).then((d: { key?: boolean; mock?: boolean; tts?: boolean }) => { cloudTts = !!d.tts; return !!(d.key || d.mock); }).catch(() => false).then((v) => { known = v; return v; }));
+export const ttsReady = () => checkHealth().then(() => cloudTts);
 export function useAiReady(): boolean | null {
   const [ok, setOk] = useState<boolean | null>(known);
   useEffect(() => { let alive = true; checkHealth().then((v) => { if (alive) setOk(v); }); return () => { alive = false; }; }, []);
@@ -50,5 +53,19 @@ export async function transcribe(audio: Blob, lang: 'zh' | 'en', context: string
     return data.text ?? '';
   } catch (e) {
     throw e instanceof AiError ? e : new AiError('語音辨識連線失敗。');
+  } finally { clearTimeout(timer); }
+}
+
+/** 面試官的聲音（後端產生的 mp3）。失敗時丟出 AiError，改用瀏覽器內建朗讀 */
+export async function fetchSpeech(text: string, gender: 'f' | 'm', signal?: AbortSignal): Promise<Blob> {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 15_000);
+  signal?.addEventListener('abort', () => ctl.abort());
+  try {
+    const res = await fetch(`${AI_ENDPOINT}/v1/tts`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ text, gender }), signal: ctl.signal });
+    if (!res.ok) throw new AiError('語音朗讀暫時無法使用。');
+    return await res.blob();
+  } catch (e) {
+    throw e instanceof AiError ? e : new AiError('語音朗讀連線失敗。');
   } finally { clearTimeout(timer); }
 }

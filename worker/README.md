@@ -54,6 +54,20 @@ npx esbuild worker/src/index.ts --bundle --format=esm --platform=neutral --chars
 ```
 把 `worker-bundle.js` 的內容貼進 Cloudflare 後台 career-ready-ai 的「編輯程式碼」，按部署。變數、金鑰、AI 與速率限制的綁定都會保留。
 
+## 面試官的聲音（Azure，選用）
+
+手機瀏覽器的內建朗讀通常只有一個中文聲音、選不到男女。設定 Azure 語音後，女聲固定用曉臻、男聲固定用雲哲（台灣口音）。
+免費方案每月 50 萬字，一場模擬面試大約 1,000～2,000 字。沒設定時網站照舊用瀏覽器朗讀。
+
+1. 到 Azure Portal 建立「語音服務（Speech）」資源，定價層選 **Free F0**，區域選 `East Asia`。
+2. 資源的「金鑰與端點」頁面複製「金鑰 1」和「位置/區域」（例如 `eastasia`）。
+3. 在 `worker` 資料夾執行（或在 Cloudflare 後台 career-ready-ai → 設定 → 變數和密碼新增）：
+   ```
+   npx wrangler secret put AZURE_SPEECH_KEY
+   npx wrangler secret put AZURE_SPEECH_REGION
+   ```
+4. 打開 `/health` 看到 `"tts":true` 就完成了。
+
 ## 調整
 
 - 換模型：`wrangler.toml` 的 `MODEL`（預設 `deepseek-flash`；`deepseek-v4-pro` 品質較好但較貴、較慢）。

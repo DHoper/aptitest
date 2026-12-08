@@ -2,11 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { IconMicrophone, IconPlayerStopFilled } from '@tabler/icons-react';
 import { useVoice } from './speech';
 import type { Gender } from './interviewer';
+import { fetchSpeech, ttsReady } from './ai';
 
 /* ------------------------------------------------------------------
  * 朗讀（面試官說話）
  * ------------------------------------------------------------------ */
 export const ttsSupported = typeof window !== 'undefined' && 'speechSynthesis' in window;
+/** 有後端聲音或瀏覽器朗讀其中之一就能說話 */
+export const canSpeak = ttsSupported || typeof Audio !== 'undefined';
 
 // 語音清單是非同步載入的，先要一次，第一句話才選得到
 if (ttsSupported) speechSynthesis.getVoices();
@@ -27,21 +30,61 @@ function pickVoice(gender: Gender): { voice?: SpeechSynthesisVoice; pitch: numbe
   return { voice, pitch: exact ? 1 : gender === 'm' ? 0.6 : voice && MALE.test(voice.name) ? 1.4 : 1 };
 }
 
+/* 後端產生的聲音（Azure）用同一個 <audio> 播放。
+ * 手機要在使用者按按鈕時先播放過一次，之後才能自動播放，所以按「試聽」「開始面試」時呼叫 unlockAudio。 */
+const player = typeof Audio !== 'undefined' ? new Audio() : null;
+const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA/+M4wAAAAAAAAAAAAEluZm8AAAAPAAAAAwAAAbAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV////////////////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQC8AAAAAAAAAGw9wruFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+MYxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
+let unlocked = false;
+export function unlockAudio() {
+  if (!player || unlocked) return;
+  unlocked = true;
+  player.src = SILENT;
+  player.play().then(() => { if (player.src === SILENT) player.pause(); }).catch(() => { unlocked = false; });
+}
+
 let current = 0;
 let interrupt: (() => void) | null = null;
+let abortFetch: AbortController | null = null;
 export const stopSpeaking = () => {
   current++;
   if (ttsSupported) speechSynthesis.cancel();
+  abortFetch?.abort();
+  abortFetch = null;
+  if (player && !player.paused) player.pause();
   interrupt?.();
   interrupt = null;
 };
 
-/** 一句一句唸（長句在 Chrome 會中斷）。唸完、被打斷或無法朗讀時結束 */
+/** 播放後端產生的聲音。回傳 null 表示這次沒辦法用（改用瀏覽器朗讀） */
+async function speakCloud(text: string, gender: Gender, id: number): Promise<boolean | null> {
+  if (!player || !(await ttsReady()) || id !== current) return null;
+  const ctl = new AbortController();
+  abortFetch = ctl;
+  let blob: Blob;
+  try { blob = await fetchSpeech(text, gender, ctl.signal); } catch { return id === current ? null : false; }
+  if (id !== current) return false;
+  const url = URL.createObjectURL(blob);
+  try {
+    return await new Promise<boolean | null>((resolve) => {
+      const end = (v: boolean | null) => { player.onended = null; player.onerror = null; interrupt = null; resolve(v); };
+      player.onended = () => end(true);
+      player.onerror = () => end(null);
+      interrupt = () => end(false);
+      player.src = url;
+      // 手機沒有解鎖時會被擋：改用瀏覽器朗讀
+      player.play().catch(() => end(id === current ? null : false));
+    });
+  } finally { URL.revokeObjectURL(url); }
+}
+
+/** 面試官說話：先用後端的聲音（男女聲固定），不行再用瀏覽器朗讀。唸完、被打斷或無法朗讀時結束 */
 export async function speak(text: string, gender: Gender): Promise<void> {
-  if (!ttsSupported) return;
   stopSpeaking();
   const id = current;
+  const cloud = await speakCloud(text, gender, id);
+  if (cloud !== null || id !== current || !ttsSupported) return;
   const { voice, pitch } = pickVoice(gender);
+  // 一句一句唸（長句在 Chrome 會中斷）
   for (const part of text.match(/[^。！？!?]+[。！？!?]*/g) ?? [text]) {
     const ok = await new Promise<boolean>((resolve) => {
       // 有些瀏覽器不會觸發 onend，依字數設上限

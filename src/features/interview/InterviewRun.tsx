@@ -7,7 +7,7 @@ import { NotFoundPage } from '../../shell/pages';
 import { AiError, getReport, getTurn, useAiReady } from './ai';
 import { loadProfile, saveInterview } from './store';
 import { voiceSupported } from './speech';
-import { speak, stopSpeaking, ttsSupported, useMicTest, VoiceAnswer } from './voice';
+import { canSpeak, speak, stopSpeaking, unlockAudio, useMicTest, VoiceAnswer } from './voice';
 import { AUDIO, Interviewer, KINDS, loadSettings, type Mood, saveSettings, type Settings, STYLES } from './interviewer';
 import { Thinking } from './ui';
 
@@ -36,13 +36,13 @@ function Lobby({ settings, onEnter, onVoice }: { settings: Settings; onEnter: ()
         </div>
         {mic.state === 'ok' && <div className="meter" aria-hidden><span style={{ transform: `scaleX(${mic.level})` }} /></div>}
         {bad && <p className="text-sm text-error">{bad}</p>}
-        {ttsSupported && (
+        {canSpeak && (
           <div className="flex flex-wrap items-center gap-3 border-t-2 border-line pt-3">
             <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-3">
               <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={settings.voice} onChange={(e) => onVoice(e.target.checked)} />
               <span className="font-semibold">面試官用語音說話</span>
             </label>
-            <button type="button" className="btn btn-sm bg-base-100" onClick={() => speak(`你好，我是${k.who}，聽得到我的聲音嗎？`, settings.gender)}><IconVolume size={16} />試聽</button>
+            <button type="button" className="btn btn-sm bg-base-100" onClick={() => { unlockAudio(); speak(`你好，我是${k.who}，聽得到我的聲音嗎？`, settings.gender); }}><IconVolume size={16} />試聽</button>
           </div>
         )}
       </div>
@@ -50,7 +50,7 @@ function Lobby({ settings, onEnter, onVoice }: { settings: Settings; onEnter: ()
         <li>面試官說完後會自動開始收音，說完按「回答完畢」。</li>
         <li>就當作真的在跟人聊：沒聽清楚、想確認什麼，都可以直接問面試官。</li>
       </ul>
-      <button type="button" className="btn btn-primary btn-lg" onClick={() => { mic.stop(); stopSpeaking(); onEnter(); }}><IconPlayerPlay size={20} />開始面試</button>
+      <button type="button" className="btn btn-primary btn-lg" onClick={() => { unlockAudio(); mic.stop(); stopSpeaking(); onEnter(); }}><IconPlayerPlay size={20} />開始面試</button>
     </section>
   );
 }
@@ -157,8 +157,8 @@ export function InterviewRun() {
       title={k.name}
       sub={phase === 'lobby' ? '準備' : phase === 'closing' ? '面試結束' : `與${k.who}面談中`}
       right={phase !== 'lobby' ? (<>
-        {ttsSupported && (
-        <button type="button" className="btn btn-ghost btn-square btn-sm" onClick={() => setVoice(!settings.voice)} aria-pressed={settings.voice} aria-label="面試官語音" title={settings.voice ? '關閉面試官語音' : '開啟面試官語音'}>
+        {canSpeak && (
+        <button type="button" className="btn btn-ghost btn-square btn-sm" onClick={() => { unlockAudio(); setVoice(!settings.voice); }} aria-pressed={settings.voice} aria-label="面試官語音" title={settings.voice ? '關閉面試官語音' : '開啟面試官語音'}>
           {settings.voice ? <IconVolume size={20} /> : <IconVolumeOff size={20} />}
         </button>
         )}
