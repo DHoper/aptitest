@@ -463,6 +463,24 @@ button.card-line:active {
 .peer:focus-visible + .tick { outline: 2px solid var(--color-primary); outline-offset: 2px; }
 label:active > .tick { transform: translateY(1px); box-shadow: 0 1px 0 var(--color-ink); }
 
+/* 工作實作：試算表樣式的表格與可點選的格子 */
+.sheet { width: 100%; table-layout: fixed; border-collapse: collapse; font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+.sheet th, .sheet td { border: 1.5px solid var(--color-line); padding: 0.375rem 0.4rem; text-align: left; vertical-align: middle; white-space: nowrap; }
+.sheet td.wrap, .sheet th.wrap { white-space: normal; overflow-wrap: anywhere; }
+.sheet td.p-0 { padding: 0; }
+.sheet th { background: var(--color-base-200); font-weight: 600; font-size: 0.8125rem; color: var(--color-muted, inherit); }
+.sheet th.text-right, .sheet td.text-right { text-align: right; }
+.cell-btn { display: block; width: 100%; min-height: 2.25rem; padding: 0.375rem 0.4rem; white-space: nowrap; text-align: inherit; font-weight: 500; border-radius: 0; transition: background-color 0.1s; }
+.cell-btn:not(:disabled):hover { background: color-mix(in oklab, var(--color-primary) 8%, transparent); }
+.cell-btn.mark { background: color-mix(in oklab, var(--color-warning) 45%, white); box-shadow: inset 0 0 0 2px var(--color-ink); font-weight: 700; }
+.cell-btn.hit, .cell-key.hit::before { background: color-mix(in oklab, var(--color-success) 22%, white); }
+.cell-btn.miss, .cell-key.miss::before { background: color-mix(in oklab, var(--color-error) 18%, white); }
+.cell-btn.miss { box-shadow: inset 0 0 0 2px var(--color-error); }
+.cell-btn.wrong { text-decoration: line-through; color: var(--color-muted, inherit); background: var(--color-base-200); }
+.cell-key.wrong::before { background: var(--color-base-300); }
+.cell-key { display: inline-flex; align-items: center; gap: 0.375rem; }
+.cell-key::before { content: ''; width: 0.875rem; height: 0.875rem; border-radius: 0.25rem; border: 1.5px solid var(--color-ink); }
+
 /* 多行輸入框：隨內容自動長高，不出現框內的捲軸，整頁一起捲動 */
 textarea { resize: none; scrollbar-width: none; }
 textarea::-webkit-scrollbar { display: none; }
