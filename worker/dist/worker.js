@@ -243,6 +243,53 @@ async function transcribe(ai, audio, lang, context) {
   return tidy.slice(0, LIMITS.answer);
 }
 
+// worker/src/tts.ts
+var TTS_MAX = 600;
+var VOICES = { f: "zh-TW-HsiaoChenNeural", m: "zh-TW-YunJheNeural" };
+var esc = (s) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;").replace(/'/g, "&apos;");
+async function synthesize(key, region, text, gender) {
+  const ssml = `<speak version="1.0" xml:lang="zh-TW"><voice name="${VOICES[gender]}"><prosody rate="+5%">${esc(text)}</prosody></voice></speak>`;
+  const res = await fetch(`https://${region}.tts.speech.microsoft.com/cognitiveservices/v1`, {
+    method: "POST",
+    headers: {
+      "Ocp-Apim-Subscription-Key": key,
+      "Content-Type": "application/ssml+xml",
+      "X-Microsoft-OutputFormat": "audio-24khz-48kbitrate-mono-mp3",
+      "User-Agent": "career-ready-ai"
+    },
+    body: ssml
+  });
+  if (!res.ok) throw new Error(`azure tts ${res.status}`);
+  return res.arrayBuffer();
+}
+var CF_VOICES = { f: "nova", m: "onyx" };
+async function synthesizeCF(ai, text, gender) {
+  const out = await ai.run("openai/tts-1", { text, voice: CF_VOICES[gender], response_format: "mp3", speed: 1.05 });
+  if (out instanceof ArrayBuffer) return out;
+  if (out instanceof ReadableStream) return new Response(out).arrayBuffer();
+  const o = out;
+  const audio = o.audio ?? o.result?.audio;
+  if (!audio) throw new Error("tts: no audio");
+  if (/^https?:\/\//.test(audio)) {
+    const res = await fetch(audio);
+    if (!res.ok) throw new Error(`tts fetch ${res.status}`);
+    return res.arrayBuffer();
+  }
+  const bin = atob(audio.replace(/^data:[^,]*,/, ""));
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+async function synthesizeMelo(ai, text) {
+  const out = await ai.run("@cf/myshell-ai/melotts", { prompt: text, lang: "zh" });
+  const audio = typeof out === "string" ? out : out.audio;
+  if (!audio) throw new Error("melotts: no audio");
+  const bin = atob(audio);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}
+
 // worker/src/grounding.ts
 var norm = (t) => t.replace(/[^\p{L}\p{N}]/gu, "").toLowerCase();
 var pairs = (t) => {
@@ -391,17 +438,19 @@ var index_default = {
     const json = (data, status = 200) => new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json; charset=utf-8", ...cors } });
     if (req.method === "OPTIONS") return new Response(null, { status: okOrigin ? 204 : 403, headers: cors });
     const path = new URL(req.url).pathname;
-    if (req.method === "GET" && path === "/health") return json({ ok: true, mock: env.MOCK === "1", key: !!env.DEEPSEEK_API_KEY });
+    if (req.method === "GET" && path === "/health") return json({ ok: true, mock: env.MOCK === "1", key: !!env.DEEPSEEK_API_KEY, tts: !!(env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION || env.TTS_CLOUDFLARE === "1" && env.AI), ttsF: !!env.AI });
     if (!okOrigin) return json({ error: "不允許的來源" }, 403);
     if (req.method !== "POST") return json({ error: "不支援的方法" }, 405);
     try {
-      if (env.LIMITER) {
+      const limiter = path === "/v1/transcribe" ? env.SPEECH_LIMITER ?? env.LIMITER : env.LIMITER;
+      if (limiter) {
         const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
-        const { success } = await env.LIMITER.limit({ key: ip });
+        const { success } = await limiter.limit({ key: ip });
         if (!success) throw new HttpError(429, "使用次數過多，請稍後再試。");
       }
       if (path === "/v1/transcribe") return json({ text: await speech(req, env) });
       const body = await readBody(req);
+      if (path === "/v1/tts") return new Response(await tts(body, env), { headers: { "Content-Type": "audio/mpeg", ...cors } });
       if (path === "/v1/answer-feedback") return json(await answerFeedback(parseAnswer(body), env));
       if (path === "/v1/interview/turn") return json(await nextTurn(parseTurn(body), env));
       if (path === "/v1/interview/report") return json(await report(parseTurn(body), env));
@@ -471,6 +520,27 @@ async function speech(req, env) {
   } catch (e) {
     console.error("whisper", e);
     throw new HttpError(503, "語音辨識暫時無法使用。");
+  }
+}
+async function tts(b, env) {
+  const text = clean(b.text, TTS_MAX);
+  if (!text) throw new HttpError(400, "缺少文字");
+  const azure = env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION ? { key: env.AZURE_SPEECH_KEY, region: env.AZURE_SPEECH_REGION } : null;
+  const gender = b.gender === "m" ? "m" : "f";
+  const paid = env.TTS_CLOUDFLARE === "1" && env.AI;
+  if (!azure && !paid && !(gender === "f" && env.AI)) throw new HttpError(503, "語音朗讀尚未設定。");
+  const cache = globalThis.caches?.default;
+  const key = new Request(`https://tts.cache/${gender}/${encodeURIComponent(text)}`);
+  const hit = await cache?.match(key);
+  if (hit) return hit.arrayBuffer();
+  try {
+    const audio = azure ? await synthesize(azure.key, azure.region, text, gender) : paid ? await synthesizeCF(env.AI, text, gender) : await synthesizeMelo(env.AI, text);
+    await cache?.put(key, new Response(audio.slice(0), { headers: { "Content-Type": "audio/mpeg", "Cache-Control": "max-age=2592000" } })).catch(() => {
+    });
+    return audio;
+  } catch (e) {
+    console.error(e);
+    throw new HttpError(503, "語音朗讀暫時無法使用。");
   }
 }
 async function chat(env, messages, maxTokens, temperature = 0.4) {
