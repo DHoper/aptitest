@@ -194,7 +194,13 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
   /** 第一列都是粗體（標題）就當作有標題列 */
   const hasHeader = (g: { c1: number; c2: number; r1: number }) => { let n = 0; for (let c = g.c1; c <= g.c2; c++) { const a = addr(c, g.r1); if (sheet.raw(a)) { if (!bold?.has(a)) return false; n++; } } return n > 0; };
   /** 排序時要用的範圍：選了多格就用選取範圍，只選一格就擴到整個資料區 */
-  const sortTarget = () => (sel.c1 === sel.c2 && sel.r1 === sel.r2 ? currentRegion(act) : { ...sel });
+  const sortTarget = () => {
+    if (sel.c1 !== sel.c2 || sel.r1 !== sel.r2) return { ...sel };
+    const g = currentRegion(act);
+    // 表格上方緊貼的大標題（整列只有一格有字）不算在表格裡
+    while (g.r1 < act.r && g.c2 > g.c1) { let n = 0; for (let c = g.c1; c <= g.c2; c++) if (filledAt(c, g.r1)) n++; if (n > 1) break; g.r1++; }
+    return g;
+  };
   const doSort = (g: { c1: number; c2: number; r1: number; r2: number }, header: boolean, keys: SortKey[]) => {
     if (readOnly) return;
     const r1 = g.r1 + (header ? 1 : 0);
