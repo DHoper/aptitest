@@ -444,6 +444,10 @@ FUNCS.DATEDIF = (a) => {
   }
 };
 
+FUNCS.DATEVALUE = (a) => { const v = a[0].ev(); if (isErr(v)) return v; if (typeof v === 'number') return v; const l = literal(String(v ?? '')); return typeof l === 'number' ? Math.floor(l) : err('#VALUE!'); };
+FUNCS.ROWS = (a) => { const g = a[0].grid(); return isErr(g) ? g : g.length; };
+FUNCS.COLUMNS = (a) => { const g = a[0].grid(); return isErr(g) ? g : g[0]?.length ?? 0; };
+
 // ---------- 其他常用函數 ----------
 FUNCS.XLOOKUP = (a) => {
   if (argc(a, 3, 6)) return err('#VALUE!');

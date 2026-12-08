@@ -143,6 +143,7 @@ function Exam({ p }: { p: Paper }) {
                     <div className="mt-2 pl-5">
                       {r.notes.map((n) => <p key={n} className="flex items-start gap-1.5 text-sm text-error"><IconAlertTriangle size={16} className="mt-0.5 shrink-0" />{n}</p>)}
                       <ResultDetail r={r} />
+                      {r.item.tip && <p className="mt-2 rounded-field border-2 border-line bg-base-200 px-3 py-2 text-sm leading-relaxed"><span className="font-semibold">實務提示：</span>{r.item.tip}</p>}
                     </div>
                   )}
                 </li>

@@ -22,7 +22,7 @@ for (const p of PAPERS) {
 }
 // 前一題錯，後一題公式正確仍給分
 {
-  const b = PAPERS[0].build(7);
+  const b = PAPERS.find((p) => p.id === 'sales')!.build(7);
   const s = solved(b);
   s.set('F3', '=SUM(B3:D3)');
   const g = grade(b, s);
@@ -31,7 +31,7 @@ for (const p of PAPERS) {
 }
 // 沒用規定的函數：例如排名用 COUNTIF 算也不行
 {
-  const b = PAPERS[0].build(3);
+  const b = PAPERS.find((p) => p.id === 'sales')!.build(3);
   const s = solved(b);
   for (let r = 3; r <= 10; r++) s.set(`I${r}`, `=COUNTIF($F$3:$F$10,">"&F${r})+1`);
   const g = grade(b, s);
@@ -40,7 +40,7 @@ for (const p of PAPERS) {
 }
 // 忘了絕對參照：往下複製後算錯
 {
-  const b = PAPERS[1].build(5);
+  const b = PAPERS.find((p) => p.id === 'orders')!.build(5);
   const s = solved(b);
   for (let r = 3; r <= 14; r++) s.set(`C${r}`, `=VLOOKUP(B${r},I${r}:K${r + 7},2,FALSE)`);
   assert.ok(grade(b, s)[0].score < 15);
@@ -92,5 +92,21 @@ for (const p of PAPERS) {
     const fr = grade(b, sheet, half).find((r) => r.item.want === 'pct1')!;
     assert.ok(fr.score > 0 && fr.score < fr.item.points);
   }
+}
+// 職場實務：常見錯誤要扣分、正確的不同寫法要給分
+{
+  const cl = PAPERS.find((x) => x.id === 'clean')!.build(4);
+  const s1 = solved(cl);
+  for (let r = 3; r <= 17; r++) s1.set(`E${r}`, `=A${r}`);
+  assert.ok(grade(cl, s1)[0].score < 15, '沒有 TRIM 不能全對');
+  const s2 = solved(cl);
+  for (let r = 3; r <= 17; r++) s2.set(`F${r}`, `=VALUE(SUBSTITUTE(SUBSTITUTE(B${r},"-","")," ",""))`);
+  assert.equal(grade(cl, s2)[1].score, 0, '電話轉成數值會掉 0');
+  const rc = PAPERS.find((x) => x.id === 'recon')!.build(6);
+  const s3 = solved(rc);
+  for (let r = 3; r <= 17; r++) s3.set(`D${r}`, `=VLOOKUP(A${r},$G$3:$H$17,2,FALSE)`);
+  assert.ok(grade(rc, s3)[0].score < 20, 'VLOOKUP 沒處理找不到');
+  for (let r = 3; r <= 17; r++) s3.set(`D${r}`, `=IFERROR(VLOOKUP(A${r},$G$3:$H$17,2,FALSE),"未列")`);
+  assert.equal(grade(rc, s3)[0].score, 20, 'IFERROR+VLOOKUP 也算對');
 }
 console.log('Excel 實作試題：全部通過');

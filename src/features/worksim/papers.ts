@@ -23,6 +23,8 @@ export interface PaperItem {
   /** 必須用到的函數；每一組裡用到其中一個就可以 */
   mustUse?: string[][];
   kind?: 'formula' | 'format' | 'sort';
+  /** 交卷後顯示的實務小技巧（更快或更穩的做法） */
+  tip?: string;
   /** 格式題要求的格式 */
   want?: Fmt;
   /** 排序題：資料範圍（不含標題列）、排序條件、排序前每一列的內容 */
@@ -41,6 +43,8 @@ export interface BuiltPaper {
 }
 export interface Paper {
   id: string;
+  /** work：職場實務情境；exam：檢定、筆試型的實作題 */
+  track?: 'work' | 'exam';
   code: string;
   title: string;
   /** 這份試題考的函數與操作 */
@@ -83,15 +87,15 @@ class Builder {
   /** 一列標題 */
   head(row: number, startCol: number, labels: string[]) { labels.forEach((l, i) => this.put(addr(startCol + i, row - 1), l, { bold: true })); }
   /** 一題：range 是作答範圍，formula 是第一格的參考公式，其餘格依相對位置平移 */
-  item(text: string, points: number, range: string | string[], formula: string, opt: { mustUse?: string[][]; fmt?: Fmt } = {}) {
+  item(text: string, points: number, range: string | string[], formula: string, opt: { mustUse?: string[][]; fmt?: Fmt; tip?: string } = {}) {
     const cells = (Array.isArray(range) ? range : [range]).flatMap(rangeCells);
     const first = parseAddr(cells[0])!;
     const refs: Record<string, string> = {};
     for (const a of cells) { const p = parseAddr(a)!; refs[a] = shiftFormula(formula, p.c - first.c, p.r - first.r); this.answer.add(a); if (opt.fmt) this.fmt[a] = opt.fmt; }
-    this.items.push({ no: this.items.length + 1, text, points, cells, refs, mustUse: opt.mustUse });
+    this.items.push({ no: this.items.length + 1, text, points, cells, refs, mustUse: opt.mustUse, tip: opt.tip });
   }
   /** 一題裡有兩組不同公式的作答區（例如最高、最低） */
-  itemMulti(text: string, points: number, parts: [string, string][], opt: { mustUse?: string[][]; fmt?: Fmt } = {}) {
+  itemMulti(text: string, points: number, parts: [string, string][], opt: { mustUse?: string[][]; fmt?: Fmt; tip?: string } = {}) {
     const refs: Record<string, string> = {};
     const cells: string[] = [];
     for (const [range, formula] of parts) {
@@ -99,7 +103,7 @@ class Builder {
       const first = parseAddr(cs[0])!;
       for (const a of cs) { const p = parseAddr(a)!; refs[a] = shiftFormula(formula, p.c - first.c, p.r - first.r); cells.push(a); this.answer.add(a); if (opt.fmt) this.fmt[a] = opt.fmt; }
     }
-    this.items.push({ no: this.items.length + 1, text, points, cells, refs, mustUse: opt.mustUse });
+    this.items.push({ no: this.items.length + 1, text, points, cells, refs, mustUse: opt.mustUse, tip: opt.tip });
   }
   done(): BuiltPaper {
     if (this.items.reduce((s, i) => s + i.points, 0) !== 100) throw new Error('配分合計不是 100');
@@ -405,7 +409,110 @@ const stock: Paper = {
   },
 };
 
-export const PAPERS: Paper[] = [sales, orders, expenses, payroll, appraisal, roster, stock];
+// =====================================================================
+// 職場實務情境
+// =====================================================================
+
+// ---------- WK-01 整理匯出的客戶名單 ----------
+const clean: Paper = {
+  id: 'clean', code: 'WK-01', track: 'work', title: '整理系統匯出的客戶名單', minutes: 20,
+  focus: ['TRIM', 'SUBSTITUTE', 'VALUE', 'DATEVALUE', 'COUNTIF 標記重複'],
+  intro: '業務從舊系統匯出了一份客戶名單，姓名前後有多餘空白、電話格式不一、金額和日期都是文字，還有同一位客戶被重複匯出。主管要你整理成可以統計的乾淨資料：左邊 A～D 是原始資料（不要改），整理結果寫在 E～I。',
+  build(seed) {
+    const rng = new Rng(seed);
+    for (let t = 0; t < 500; t++) {
+      const b = new Builder(12, 18, [108, 120, 100, 90, 84, 104, 84, 96, 56, 20, 120, 96]);
+      b.put('A1', '客戶名單（系統匯出原始資料）', { bold: true });
+      b.head(2, 0, ['姓名', '電話', '消費金額', '首購日', '姓名', '電話', '消費金額', '首購日', '重複']);
+      const base = people(rng, 12).map((n) => ({ n, ph: `09${rng.int(10, 99)}${String(rng.int(0, 999999)).padStart(6, '0')}`, amt: rng.int(3, 480) * 50, d: [2025, rng.int(1, 12), rng.int(1, 28)] as const }));
+      const dupN = rng.int(2, 3);
+      const rows = [...base, ...rng.sample(base, dupN)].slice(0, 15);
+      while (rows.length < 15) rows.push(rng.pick(base));
+      const order = rng.shuffle(rows);
+      // 重複的人第一次出現要在前面（重複標在後出現的那一筆），每個重複人只出現兩次
+      const seen = new Map<string, number>();
+      order.forEach((x) => seen.set(x.n, (seen.get(x.n) ?? 0) + 1));
+      if ([...seen.values()].some((c) => c > 2) || [...seen.values()].filter((c) => c === 2).length < 2) continue;
+      const sp = () => rng.pick(['', '', ' ', '  ', '   ']);
+      order.forEach((x, i) => {
+        const r = i + 3;
+        b.put(`A${r}`, `${sp()}${x.n}${sp()}`);
+        const p = x.ph;
+        b.put(`B${r}`, rng.pick([`${p.slice(0, 4)}-${p.slice(4, 7)}-${p.slice(7)}`, `${p.slice(0, 4)} ${p.slice(4, 7)} ${p.slice(7)}`, `${p.slice(0, 4)}-${p.slice(4)}`]));
+        b.put(`C${r}`, `NT$${x.amt.toLocaleString('en-US')}`);
+        b.put(`D${r}`, `${x.d[0]}.${x.d[1]}.${x.d[2]}`);
+      });
+      // 至少要有一筆前後有空白、一筆沒有，才看得出 TRIM 的作用
+      if (!order.some((_, i) => /^\s|\s$/.test(b.cells[`A${i + 3}`]))) continue;
+      b.put('K2', '統計', { bold: true });
+      b.put('K3', '不重複客戶數', { bold: true }); b.put('K4', '消費總額', { bold: true }); b.put('K5', '最近的首購日', { bold: true });
+      b.item('在 E3:E17 去掉姓名前後多餘的空白。', 15, 'E3:E17', '=TRIM(A3)', { mustUse: [['TRIM']],
+        tip: '匯出資料最常見的問題就是看不見的空白，它會讓 VLOOKUP、COUNTIF 對不到資料。拿到別的系統匯出的名單，先 TRIM 一次是好習慣。' });
+      b.item('在 E 欄右邊的 F3:F17 把電話統一成「0912345678」這種沒有分隔符號的格式（結果要是文字，開頭的 0 不能不見）。', 15, 'F3:F17', '=SUBSTITUTE(SUBSTITUTE(B3,"-","")," ","")', { mustUse: [['SUBSTITUTE']],
+        tip: '電話、統編、身分證字號這類「看起來像數字的代碼」不要轉成數值，開頭的 0 會消失。只需要一次性整理的話，也可以選取欄位後按 Ctrl+H「取代」把 - 換成空的。' });
+      b.item('在 G3:G17 把「NT$1,200」這種文字轉成可以加總的數值。', 15, 'G3:G17', '=VALUE(SUBSTITUTE(SUBSTITUTE(C3,"NT$",""),",",""))', { mustUse: [['VALUE', 'SUBSTITUTE', 'NUMBERVALUE']], fmt: 'int',
+        tip: '判斷是不是真的數值：數值預設靠右對齊，文字靠左；選取一段儲存格時狀態列有「加總」才是數值。文字型數字用 SUM 加起來會是 0。' });
+      b.item('在 H3:H17 把「2025.3.5」這種文字轉成真正的日期（儲存格已設定日期格式）。', 15, 'H3:H17', '=DATEVALUE(SUBSTITUTE(D3,".","/"))', { fmt: 'date',
+        tip: '日期是文字的話不能排序、不能相減算天數。用「.」分隔的日期 Excel 認不出來，換成「/」後就能轉成日期。也可以用 DATE(LEFT(…), MID(…), RIGHT(…)) 拆開來組。' });
+      b.item('在 I3:I17 標記重複的客戶：同一個姓名（用 E 欄整理後的姓名）第二次以後出現時顯示「重複」，第一次出現顯示空白（""）。', 20, 'I3:I17', '=IF(COUNTIF($E$3:E3,E3)>1,"重複","")', { mustUse: [['COUNTIF', 'COUNTIFS']],
+        tip: '關鍵是範圍 $E$3:E3：開頭鎖住、結尾不鎖，往下複製時範圍會越來越長，等於「算到目前這一列為止出現過幾次」。只想直接刪掉重複資料的話，可以用「資料 → 移除重複項」，但它不會告訴你刪了哪些。' });
+      b.item('在 L3 計算「不重複客戶數」（總筆數減掉標記為重複的筆數）。', 10, 'L3', '=COUNTA(E3:E17)-COUNTIF(I3:I17,"重複")', { mustUse: [['COUNTIF', 'COUNTIFS', 'SUMPRODUCT']] });
+      b.itemMulti('在 L4 計算「消費總額」（G 欄合計），在 L5 找出「最近的首購日」（H 欄最大的日期）。', 10, [['L4', '=SUM(G3:G17)'], ['L5', '=MAX(H3:H17)']], { mustUse: [['SUM', 'MAX']],
+        tip: '日期在 Excel 裡其實是數字（從 1900/1/1 起算第幾天），所以 MAX 找得到最近的日期、MIN 找得到最早的日期。' });
+      b.fmt.L4 = 'int'; b.fmt.L5 = 'date';
+      return b.done();
+    }
+    throw new Error('出題失敗');
+  },
+};
+
+// ---------- WK-02 廠商對帳 ----------
+const recon: Paper = {
+  id: 'recon', code: 'WK-02', track: 'work', title: '核對廠商對帳單', minutes: 20,
+  focus: ['XLOOKUP', 'IF', 'COUNTIF', '找出漏列與多列', 'SUM'],
+  intro: '月底廠商寄來對帳單（右邊 G～H），要和我們自己的訂單紀錄（左邊 A～C）核對。對帳單的順序和我們不一樣，可能有漏列、多列或金額不符的訂單。請找出所有差異，讓會計知道要向廠商確認哪幾筆。',
+  build(seed) {
+    const rng = new Rng(seed);
+    for (let t = 0; t < 500; t++) {
+      const b = new Builder(12, 20, [84, 84, 76, 84, 84, 20, 84, 76, 96, 20, 128, 84]);
+      b.put('A1', '我方訂單紀錄', { bold: true });
+      b.head(2, 0, ['訂單編號', '訂單日期', '我方金額', '廠商金額', '核對結果']);
+      b.put('G1', '廠商對帳單', { bold: true });
+      b.head(2, 6, ['訂單編號', '金額', '檢查']);
+      const ids = rng.sample(Array.from({ length: 80 }, (_, i) => `PO${String(1101 + i)}`), 17).sort();
+      const ours = ids.slice(0, 15).map((id) => ({ id, day: rng.int(1, 28), amt: rng.int(8, 600) * 25 }));
+      const extra = ids.slice(15, 16).map((id) => ({ id, amt: rng.int(8, 600) * 25 }));
+      const missing = rng.sample(ours, 1)[0];
+      const wrong = rng.sample(ours.filter((o) => o !== missing), rng.int(2, 3));
+      const vendor = rng.shuffle([
+        ...ours.filter((o) => o !== missing).map((o) => ({ id: o.id, amt: wrong.includes(o) ? o.amt + rng.pick([-500, -250, -100, 100, 300, 1000]) : o.amt })),
+        ...extra,
+      ]);
+      if (vendor.some((v) => v.amt <= 0)) continue;
+      ours.forEach((o, i) => { b.put(`A${i + 3}`, o.id); b.put(`B${i + 3}`, `2026/11/${String(o.day).padStart(2, '0')}`, { fmt: 'date' }); b.put(`C${i + 3}`, o.amt, { fmt: 'int' }); });
+      vendor.forEach((v, i) => { b.put(`G${i + 3}`, v.id); b.put(`H${i + 3}`, v.amt, { fmt: 'int' }); });
+      const vEnd = vendor.length + 2; // 15 筆
+      b.put('K2', '核對統計', { bold: true });
+      b.put('K3', '相符筆數', { bold: true }); b.put('K4', '金額不符筆數', { bold: true }); b.put('K5', '廠商未列筆數', { bold: true });
+      b.put('K7', '我方金額合計', { bold: true }); b.put('K8', '對帳單金額合計', { bold: true }); b.put('K9', '差額（對帳單－我方）', { bold: true });
+      const vr = `$G$3:$G$${vEnd}`, vh = `$H$3:$H$${vEnd}`;
+      b.item(`在 D3:D17 從對帳單查出每筆訂單的「廠商金額」；對帳單上找不到的訂單顯示「未列」。`, 20, 'D3:D17', `=XLOOKUP(A3,${vr},${vh},"未列")`, { mustUse: [['XLOOKUP', 'VLOOKUP', 'INDEX', 'LOOKUP']], fmt: 'int',
+        tip: 'XLOOKUP 的第四個參數就是「找不到時顯示什麼」。用 VLOOKUP 的話要包一層 IFERROR(VLOOKUP(…),"未列")。兩份清單順序不同、筆數不同時，絕對不要用眼睛一筆一筆對。' });
+      b.item('在 E3:E17 判斷「核對結果」：廠商金額是「未列」顯示「廠商未列」，和我方金額相同顯示「相符」，否則顯示「金額不符」。', 20, 'E3:E17', '=IF(D3="未列","廠商未列",IF(D3=C3,"相符","金額不符"))', { mustUse: [['IF', 'IFS']],
+        tip: '先判斷「找不到」再判斷金額，順序反過來的話，拿「未列」這個文字和金額比較會出錯或誤判。' });
+      b.item(`在 I3:I${vEnd} 檢查對帳單上有沒有「我方沒有的訂單」：在我方訂單編號中找不到的顯示「我方無此單」，找得到的顯示空白（""）。`, 20, `I3:I${vEnd}`, '=IF(COUNTIF($A$3:$A$17,G3)=0,"我方無此單","")', { mustUse: [['COUNTIF', 'COUNTIFS', 'MATCH', 'XLOOKUP', 'VLOOKUP', 'ISNA', 'ISERROR', 'IFERROR']],
+        tip: '對帳一定要雙向檢查：從我方查廠商（漏列），也要從廠商查我方（多列）。只做單向，廠商多請的款就會被漏掉。' });
+      b.itemMulti('在 L3:L5 分別計算「相符」「金額不符」「廠商未列」的筆數。', 15, [['L3', '=COUNTIF(E3:E17,"相符")'], ['L4', '=COUNTIF(E3:E17,"金額不符")'], ['L5', '=COUNTIF(E3:E17,"廠商未列")']], { mustUse: [['COUNTIF', 'COUNTIFS']] });
+      b.itemMulti('在 L7 計算我方金額合計，在 L8 計算對帳單金額合計。', 10, [['L7', '=SUM(C3:C17)'], ['L8', `=SUM(H3:H${vEnd})`]], { mustUse: [['SUM']], fmt: 'int' });
+      b.item('在 L9 計算差額（對帳單合計減我方合計）。', 15, 'L9', '=L8-L7', { fmt: 'int',
+        tip: '總額差多少只是第一步，差額要能被逐筆解釋：漏列、多列、金額不符的差加起來，應該剛好等於這個數字。對不上就表示還有沒找到的差異。' });
+      return b.done();
+    }
+    throw new Error('出題失敗');
+  },
+};
+
+export const PAPERS: Paper[] = [clean, recon, sales, orders, expenses, payroll, appraisal, roster, stock];
 export const paperOf = (id: string | undefined) => PAPERS.find((p) => p.id === id);
 
 // ---------- 評分 ----------
@@ -418,7 +525,8 @@ const same = (x: Value, y: Value) => {
   // 「2019」這種文字和數字 2019 視為相同（用 MID 取出的是文字、用 VALUE 轉過的是數字，都算對）；但序號 037 不能變成 37
   if (typeof x !== typeof y && asNum(x) !== null && asNum(y) !== null && String(x).length === String(y).length) return asNum(x) === asNum(y);
   if (typeof x === 'number' && typeof y === 'number') return Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
-  if (typeof x === 'string' && typeof y === 'string') return x.trim() === y.trim();
+  // 文字要完全相同（多一個空白也算不同，整理資料的題目才有意義）
+  if (typeof x === 'string' && typeof y === 'string') return x === y;
   return x === y;
 };
 
