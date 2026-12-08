@@ -173,6 +173,40 @@ export function levelsFor(n: number, mix: Mix): Level[] {
 }
 export const single = (lv: Level): Mix => ({ 1: lv === 1 ? 1 : 0, 2: lv === 2 ? 1 : 0, 3: lv === 3 ? 1 : 0 });
 
+/**
+ * 練習用的出題順序：打散題型，同一種題型最多連續 maxRun 題（題型不夠多時才會超過）。
+ * 模擬考維持各題型分段、由易到難，和實際考試相同。
+ */
+/** 題型的細分：同一個題型名稱下，不同出題程式（例如打洞摺紙與正方體摺疊）視為不同種 */
+export const kindOf = (q: Question) => `${q.type}:${q.id.split('-')[0]}`;
+export function mixTypes(rng: Rng, qs: Question[], maxRun = 2): Question[] {
+  const left = rng.shuffle(qs);
+  const out: Question[] = [];
+  while (left.length) {
+    const tail = out.slice(-maxRun).map((q) => kindOf(q));
+    const blocked = tail.length === maxRun && tail.every((t) => t === tail[0]) ? tail[0] : null;
+    // 隨機挑一題（剩越多的題型越容易被挑到，避免最後只剩同一種而連續出現）
+    const ok = left.filter((q) => kindOf(q) !== blocked);
+    // 挑了之後，剩下的題目還要排得開：某一種題型的數量不能多到只能連續出現
+    const safe = ok.filter((q) => {
+      const rest = left.filter((x) => x !== q);
+      const counts = new Map<string, number>();
+      for (const x of rest) counts.set(kindOf(x), (counts.get(kindOf(x)) ?? 0) + 1);
+      const run = [...out, q].reverse().findIndex((x) => kindOf(x) !== kindOf(q));
+      for (const [k, m] of counts) {
+        const others = rest.length - m;
+        const slots = 2 * (others + 1) - (k === kindOf(q) ? (run < 0 ? out.length + 1 : run) : 0);
+        if (m > slots) return false;
+      }
+      return true;
+    });
+    const pool = safe.length ? safe : ok.length ? ok : left;
+    const q = pool[Math.floor(rng.next() * pool.length)];
+    out.push(left.splice(left.indexOf(q), 1)[0]);
+  }
+  return out;
+}
+
 export function buildSection(def: SectionDef, rng: Rng, levels: Level[]): Question[] {
   if (def.fixedLevel) levels = levels.map(() => def.fixedLevel!);
   const qs = def.build(rng, levels);

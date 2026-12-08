@@ -74,6 +74,24 @@ for (const def of ALL_SECTIONS) {
   ok(`中文詞語題庫：成語意義 ${MEANING_ITEMS.length}、錯字 ${TYPO_ITEMS.length}、俗諺 ${PROVERB_ITEMS.length}`);
 }
 
+// 練習打散題型：同一種題型不連續超過兩題（題型夠多時）
+{
+  const { mixTypes, kindOf, buildSection: bs, levelsFor: lf, single: sg } = await import('../src/gen/sections');
+  for (const def of ALL_SECTIONS) {
+    if (def.types.length < 2 || def.noBack) continue;
+    for (let seed = 1; seed <= 100; seed++) {
+      const r = new Rng(seed);
+      const qs = mixTypes(r, bs(def, r, lf(def.practice, sg(2))));
+      const counts = new Map<string, number>(); qs.forEach((q) => counts.set(kindOf(q), (counts.get(kindOf(q)) ?? 0) + 1));
+      const most = Math.max(...counts.values()), rest = qs.length - most;
+      if (most > 2 * (rest + 1)) continue; // 題型比例懸殊時不可能做到
+      let run = 1;
+      for (let i = 1; i < qs.length; i++) { run = kindOf(qs[i]) === kindOf(qs[i - 1]) ? run + 1 : 1; if (run > 2) throw new Error(`${def.name} 練習有連續 3 題同題型（seed ${seed}）`); }
+    }
+  }
+  ok('分項練習：同一種題型不會連續超過兩題');
+}
+
 console.log('模擬考同一項內重複模板的比例：' + Object.keys(total).map((k) => `${k} ${((dupTag[k] / total[k]) * 100).toFixed(1)}%`).join('、'));
 
 // 2. 題庫量：每個難度至少 50 題不重複

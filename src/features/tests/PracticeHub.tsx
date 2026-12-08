@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
-import { IconChevronLeft, IconChevronRight, IconClock, IconListNumbers, IconPlayerPlay, IconRefresh } from '@tabler/icons-react';
+import { IconChevronLeft, IconChevronRight, IconClock, IconListNumbers, IconPlayerPlay } from '@tabler/icons-react';
 import { LEVEL_NAME, Rng, type Level, type Question } from '../../engine/core';
 import { buildSection, levelsFor } from '../../gen/sections';
 import { prefs } from '../../core/prefs';
@@ -87,7 +87,7 @@ export function PracticeHub() {
 
 function Detail({ sectionKey, lv, setLv, start }: { sectionKey: string; lv: Level; setLv: (l: Level) => void; start: string }) {
   const def = sectionOf(sectionKey)!;
-  const [seed, setSeed] = useState(() => Math.floor(Math.random() * 1e9));
+  const [seed] = useState(() => Math.floor(Math.random() * 1e9));
   const list = useMemo(() => samples(def.key, seed), [def.key, seed]);
   const [pick, setPick] = useState('0');
   const i = Math.min(Number(pick), list.length - 1);
@@ -124,7 +124,6 @@ function Detail({ sectionKey, lv, setLv, start }: { sectionKey: string; lv: Leve
 
       <Panel
         title="題型範例"
-        action={<button className="btn btn-sm bg-base-100" onClick={() => setSeed((s) => s + 1)}><IconRefresh size={16} />換一組</button>}
       >
         {list.length > 1 && (
           <div className="chips -mx-1 mb-5" role="tablist" aria-label="題型範例">

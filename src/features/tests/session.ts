@@ -1,5 +1,5 @@
 import { LEVEL_NAME, Rng, type Level, type Question, type SectionDef } from '../../engine/core';
-import { buildSection, levelsFor, single, TARGETS, type TargetKey } from '../../gen/sections';
+import { buildSection, levelsFor, mixTypes, single, TARGETS, type TargetKey } from '../../gen/sections';
 import { ALL_SECTIONS, DEFAULT_EXAM, examOf, sectionOf } from './catalog';
 import { createLocalStore } from '../../core/storage';
 
@@ -57,7 +57,8 @@ export function createPractice(sectionKey: string, level: Level): Session | null
   const rng = new Rng(seed());
   return {
     id: `p${Date.now()}`, mode: 'practice', label: def.fixedLevel ? `${def.name}練習` : `${def.name}練習・${LEVEL_NAME[level]}`, level, startedAt: Date.now(),
-    sections: [newRun(def, buildSection(def, rng, levelsFor(def.practice, single(level))))],
+    // 練習時打散題型，同一種題型不會連續超過兩題
+    sections: [newRun(def, def.noBack ? buildSection(def, rng, levelsFor(def.practice, single(level))) : mixTypes(rng, buildSection(def, rng, levelsFor(def.practice, single(level)))))],
   };
 }
 
