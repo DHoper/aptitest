@@ -64,7 +64,7 @@ export function BlocksFig({ h, size = 150, arrow }: { h: Heights; size?: number;
 
 const SIZE: Record<Level, { w: [number, number]; d: [number, number]; hmax: number; total: [number, number] }> = {
   1: { w: [2, 3], d: [2, 2], hmax: 2, total: [5, 9] },
-  2: { w: [3, 3], d: [2, 3], hmax: 3, total: [9, 17] },
+  2: { w: [3, 3], d: [2, 3], hmax: 3, total: [8, 14] },
   3: { w: [3, 4], d: [3, 3], hmax: 4, total: [15, 26] },
 };
 
@@ -123,8 +123,10 @@ export function blocksQ(rng: Rng, level: Level = 2): Question {
     const total = h.flat().reduce((p, q) => p + q, 0);
     const roll = rng.next();
     if (roll < 0.25) return viewQ(rng, level, h);
-    if (roll < 0.45) return topQ(rng, level, h);
-    const fillMode = roll < 0.7;
+    // 俯視圖要讀出每一疊的高度：基礎不出，標準只出 6 疊以內的
+    if (roll < 0.45 && level >= 2) { if (level === 2 && h.length * h[0].length > 6) throw new Error('top too big'); return topQ(rng, level, h); }
+    // 補成長方體要算兩步，只在進階出
+    const fillMode = level === 3 && roll < 0.7;
     const D = h.length, W = h[0].length, hmax = Math.max(...h.flat());
     const stem = <BlocksFig h={h} size={level === 3 ? 190 : 170} />;
     if (!fillMode) {

@@ -96,7 +96,7 @@ function gearLoopQ(rng: Rng, level: Level): Question {
   const d = 2 * r - 1.5;
   const gears: Gear[] = [{ x: 0, y: 0, r, label: 'A' }, { x: d, y: 0, r, label: 'B' }, { x: d / 2, y: -d * 0.866, r, label: 'C' }];
   // 四個齒輪排成一圈（偶數）就可以轉
-  const four = level >= 2 && rng.next() < 0.5;
+  const four = rng.next() < 0.5;
   const g4: Gear[] = [{ x: 0, y: 0, r, label: 'A' }, { x: d, y: 0, r, label: 'B' }, { x: d, y: d, r, label: 'C' }, { x: 0, y: d, r, label: 'D' }];
   const gs = four ? g4 : gears;
   fit(gs);
@@ -325,7 +325,8 @@ function fit(gs: Gear[]) {
 export function mechQ(rng: Rng, level: Level = 2): Question {
   const r = rng.next();
   if (r < 0.22) return gearChainQ(rng, level);
-  if (r < 0.34) return level === 1 ? beltQ(rng, level) : gearLoopQ(rng, level);
+  // 齒輪圍成一圈（會不會卡住）是概念陷阱題，只在進階出
+  if (r < 0.34) return level === 3 ? gearLoopQ(rng, level) : beltQ(rng, level);
   if (r < 0.5) return gearRatioQ(rng, level);
   if (r < 0.6) return beltQ(rng, level);
   if (r < 0.82) return leverQ(rng, level);
