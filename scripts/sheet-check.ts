@@ -128,4 +128,53 @@ assert.equal(display(0.1234, 'pct1'), '12.3%');
 assert.equal(display(0.1, 'general'), '0.1');
 assert.equal(display(0.1 + 0.2, 'general'), '0.3');
 assert.equal(display(2 / 3, 'general'), '0.6666666667');
+// 日期與新函數
+{
+  const t = new Sheet(8, 12, {
+    A1: '2026/12/08', A2: '2026-01-31', A3: '2024/02/29', A4: '2026/12/25', A5: '2027/1/1',
+    B1: '  王 小明 ', B2: '1,200 元', B3: 'TP-0042', B4: 'apple pie',
+    C1: '甲', C2: '乙', C3: '甲', D1: '10', D2: '20', D3: '30',
+  });
+  const v = (f: string) => { t.set('H1', f); return t.value('H1'); };
+  assert.equal(t.value('A1'), 46364, '2026/12/08 的序列值');
+  assert.equal(display(46364, 'date'), '2026/12/08');
+  assert.equal(v('=DATE(2026,12,8)'), 46364);
+  assert.equal(v('=DATE(2026,13,1)'), v('=DATE(2027,1,1)'), 'DATE 月份進位');
+  assert.equal(v('=YEAR(A1)'), 2026); assert.equal(v('=MONTH(A1)'), 12); assert.equal(v('=DAY(A1)'), 8);
+  assert.equal(display(v('=EDATE(A2,1)'), 'date'), '2026/02/28', 'EDATE 月底');
+  assert.equal(display(v('=EDATE(A3,12)'), 'date'), '2025/02/28');
+  assert.equal(display(v('=EOMONTH(A1,0)'), 'date'), '2026/12/31');
+  assert.equal(v('=WEEKDAY(A1)'), 3, '2026/12/08 是星期二');
+  assert.equal(v('=WEEKDAY(A1,2)'), 2);
+  assert.equal(v('=NETWORKDAYS(A1,A4)'), 14);
+  assert.equal(v('=NETWORKDAYS(A1,A4,A4)'), 13, '扣掉假日');
+  assert.equal(v('=DATEDIF(A3,A1,"Y")'), 2);
+  assert.equal(v('=DATEDIF(A3,A1,"M")'), 33);
+  assert.equal(v('=DATEDIF(A2,A1,"D")'), 311);
+  assert.equal(v('=A4-A1'), 17, '日期相減是天數');
+  assert.equal(v('=XLOOKUP("乙",C1:C3,D1:D3)'), 20);
+  assert.equal(v('=XLOOKUP("丙",C1:C3,D1:D3,"查無")'), '查無');
+  assert.equal(display(v('=XLOOKUP("丙",C1:C3,D1:D3)')), '#N/A');
+  assert.equal(v('=TRIM(B1)'), '王 小明');
+  assert.equal(v('=VALUE(SUBSTITUTE(SUBSTITUTE(B2,",","")," 元",""))'), 1200);
+  assert.equal(v('=SUBSTITUTE("a-b-c","-","/",2)'), 'a-b/c');
+  assert.equal(v('=FIND("-",B3)'), 3);
+  assert.equal(v('=MID(B3,FIND("-",B3)+1,10)'), '0042');
+  assert.equal(display(v('=FIND("x",B3)')), '#VALUE!');
+  assert.equal(v('=SEARCH("tp",B3)'), 1);
+  assert.equal(v('=PROPER(B4)'), 'Apple Pie');
+  assert.equal(v('=MAXIFS(D1:D3,C1:C3,"甲")'), 30);
+  assert.equal(v('=MINIFS(D1:D3,C1:C3,"甲")'), 10);
+  assert.equal(v('=AVERAGEIFS(D1:D3,C1:C3,"甲")'), 20);
+  assert.equal(v('=IFS(D2>25,"高",D2>15,"中",TRUE,"低")'), '中');
+  assert.equal(v('=TEXTJOIN("、",TRUE,C1:C3)'), '甲、乙、甲');
+  assert.equal(v('=TEXT(A1,"yyyy/mm/dd")'), '2026/12/08');
+  assert.equal(v('=TEXT(1234.5,"#,##0")'), '1,235');
+  assert.equal(v('=TEXT(0.256,"0.0%")'), '25.6%');
+  assert.equal(v('=ISNUMBER(B2)'), false);
+  assert.equal(v('=IFNA(XLOOKUP("丙",C1:C3,D1:D3),0)'), 0);
+  assert.equal(v('=SUMIFS(D1:D3,A1:A3,">="&DATE(2026,1,1))'), 30, '日期條件');
+  assert.equal(t.value('B3'), 'TP-0042');
+  t.set('G1', '12/05'); assert.equal(t.value('G1'), '12/05', '沒有年份的不當成日期');
+}
 console.log('試算表計算核心：全部通過');

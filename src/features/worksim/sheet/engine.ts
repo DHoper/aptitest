@@ -5,7 +5,8 @@
  * 支援：
  *   參照 A1、$A$1、A$1、$A1，範圍 A1:B5
  *   運算 + - * / ^ &、比較 = <> < > <= >=、百分比 50%、括號、負號
- *   函數見 FUNCS（Excel 常用的統計、邏輯、查表、文字函數）
+ *   函數見 FUNCS（Excel 常用的統計、邏輯、查表、文字、日期函數）
+ *   日期和 Excel 一樣用序列值（1900 日期系統，1900/1/1 = 1）；輸入 2026/12/8、2026-12-08 會轉成日期
  *   錯誤值 #DIV/0!、#N/A、#VALUE!、#REF!、#NAME?、#NUM!，循環參照
  * 行為以 Excel 為準：空白在算術裡是 0、ROUND 是四捨五入（.5 遠離 0）、
  * SUM 忽略範圍裡的文字、VLOOKUP 第四個參數省略時是近似比對。
@@ -41,6 +42,8 @@ export function rangeCells(a: string): string[] {
 export function literal(raw: string): Value {
   const t = raw.trim();
   if (t === '') return null;
+  const d = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(t);
+  if (d) { const sn = serialOf(+d[1], +d[2], +d[3]); if (sn !== null) return sn; }
   if (/^[+-]?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?%?$/.test(t) || /^[+-]?\.\d+%?$/.test(t)) {
     const pct = t.endsWith('%');
     const n = Number(t.replace(/[,%]/g, ''));
@@ -49,6 +52,21 @@ export function literal(raw: string): Value {
   if (/^(true|false)$/i.test(t)) return t.toUpperCase() === 'TRUE';
   return raw;
 }
+
+// ---------- 日期 ----------
+const EPOCH = Date.UTC(1899, 11, 30);
+/** 年月日轉成 Excel 序列值；月、日超出範圍時像 DATE 一樣往後進位 */
+export function serialOf(y: number, m: number, d: number): number | null {
+  if (m < 1 || m > 12 || d < 1 || d > 31) return null;
+  const t = Date.UTC(y, m - 1, d);
+  const back = new Date(t);
+  if (back.getUTCMonth() !== m - 1) return null;
+  return Math.round((t - EPOCH) / 864e5);
+}
+export const dateOf = (sn: number) => new Date(EPOCH + Math.floor(sn) * 864e5);
+const ymd = (sn: number) => { const d = dateOf(sn); return [d.getUTCFullYear(), d.getUTCMonth() + 1, d.getUTCDate()]; };
+export const fmtDate = (sn: number) => { const [y, m, d] = ymd(sn); return `${y}/${String(m).padStart(2, '0')}/${String(d).padStart(2, '0')}`; };
+const serialRaw = (y: number, m: number, d: number) => Math.round((Date.UTC(y, m - 1, d) - EPOCH) / 864e5);
 
 // ---------- 斷詞 ----------
 type Tok =
@@ -384,6 +402,131 @@ FUNCS.SUMPRODUCT = (a) => {
   return sum;
 };
 
+// ---------- 日期函數 ----------
+const dn = (a: Arg | undefined): number | Err => { if (!a) return err('#VALUE!'); const v = a.ev(); if (isErr(v)) return v; const n = num(v); return isErr(n) ? n : Math.floor(n); };
+FUNCS.DATE = (a) => { const y = n1(a[0]), m = n1(a[1]), d = n1(a[2]); if (isErr(y)) return y; if (isErr(m)) return m; if (isErr(d)) return d; return serialRaw(Math.trunc(y), Math.trunc(m), Math.trunc(d)); };
+FUNCS.YEAR = (a) => { const n = dn(a[0]); return isErr(n) ? n : ymd(n)[0]; };
+FUNCS.MONTH = (a) => { const n = dn(a[0]); return isErr(n) ? n : ymd(n)[1]; };
+FUNCS.DAY = (a) => { const n = dn(a[0]); return isErr(n) ? n : ymd(n)[2]; };
+FUNCS.EDATE = (a) => {
+  const n = dn(a[0]), k = n1(a[1]); if (isErr(n)) return n; if (isErr(k)) return k;
+  const [y, m, d] = ymd(n); const last = ymd(serialRaw(y, m + Math.trunc(k) + 1, 0))[2];
+  return serialRaw(y, m + Math.trunc(k), Math.min(d, last));
+};
+FUNCS.EOMONTH = (a) => { const n = dn(a[0]), k = n1(a[1]); if (isErr(n)) return n; if (isErr(k)) return k; const [y, m] = ymd(n); return serialRaw(y, m + Math.trunc(k) + 1, 0); };
+FUNCS.WEEKDAY = (a) => {
+  const n = dn(a[0]), t = n1(a[1], 1); if (isErr(n)) return n; if (isErr(t)) return t;
+  const w = dateOf(n).getUTCDay(); // 0 = 星期日
+  return t === 2 ? (w === 0 ? 7 : w) : t === 3 ? (w === 0 ? 6 : w - 1) : w + 1;
+};
+FUNCS.NETWORKDAYS = (a) => {
+  const s0 = dn(a[0]), e0 = dn(a[1]); if (isErr(s0)) return s0; if (isErr(e0)) return e0;
+  const hol = new Set<number>();
+  if (a[2]) { const g = a[2].grid(); if (isErr(g)) return g; for (const v of g.flat()) if (typeof v === 'number') hol.add(Math.floor(v)); }
+  const [lo, hi, sign] = s0 <= e0 ? [s0, e0, 1] : [e0, s0, -1];
+  let n = 0;
+  for (let x = lo; x <= hi; x++) { const w = dateOf(x).getUTCDay(); if (w !== 0 && w !== 6 && !hol.has(x)) n++; }
+  return n * sign;
+};
+FUNCS.DATEDIF = (a) => {
+  const s0 = dn(a[0]), e0 = dn(a[1]); if (isErr(s0)) return s0; if (isErr(e0)) return e0;
+  const u = text(a[2]?.ev() ?? null); if (isErr(u)) return u;
+  if (s0 > e0) return err('#NUM!');
+  const [y1, m1, d1] = ymd(s0), [y2, m2, d2] = ymd(e0);
+  let months = (y2 - y1) * 12 + (m2 - m1); if (d2 < d1) months--;
+  switch (u.toUpperCase()) {
+    case 'Y': return Math.floor(months / 12);
+    case 'M': return months;
+    case 'D': return e0 - s0;
+    case 'YM': return months % 12;
+    case 'MD': return d2 >= d1 ? d2 - d1 : e0 - serialRaw(y2, m2 - 1, d1);
+    default: return err('#NUM!');
+  }
+};
+
+// ---------- 其他常用函數 ----------
+FUNCS.XLOOKUP = (a) => {
+  if (argc(a, 3, 6)) return err('#VALUE!');
+  const key = a[0].ev(); if (isErr(key)) return key;
+  const look = a[1].grid(); if (isErr(look)) return look;
+  const ret = a[2].grid(); if (isErr(ret)) return ret;
+  const vertical = look.length > 1 || (look[0]?.length ?? 0) === 1;
+  const list = vertical ? look.map((r) => r[0]) : look[0];
+  const i = lookupIdx(key, list, true);
+  if (i < 0) return a[3] && !(a[3].node.k === 'lit' && a[3].node.v === null) ? a[3].ev() : err('#N/A');
+  const v = vertical ? ret[i]?.[0] : ret[0]?.[i];
+  return v === undefined ? err('#VALUE!') : v ?? 0;
+};
+FUNCS.SUBSTITUTE = (a) => {
+  const t = text(a[0].ev()), o = text(a[1].ev()), n = text(a[2].ev()); if (isErr(t)) return t; if (isErr(o)) return o; if (isErr(n)) return n;
+  if (!o) return t;
+  if (a[3]) { const k = n1(a[3]); if (isErr(k)) return k; let idx = -1; for (let j = 0; j < k; j++) { idx = t.indexOf(o, idx + 1); if (idx < 0) return t; } return t.slice(0, idx) + n + t.slice(idx + o.length); }
+  return t.split(o).join(n);
+};
+FUNCS.PROPER = (a) => { const s = text(a[0].ev()); return isErr(s) ? s : s.toLowerCase().replace(/(^|[^a-z])([a-z])/g, (_, p: string, c: string) => p + c.toUpperCase()); };
+const findIn = (a: Arg[], ci: boolean) => {
+  const f = text(a[0].ev()), w = text(a[1].ev()), st = n1(a[2], 1); if (isErr(f)) return f; if (isErr(w)) return w; if (isErr(st)) return st;
+  const chars = [...w], start = Math.trunc(st) - 1;
+  if (start < 0 || start > chars.length) return err('#VALUE!');
+  const hay = chars.slice(start).join(''), needle = f;
+  const i = ci ? hay.toLowerCase().indexOf(needle.toLowerCase()) : hay.indexOf(needle);
+  return i < 0 ? err('#VALUE!') : start + [...hay.slice(0, i)].length + 1;
+};
+FUNCS.FIND = (a) => findIn(a, false);
+FUNCS.SEARCH = (a) => findIn(a, true);
+FUNCS.ISNUMBER = (a) => typeof a[0].ev() === 'number';
+FUNCS.ISTEXT = (a) => typeof a[0].ev() === 'string';
+FUNCS.ISBLANK = (a) => { const v = a[0].ev(); return v === null; };
+FUNCS.ISERROR = (a) => isErr(a[0].ev());
+FUNCS.ISNA = (a) => { const v = a[0].ev(); return isErr(v) && v.code === '#N/A'; };
+FUNCS.IFNA = (a) => { const v = a[0].ev(); return isErr(v) && v.code === '#N/A' ? a[1]?.ev() ?? 0 : v; };
+const extremeIfs = (a: Arg[], pick: (xs: number[]) => number): Value => {
+  if (a.length < 3 || a.length % 2 === 0) return err('#VALUE!');
+  const s = a[0].grid(); if (isErr(s)) return s;
+  const pairs: [Grid2, (v: Value) => boolean][] = [];
+  for (let i = 1; i < a.length; i += 2) { const g = a[i].grid(); if (isErr(g)) return g; pairs.push([g, criteria(a[i + 1].ev())]); }
+  const xs: number[] = [];
+  s.forEach((row, i) => row.forEach((x, j) => { if (typeof x === 'number' && pairs.every(([g, t]) => t(g[i]?.[j] ?? null))) xs.push(x); }));
+  return xs.length ? pick(xs) : 0;
+};
+FUNCS.MAXIFS = (a) => extremeIfs(a, (xs) => Math.max(...xs));
+FUNCS.MINIFS = (a) => extremeIfs(a, (xs) => Math.min(...xs));
+FUNCS.AVERAGEIFS = (a) => {
+  if (a.length < 3 || a.length % 2 === 0) return err('#VALUE!');
+  const s = a[0].grid(); if (isErr(s)) return s;
+  const pairs: [Grid2, (v: Value) => boolean][] = [];
+  for (let i = 1; i < a.length; i += 2) { const g = a[i].grid(); if (isErr(g)) return g; pairs.push([g, criteria(a[i + 1].ev())]); }
+  const xs: number[] = [];
+  s.forEach((row, i) => row.forEach((x, j) => { if (typeof x === 'number' && pairs.every(([g, t]) => t(g[i]?.[j] ?? null))) xs.push(x); }));
+  return xs.length ? xs.reduce((p, q) => p + q, 0) / xs.length : err('#DIV/0!');
+};
+FUNCS.IFS = (a) => {
+  if (a.length < 2 || a.length % 2) return err('#VALUE!');
+  for (let i = 0; i < a.length; i += 2) { const c = bool(a[i].ev()); if (isErr(c)) return c; if (c) return a[i + 1].ev() ?? 0; }
+  return err('#N/A');
+};
+FUNCS.TEXTJOIN = (a) => {
+  const d = text(a[0].ev()), ig = bool(a[1].ev()); if (isErr(d)) return d; if (isErr(ig)) return ig;
+  const parts: string[] = [];
+  for (const { v } of flat(a.slice(2))) { if (isErr(v)) return v; const t = text(v) as string; if (ig && t === '') continue; parts.push(t); }
+  return parts.join(d);
+};
+/** TEXT 只支援常見格式：yyyy/mm/dd、yyyy-mm-dd、mm/dd、0、0.0、#,##0、0%、0.0% */
+FUNCS.TEXT = (a) => {
+  const v = a[0].ev(); if (isErr(v)) return v;
+  const f = text(a[1].ev()); if (isErr(f)) return f;
+  const n = num(v); if (isErr(n)) return typeof v === 'string' ? v : n;
+  if (/[yd]/i.test(f) || /^m+\/d+$/i.test(f)) {
+    const [y, m, d] = ymd(Math.floor(n));
+    return f.replace(/yyyy/i, String(y)).replace(/yy/i, String(y).slice(2)).replace(/mm/i, String(m).padStart(2, '0')).replace(/(?<![a-z])m(?![a-z])/i, String(m)).replace(/dd/i, String(d).padStart(2, '0')).replace(/(?<![a-z])d(?![a-z])/i, String(d));
+  }
+  const pct = f.endsWith('%');
+  const dec = (/\.(0+)/.exec(f)?.[1].length) ?? 0;
+  const x = round(pct ? n * 100 : n, dec);
+  const body = f.includes(',') ? x.toLocaleString('en-US', { minimumFractionDigits: dec, maximumFractionDigits: dec }) : x.toFixed(dec);
+  return body + (pct ? '%' : '');
+};
+
 /** 一張工作表：存放每格輸入的原始內容，計算時快取結果 */
 export class Sheet implements CellSource {
   cells = new Map<string, string>();
@@ -519,7 +662,7 @@ export function shiftFormula(raw: string, dc: number, dr: number): string {
 }
 
 // ---------- 顯示格式 ----------
-export type Fmt = 'general' | 'int' | 'dec1' | 'dec2' | 'pct' | 'pct1' | 'money';
+export type Fmt = 'general' | 'int' | 'dec1' | 'dec2' | 'pct' | 'pct1' | 'money' | 'date';
 export function display(v: Value, fmt: Fmt = 'general'): string {
   if (v === null) return '';
   if (isErr(v)) return v.code === '#CIRC!' ? '循環參照' : v.code;
@@ -533,6 +676,7 @@ export function display(v: Value, fmt: Fmt = 'general'): string {
     case 'dec2': return g(2);
     case 'pct': return `${round(v * 100, 0)}%`;
     case 'pct1': return `${round(v * 100, 1).toFixed(1)}%`;
+    case 'date': return v >= 1 && v < 2958466 ? fmtDate(v) : '#####';
     default: return fmtGeneral(v);
   }
 }
@@ -549,6 +693,7 @@ export const FMT_LABEL: Record<Fmt, string> = {
   money: '貨幣（$、0 位小數）',
   pct: '百分比（0 位小數）',
   pct1: '百分比（1 位小數）',
+  date: '日期（2026/12/08）',
 };
 
 // ---------- 排序 ----------
