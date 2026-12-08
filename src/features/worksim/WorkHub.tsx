@@ -1,36 +1,62 @@
 import { Link } from 'react-router';
-import { IconClock, IconPlayerPlay } from '@tabler/icons-react';
-import { Page } from '../../ui/page';
-import { Meta, MetaRow } from '../../ui/layout';
-import { TASKS } from './catalog';
+import { IconClock, IconFileSpreadsheet, IconPlayerPlay } from '@tabler/icons-react';
+import { Page, Panel } from '../../ui/page';
+import { PAPERS } from './papers';
 import { loadStats } from './store';
+import { useDesktop } from './useDesktop';
+import { DesktopOnly } from './DesktopOnly';
 
-/** 工作實作 #/worksim：任務清單 */
+/** 工作實作 #/worksim：Excel 實作試題列表 */
 export function WorkHub() {
+  const desktop = useDesktop();
   const stats = loadStats();
   return (
-    <Page title="工作實作" sub="模擬上班第一天會遇到的事。每次都是新題目，交卷後立刻看到對錯與參考做法，不花 AI 額度。">
-      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
-        {TASKS.map((t) => {
-          const s = stats[t.id];
-          return (
-            <Link key={t.id} to={`/worksim/${t.id}`} className="panel group flex flex-col p-5 transition-transform hover:-translate-y-0.5">
-              <div className="flex items-center gap-3">
-                <span className="grid size-11 shrink-0 place-items-center rounded-field border-2 border-ink bg-primary/10 text-primary"><t.Icon size={24} /></span>
-                <div className="min-w-0">
-                  <p className="text-lg font-bold">{t.name}</p>
-                  <p className="text-sm text-muted">常見於 {t.role}</p>
-                </div>
-              </div>
-              <p className="mt-3 flex-1 text-[0.9375rem] leading-relaxed">{t.summary}</p>
-              <MetaRow className="mt-3">
-                <Meta icon={IconClock}>建議 {t.minutes} 分鐘</Meta>
-                {s && <Meta>最佳 {s.best} 分・做過 {s.count} 次</Meta>}
-              </MetaRow>
-              <span className="btn btn-sm mt-4 self-start bg-base-100 group-hover:bg-primary group-hover:text-primary-content"><IconPlayerPlay size={16} />開始</span>
-            </Link>
-          );
-        })}
+    <Page title="工作實作" sub="Excel 實作測驗：在網頁中的試算表輸入公式完成報表，交卷後依公式與計算結果評分。">
+      <div className="grid gap-4 lg:gap-6">
+        {!desktop && <DesktopOnly />}
+        <Panel title="實作試題" bodyClass="flush">
+          <table className="w-full text-left">
+            <thead className="border-b-2 border-line text-sm text-muted">
+              <tr>
+                <th className="px-5 py-3 font-semibold">試題</th>
+                <th className="hidden px-3 py-3 font-semibold md:table-cell">測驗重點</th>
+                <th className="px-3 py-3 font-semibold whitespace-nowrap">時間</th>
+                <th className="px-3 py-3 font-semibold whitespace-nowrap">最佳成績</th>
+                {desktop && <th className="px-5 py-3" />}
+              </tr>
+            </thead>
+            <tbody className="rows">
+              {PAPERS.map((p) => {
+                const s = stats[p.id];
+                return (
+                  <tr key={p.id} className="border-t-2 border-line align-top">
+                    <td className="px-5 py-4">
+                      <p className="text-xs font-semibold text-muted tabular-nums">{p.code}</p>
+                      <p className="flex items-center gap-1.5 font-bold"><IconFileSpreadsheet size={18} className="text-success" />{p.title}</p>
+                      <p className="mt-1 max-w-xl text-sm leading-relaxed text-muted">{p.intro}</p>
+                    </td>
+                    <td className="hidden px-3 py-4 md:table-cell">
+                      <div className="flex max-w-56 flex-wrap gap-1">{p.focus.map((f) => <span key={f} className="rounded border border-line bg-base-200 px-1.5 py-0.5 font-mono text-xs">{f}</span>)}</div>
+                    </td>
+                    <td className="px-3 py-4 text-sm whitespace-nowrap tabular-nums"><span className="flex items-center gap-1"><IconClock size={15} />{p.minutes} 分鐘</span></td>
+                    <td className="px-3 py-4 text-sm whitespace-nowrap tabular-nums">{s ? <><strong className="text-base">{s.best}</strong> 分<span className="block text-xs text-muted">作答 {s.count} 次</span></> : <span className="text-muted">—</span>}</td>
+                    {desktop && <td className="px-5 py-4 text-right"><Link to={`/worksim/${p.id}`} className="btn btn-sm btn-primary whitespace-nowrap"><IconPlayerPlay size={16} />進入試題</Link></td>}
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </Panel>
+        <Panel title="作答須知">
+          <ul className="list-disc space-y-1.5 pl-5 text-[0.9375rem] leading-relaxed">
+            <li>每次作答的資料都是新的一份，題目要求相同、數字不同。</li>
+            <li>只在淡黃色的作答區作答；題目給的資料不能修改。</li>
+            <li>每一格都要用公式計算，直接輸入數值不給分；題目指定的函數一定要用到。</li>
+            <li>評分看每一格公式算出的結果。前一題算錯不會連帶扣後面的分數，後面的公式寫對照樣給分。</li>
+            <li>操作方式和 Excel 相同：輸入公式時可以點選儲存格插入參照、F4 切換絕對參照、拖曳右下角的填滿控點或 Ctrl+D 複製公式、Ctrl+Z 復原。</li>
+            <li>時間到會自動交卷。</li>
+          </ul>
+        </Panel>
       </div>
     </Page>
   );
