@@ -141,7 +141,7 @@ function Report({ r }: { r: Result }) {
     <div className="grid gap-4 lg:gap-6">
       <Panel>
         <div className="grid items-center gap-6 md:grid-cols-[14rem_minmax(0,1fr)]">
-          <img src={artOf(r.type)} alt="" className="mx-auto h-56 w-auto object-contain" />
+          <img src={artOf(r.type)} alt="" className="mx-auto h-56 w-full object-contain" />
           <div>
             <p className="text-sm font-semibold text-muted">上次作答・{new Date(r.at).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-3 font-bold"><span className="text-4xl tracking-wider text-primary">{r.type}</span><span className="text-2xl">{t.name}</span></p>
