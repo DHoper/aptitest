@@ -1,6 +1,8 @@
 /** Excel 實作試題：參考公式全對要滿分、空白與直接打數值要 0 分、題目算不出錯誤值 */
 import assert from 'node:assert/strict';
 import { PAPERS, grade, solved, solvedAll } from '../src/features/worksim/papers';
+import { SKILLS } from '../src/features/excel/skills';
+import { Rng } from '../src/engine/core';
 import { Sheet, display, isErr, sortChanges } from '../src/features/worksim/sheet/engine';
 
 for (const p of PAPERS) {
@@ -109,4 +111,18 @@ for (const p of PAPERS) {
   for (let r = 3; r <= 17; r++) s3.set(`D${r}`, `=IFERROR(VLOOKUP(A${r},$G$3:$H$17,2,FALSE),"未列")`);
   assert.equal(grade(rc, s3)[0].score, 20, 'IFERROR+VLOOKUP 也算對');
 }
-console.log('Excel 實作試題：全部通過');
+// Excel 技能練習：每個技能的參考答案全對、空白 0 分、不會算出錯誤值
+for (const sk of SKILLS) {
+  for (let seed = 1; seed <= 120; seed++) {
+    const b = sk.build(new Rng(seed));
+    const { sheet, fmt } = solvedAll(b);
+    for (const it of b.items) for (const a of it.cells) assert.ok(!isErr(sheet.value(a)), `${sk.key} 種子 ${seed} ${a} 算出錯誤值 ${display(sheet.value(a))} ${it.refs[a]}`);
+    const total = b.items.reduce((s, i) => s + i.points, 0);
+    const g = grade(b, sheet, fmt);
+    assert.equal(g.reduce((s, r) => s + r.score, 0), total, `${sk.key} 種子 ${seed} 參考答案沒有全對：${JSON.stringify(g.filter((r) => r.score !== r.item.points).map((r) => r.notes))}`);
+    const blank = new Sheet(b.cols, b.rows, b.cells);
+    assert.ok(grade(b, blank).reduce((s, r) => s + r.score, 0) < total, `${sk.key} 空白不能全對`);
+    for (const it of b.items) if (it.kind !== 'format') for (const a of it.cells) assert.ok(!b.locked.has(a), `${sk.key} ${a} 同時是資料與作答格`);
+  }
+}
+console.log('Excel 實作試題與技能練習：全部通過');
