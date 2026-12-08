@@ -372,6 +372,17 @@ export const FUNCS: Record<string, Fn> = {
   TRIM: (a) => { const s = text(a[0].ev()); return isErr(s) ? s : s.trim().replace(/ {2,}/g, ' '); },
 };
 FUNCS.CONCAT = FUNCS.CONCATENATE;
+FUNCS.VALUE = (a) => { const v = a[0].ev(); if (isErr(v)) return v; if (typeof v === 'number') return v; const l = literal(String(v ?? '')); return typeof l === 'number' ? l : err('#VALUE!'); };
+FUNCS.UPPER = (a) => { const s = text(a[0].ev()); return isErr(s) ? s : s.toUpperCase(); };
+FUNCS.LOWER = (a) => { const s = text(a[0].ev()); return isErr(s) ? s : s.toLowerCase(); };
+FUNCS.SUMPRODUCT = (a) => {
+  const gs: Grid2[] = [];
+  for (const x of a) { const g = x.grid(); if (isErr(g)) return g; gs.push(g); }
+  if (gs.some((g) => g.length !== gs[0].length || g[0].length !== gs[0][0].length)) return err('#VALUE!');
+  let sum = 0;
+  gs[0].forEach((row, i) => row.forEach((_, j) => { let p = 1; for (const g of gs) { const v = g[i][j]; p *= typeof v === 'number' ? v : 0; } sum += p; }));
+  return sum;
+};
 
 /** 一張工作表：存放每格輸入的原始內容，計算時快取結果 */
 export class Sheet implements CellSource {

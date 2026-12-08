@@ -448,8 +448,15 @@ const FN_HELP: [string, string, string][] = [
   ['IF', 'IF(條件, 成立時, 不成立時)', '依條件顯示不同結果'],
   ['COUNTIF', 'COUNTIF(範圍, 條件)', '符合條件的個數'],
   ['SUMIF', 'SUMIF(條件範圍, 條件, 加總範圍)', '符合條件的加總'],
-  ['VLOOKUP', 'VLOOKUP(查找值, 表格範圍, 第幾欄, FALSE)', '從表格查資料，FALSE 是完全符合'],
+  ['VLOOKUP', 'VLOOKUP(查找值, 表格範圍, 第幾欄, FALSE)', '查表；FALSE 完全符合，TRUE 找級距（第一欄由小到大）'],
   ['RANK', 'RANK(數值, 範圍)', '排名，最大的是第 1 名'],
+  ['ROUNDUP', 'ROUNDUP(數值, 位數)', '無條件進位'],
+  ['ROUNDDOWN', 'ROUNDDOWN(數值, 位數)', '無條件捨去'],
+  ['LEFT', 'LEFT(文字, 字數)', '從左邊取幾個字'],
+  ['RIGHT', 'RIGHT(文字, 字數)', '從右邊取幾個字'],
+  ['MID', 'MID(文字, 從第幾個字, 字數)', '從中間取幾個字'],
+  ['LEN', 'LEN(文字)', '字數'],
+  ['SUMPRODUCT', 'SUMPRODUCT(範圍1, 範圍2)', '對應相乘後加總'],
   ['COUNT', 'COUNT(範圍)', '數字的個數'],
   ['COUNTA', 'COUNTA(範圍)', '非空白的個數'],
   ['AND', 'AND(條件1, 條件2)', '條件都成立'],
@@ -457,6 +464,7 @@ const FN_HELP: [string, string, string][] = [
   ['IFERROR', 'IFERROR(公式, 錯誤時)', '公式出錯時改顯示'],
   ['INDEX', 'INDEX(範圍, 列, 欄)', '取範圍裡第幾列第幾欄'],
   ['MATCH', 'MATCH(查找值, 範圍, 0)', '找出在第幾個位置'],
+  ['VALUE', 'VALUE(文字)', '把數字形式的文字轉成數值'],
 ];
 
 /** 狀態列：選取多格數字時顯示加總、平均、個數（和 Excel 一樣） */

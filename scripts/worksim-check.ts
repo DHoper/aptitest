@@ -45,4 +45,21 @@ for (const p of PAPERS) {
   for (let r = 3; r <= 14; r++) s.set(`C${r}`, `=VLOOKUP(B${r},I${r}:K${r + 7},2,FALSE)`);
   assert.ok(grade(b, s)[0].score < 15);
 }
+// 不同但正確的寫法也要給分
+{
+  const roster = PAPERS.find((p) => p.id === 'roster')!.build(11);
+  const s = solved(roster);
+  for (let r = 3; r <= 14; r++) s.set(`E${r}`, `=VALUE(MID(A${r},4,4))`);
+  assert.equal(grade(roster, s)[1].score, 15, '到職年用 VALUE 轉成數字也算對');
+  for (let r = 3; r <= 14; r++) s.set(`F${r}`, `=VALUE(RIGHT(A${r},3))`);
+  assert.ok(grade(roster, s)[2].score < 10, '序號 037 變成 37 就不對');
+  const ap = PAPERS.find((p) => p.id === 'appraisal')!.build(5);
+  const t = solved(ap);
+  for (let r = 3; r <= 12; r++) t.set(`F${r}`, `=VLOOKUP(E${r},$I$9:$J$13,2)`);
+  assert.equal(grade(ap, t)[1].score, 20, 'VLOOKUP 省略第四個參數（近似比對）也算對');
+  const pay = PAPERS.find((p) => p.id === 'payroll')!.build(9);
+  const u = solved(pay);
+  for (let r = 3; r <= 12; r++) u.set(`I${r}`, `=SUM(F${r}:H${r})`);
+  assert.equal(grade(pay, u)[3].score, 10, '實領用 SUM 也算對');
+}
 console.log('Excel 實作試題：全部通過');

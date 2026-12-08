@@ -95,6 +95,12 @@ eq('=LEFT("台北市",2)', '台北');
 eq('=RIGHT("A0123",3)', '123');
 eq('=MID("ABCDE",2,3)', 'BCD');
 eq('=LEN("求職")', 2);
+// 其他
+eq('=VALUE("2019")+1', 2020);
+eq('=MID("TP-2019-037",4,4)', '2019');
+eq('=2026-MID("TP-2019-037",4,4)', 7);
+eq('=UPPER("ab")&LOWER("CD")', 'ABcd');
+eq('=SUMPRODUCT(B2:B3,C2:C3)', 510);
 // 錯誤
 eq('=SUMM(B2:B5)', '#NAME?');
 eq('=abc', '#NAME?');

@@ -218,15 +218,135 @@ const expenses: Paper = {
   },
 };
 
-export const PAPERS: Paper[] = [sales, orders, expenses];
+// ---------- EX-04 兼職人員薪資計算 ----------
+const payroll: Paper = {
+  id: 'payroll', code: 'EX-04', title: '兼職人員薪資計算', minutes: 20,
+  focus: ['IF', 'ROUND', 'AVERAGE', 'COUNTIF', 'MAX', '絕對參照'],
+  intro: '工作表為門市 10 位兼職人員本月的時薪、工時與請假紀錄，右邊是加班費倍率與全勤獎金。請計算每個人的薪資、加班費、全勤獎金與實領金額，並完成右邊的統計。',
+  build(seed) {
+    const rng = new Rng(seed);
+    for (let t = 0; t < 500; t++) {
+      const b = new Builder(12, 16, [72, 56, 64, 64, 64, 72, 68, 68, 76, 20, 104, 72]);
+      b.put('A1', '本月兼職人員薪資表', { bold: true });
+      b.head(2, 0, ['姓名', '時薪', '正常工時', '加班工時', '請假天數', '薪資', '加班費', '全勤獎金', '實領金額']);
+      const rate = rng.pick([1.34, 1.34, 1.67]);
+      const bonus = rng.pick([800, 1000, 1200, 1500]);
+      const names = people(rng, 10);
+      const rows = names.map((n) => ({ n, w: rng.pick([196, 200, 205, 210, 220, 230, 240]), h: rng.int(48, 160), ot: rng.pick([0, 0, 2, 4, 5, 6, 8, 10, 12]), off: rng.pick([0, 0, 0, 1, 1, 2, 3]) }));
+      const offN = rows.filter((r) => r.off > 0).length;
+      if (offN < 2 || offN > 7) continue;
+      if (rows.some((r) => Math.abs(((r.w * r.ot * rate * 10) % 10) - 5) < 1e-6)) continue;
+      rows.forEach((r, i) => { b.put(`A${i + 3}`, r.n); b.put(`B${i + 3}`, r.w, { fmt: 'int' }); b.put(`C${i + 3}`, r.h); b.put(`D${i + 3}`, r.ot); b.put(`E${i + 3}`, r.off); });
+      b.put('K2', '加班費倍率', { bold: true }); b.put('L2', rate, { fmt: 'dec2' });
+      b.put('K3', '全勤獎金', { bold: true }); b.put('L3', bonus, { fmt: 'int' });
+      b.put('K5', '平均實領金額', { bold: true }); b.put('K6', '有請假的人數', { bold: true }); b.put('K7', '最高實領金額', { bold: true });
+      b.item('在 F3:F12 計算「薪資」（時薪 × 正常工時）。', 10, 'F3:F12', '=B3*C3', { fmt: 'int' });
+      b.item('在 G3:G12 計算「加班費」：時薪 × 加班工時 × 加班費倍率（L2），四捨五入到整數。', 20, 'G3:G12', '=ROUND(B3*D3*$L$2,0)', { mustUse: [['ROUND']], fmt: 'int' });
+      b.item('在 H3:H12 計算「全勤獎金」：請假天數為 0 的人發給 L3 的金額，其他人為 0。', 15, 'H3:H12', '=IF(E3=0,$L$3,0)', { mustUse: [['IF']], fmt: 'int' });
+      b.item('在 I3:I12 計算「實領金額」（薪資、加班費、全勤獎金的合計）。', 10, 'I3:I12', '=F3+G3+H3', { fmt: 'int' });
+      b.item('在 L5 計算全部人員的「平均實領金額」，四捨五入到整數。', 15, 'L5', '=ROUND(AVERAGE(I3:I12),0)', { mustUse: [['ROUND'], ['AVERAGE']], fmt: 'int' });
+      b.item('在 L6 計算「有請假的人數」（請假天數大於 0）。', 15, 'L6', '=COUNTIF(E3:E12,">0")', { mustUse: [['COUNTIF', 'COUNTIFS']] });
+      b.item('在 L7 找出「最高實領金額」。', 15, 'L7', '=MAX(I3:I12)', { mustUse: [['MAX']], fmt: 'int' });
+      return b.done();
+    }
+    throw new Error('出題失敗');
+  },
+};
+
+// ---------- EX-05 年度考核等第 ----------
+const GRADES: [number, string, number][] = [[0, '丁', 0], [60, '丙', 2000], [70, '乙', 5000], [80, '甲', 8000], [90, '優', 12000]];
+const appraisal: Paper = {
+  id: 'appraisal', code: 'EX-05', title: '年度考核等第與獎金', minutes: 25,
+  focus: ['加權計算', 'ROUND', 'VLOOKUP 級距查詢', 'COUNTIF', 'INDEX', 'MATCH'],
+  intro: '工作表為 10 位員工的三項考核分數、各項權重，以及依總分決定等第與獎金的對照表。請算出加權總分，用對照表查出等第與獎金，並完成統計。',
+  build(seed) {
+    const rng = new Rng(seed);
+    for (let t = 0; t < 500; t++) {
+      const b = new Builder(11, 24, [72, 72, 72, 72, 64, 52, 76, 20, 84, 56, 72]);
+      b.put('A1', '年度考核表', { bold: true });
+      b.head(2, 0, ['姓名', '工作績效', '專業能力', '出勤態度', '總分', '等第', '考核獎金']);
+      const w = rng.pick([[0.5, 0.3, 0.2], [0.4, 0.4, 0.2], [0.6, 0.2, 0.2]]);
+      const names = people(rng, 10);
+      const sc = names.map(() => [0, 0, 0].map(() => rng.int(52, 98)));
+      const tot = sc.map((x) => Math.round((x[0] * w[0] + x[1] * w[1] + x[2] * w[2]) * 10) / 10);
+      const grade = (v: number) => [...GRADES].reverse().find((g) => v >= g[0])![1];
+      // 至少出現 4 種等第；最高分只有一位（才能查出姓名）
+      const gs = tot.map(grade);
+      if (new Set(gs).size < 4 || tot.filter((x) => x === Math.max(...tot)).length !== 1) continue;
+      names.forEach((n, i) => { b.put(`A${i + 3}`, n); sc[i].forEach((v, j) => b.put(addr(1 + j, i + 2), v)); });
+      b.head(2, 8, ['考核項目', '權重']);
+      ['工作績效', '專業能力', '出勤態度'].forEach((x, i) => { b.put(`I${i + 3}`, x); b.put(`J${i + 3}`, w[i], { fmt: 'pct' }); });
+      b.put('I7', '等第對照表', { bold: true });
+      b.head(8, 8, ['總分下限', '等第', '獎金']);
+      GRADES.forEach(([lo, g, m], i) => { b.put(`I${i + 9}`, lo); b.put(`J${i + 9}`, g); b.put(`K${i + 9}`, m, { fmt: 'int' }); });
+      b.head(15, 8, ['等第', '人數']);
+      ['優', '甲', '乙', '丙', '丁'].forEach((g, i) => b.put(`I${i + 16}`, g));
+      b.put('I22', '平均總分', { bold: true }); b.put('I23', '最高分者', { bold: true });
+      b.item('在 E3:E12 計算「總分」：三項分數各乘上權重（J3:J5）後相加，四捨五入到小數第 1 位。', 20, 'E3:E12', '=ROUND(B3*$J$3+C3*$J$4+D3*$J$5,1)', { mustUse: [['ROUND']], fmt: 'dec1' });
+      b.item('在 F3:F12 依總分用「等第對照表」查出「等第」（總分大於或等於下限就屬於該等第）。', 20, 'F3:F12', '=VLOOKUP(E3,$I$9:$K$13,2,TRUE)', { mustUse: [['VLOOKUP', 'LOOKUP', 'INDEX', 'HLOOKUP']] });
+      b.item('在 G3:G12 依總分用「等第對照表」查出「考核獎金」。', 15, 'G3:G12', '=VLOOKUP(E3,$I$9:$K$13,3,TRUE)', { mustUse: [['VLOOKUP', 'LOOKUP', 'INDEX', 'HLOOKUP']], fmt: 'int' });
+      b.item('在 J16:J20 計算各等第的「人數」，公式要能直接往下複製。', 15, 'J16:J20', '=COUNTIF($F$3:$F$12,I16)', { mustUse: [['COUNTIF', 'COUNTIFS']] });
+      b.item('在 J22 計算全部員工的「平均總分」，四捨五入到小數第 1 位。', 10, 'J22', '=ROUND(AVERAGE(E3:E12),1)', { mustUse: [['ROUND'], ['AVERAGE']], fmt: 'dec1' });
+      b.item('在 J23 用公式找出總分最高的員工「姓名」（提示：MATCH 找出最高分在第幾列，再用 INDEX 取出姓名）。', 20, 'J23', '=INDEX(A3:A12,MATCH(MAX(E3:E12),E3:E12,0))', { mustUse: [['INDEX', 'LOOKUP', 'XLOOKUP'], ['MATCH', 'LOOKUP', 'XLOOKUP']] });
+      return b.done();
+    }
+    throw new Error('出題失敗');
+  },
+};
+
+// ---------- EX-06 員工資料整理（文字函數） ----------
+const REGIONS: [string, string][] = [['TP', '台北'], ['TY', '桃園'], ['TC', '台中'], ['KH', '高雄']];
+const ACCOUNTS = ['amy', 'ben', 'cindy', 'david', 'emma', 'frank', 'grace', 'henry', 'ivy', 'jack', 'kelly', 'leo', 'mia', 'nick', 'olivia', 'peter'];
+const roster: Paper = {
+  id: 'roster', code: 'EX-06', title: '員工資料整理', minutes: 20,
+  focus: ['LEFT', 'MID', 'RIGHT', '文字串接 &', 'VLOOKUP', 'COUNTIF'],
+  intro: '員工代碼的格式是「地區代碼-到職年-序號」，例如 TP-2019-037。請用文字函數從代碼拆出各欄資料，查出地區名稱，並組出公司電子郵件。',
+  build(seed) {
+    const rng = new Rng(seed);
+    for (let t = 0; t < 500; t++) {
+      const b = new Builder(12, 18, [108, 64, 60, 64, 60, 52, 52, 56, 160, 20, 132, 92]);
+      b.put('A1', '員工資料表', { bold: true });
+      b.head(2, 0, ['員工代碼', '姓名', '帳號', '地區代碼', '到職年', '序號', '年資', '地區', '電子郵件']);
+      const year = 2026;
+      const names = people(rng, 12);
+      const acc = rng.sample(ACCOUNTS, 12);
+      const rows = names.map((n, i) => ({ n, a: acc[i], r: rng.pick(REGIONS)[0], y: rng.int(2012, 2025), s: rng.int(1, 240) }));
+      const senior = rows.filter((r) => year - r.y >= 5).length;
+      const region = rng.pick(REGIONS);
+      const inRegion = rows.filter((r) => r.r === region[0]).length;
+      if (senior < 3 || senior > 9 || inRegion < 2) continue;
+      rows.forEach((r, i) => { b.put(`A${i + 3}`, `${r.r}-${r.y}-${String(r.s).padStart(3, '0')}`); b.put(`B${i + 3}`, r.n); b.put(`C${i + 3}`, r.a); });
+      b.put('K2', '統計年度', { bold: true }); b.put('L2', year);
+      b.put('K3', '郵件網域', { bold: true }); b.put('L3', '@abc.com.tw');
+      b.put('K5', '地區代碼', { bold: true }); b.put('L5', '地區', { bold: true });
+      REGIONS.forEach(([c, n], i) => { b.put(`K${i + 6}`, c); b.put(`L${i + 6}`, n); });
+      b.put('K11', '年資 5 年以上人數', { bold: true });
+      b.put('K12', `${region[1]}人數`, { bold: true });
+      b.item('在 D3:D14 取出「地區代碼」（員工代碼的前 2 個字）。', 15, 'D3:D14', '=LEFT(A3,2)', { mustUse: [['LEFT', 'MID']] });
+      b.item('在 E3:E14 取出「到職年」（員工代碼第 4 個字開始的 4 個字）。', 15, 'E3:E14', '=MID(A3,4,4)', { mustUse: [['MID']] });
+      b.item('在 F3:F14 取出「序號」（員工代碼最後 3 個字）。', 10, 'F3:F14', '=RIGHT(A3,3)', { mustUse: [['RIGHT', 'MID']] });
+      b.item('在 G3:G14 計算「年資」：統計年度（L2）減去到職年。', 15, 'G3:G14', '=$L$2-E3');
+      b.item('在 H3:H14 用右邊的對照表查出「地區」名稱。', 15, 'H3:H14', '=VLOOKUP(D3,$K$6:$L$9,2,FALSE)', { mustUse: [['VLOOKUP', 'INDEX', 'LOOKUP']] });
+      b.item('在 I3:I14 組出「電子郵件」：帳號接上郵件網域（L3），例如 amy@abc.com.tw。', 15, 'I3:I14', '=C3&$L$3', { mustUse: [['&', 'CONCATENATE', 'CONCAT']] });
+      b.itemMulti(`在 L11 計算年資 5 年以上的人數，在 L12 計算地區為「${region[1]}」的人數。`, 15, [['L11', '=COUNTIF(G3:G14,">=5")'], ['L12', `=COUNTIF(H3:H14,"${region[1]}")`]], { mustUse: [['COUNTIF', 'COUNTIFS']] });
+      return b.done();
+    }
+    throw new Error('出題失敗');
+  },
+};
+
+export const PAPERS: Paper[] = [sales, orders, expenses, payroll, appraisal, roster];
 export const paperOf = (id: string | undefined) => PAPERS.find((p) => p.id === id);
 
 // ---------- 評分 ----------
 export interface CellResult { a: string; ok: boolean; got: Value; want: Value; raw: string; ref: string }
 export interface ItemResult { item: PaperItem; score: number; cells: CellResult[]; notes: string[] }
 
+const asNum = (v: Value) => (typeof v === 'number' ? v : typeof v === 'string' && /^-?\d+(\.\d+)?$/.test(v.trim()) ? Number(v) : null);
 const same = (x: Value, y: Value) => {
   if (isErr(x) || isErr(y)) return isErr(x) && isErr(y) && x.code === y.code;
+  // 「2019」這種文字和數字 2019 視為相同（用 MID 取出的是文字、用 VALUE 轉過的是數字，都算對）；但序號 037 不能變成 37
+  if (typeof x !== typeof y && asNum(x) !== null && asNum(y) !== null && String(x).length === String(y).length) return asNum(x) === asNum(y);
   if (typeof x === 'number' && typeof y === 'number') return Math.abs(x - y) <= 1e-9 * Math.max(1, Math.abs(y));
   if (typeof x === 'string' && typeof y === 'string') return x.trim() === y.trim();
   return x === y;
@@ -245,7 +365,7 @@ export function grade(b: BuiltPaper, user: Sheet): ItemResult[] {
       if (!raw) { notes.add('有儲存格沒有作答'); ok = false; }
       else if (!raw.startsWith('=')) { notes.add('要用公式計算，直接輸入數值不給分'); ok = false; }
       else if (item.mustUse) {
-        const used = functionsIn(raw);
+        const used = [...functionsIn(raw), ...(raw.includes('&') ? ['&'] : [])];
         const miss = item.mustUse.filter((g) => !g.some((f) => used.includes(f)));
         if (miss.length) { notes.add(`這題要使用 ${miss.map((g) => g[0]).join('、')} 函數`); ok = false; }
       }
