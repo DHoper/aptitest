@@ -618,6 +618,9 @@ const FN_HELP: [string, string, string][] = [
   ['EOMONTH', 'EOMONTH(日期, 月數)', '幾個月後的月底'],
   ['NETWORKDAYS', 'NETWORKDAYS(開始, 結束, 假日)', '兩個日期之間的工作天數'],
   ['DATEDIF', 'DATEDIF(開始, 結束, "Y")', '相差幾年（"M" 月、"D" 天）'],
+  ['WORKDAY', 'WORKDAY(開始, 工作天數, 假日)', '往後（負數往前）數幾個工作天'],
+  ['MINIFS', 'MINIFS(範圍, 條件範圍, 條件)', '符合條件的最小值'],
+  ['MONTH', 'MONTH(日期)', '取出月份'],
   ['WEEKDAY', 'WEEKDAY(日期, 2)', '星期幾（星期一為 1）'],
 ];
 

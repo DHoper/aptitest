@@ -428,6 +428,16 @@ FUNCS.NETWORKDAYS = (a) => {
   for (let x = lo; x <= hi; x++) { const w = dateOf(x).getUTCDay(); if (w !== 0 && w !== 6 && !hol.has(x)) n++; }
   return n * sign;
 };
+/** WORKDAY：從開始日往後（負數往前）數幾個工作天，跳過週末與假日 */
+FUNCS.WORKDAY = (a) => {
+  const s0 = dn(a[0]), k = n1(a[1]); if (isErr(s0)) return s0; if (isErr(k)) return k;
+  const hol = new Set<number>();
+  if (a[2]) { const g = a[2].grid(); if (isErr(g)) return g; for (const v of g.flat()) if (typeof v === 'number') hol.add(Math.floor(v)); }
+  let x = s0, left = Math.trunc(Math.abs(k));
+  const step = k < 0 ? -1 : 1;
+  while (left > 0) { x += step; const w = dateOf(x).getUTCDay(); if (w !== 0 && w !== 6 && !hol.has(x)) left--; }
+  return x;
+};
 FUNCS.DATEDIF = (a) => {
   const s0 = dn(a[0]), e0 = dn(a[1]); if (isErr(s0)) return s0; if (isErr(e0)) return e0;
   const u = text(a[2]?.ev() ?? null); if (isErr(u)) return u;

@@ -512,7 +512,99 @@ const recon: Paper = {
   },
 };
 
-export const PAPERS: Paper[] = [clean, recon, sales, orders, expenses, payroll, appraisal, roster, stock];
+// ---------- WK-03 月報統計 ----------
+const CHANNELS = ['門市', '網路', '批發'];
+const monthly: Paper = {
+  id: 'monthly', code: 'WK-03', track: 'work', title: '第四季銷售月報', minutes: 25,
+  focus: ['MONTH', 'SUMIFS 交叉表', '混合參照 $G3、H$2', 'COUNTIF', 'MAXIFS', '成長率'],
+  intro: '左邊是第四季（10～12 月）30 筆銷售明細，主管要一張「月份 × 通路」的月報：每月各通路的業績、筆數、平均每筆金額、各通路最大單筆，以及 12 月比 11 月的成長率。請用公式做，下個月資料更新時報表要能自動跟著變。',
+  build(seed) {
+    const rng = new Rng(seed);
+    for (let t = 0; t < 500; t++) {
+      const b = new Builder(13, 32, [84, 56, 64, 72, 48, 20, 56, 76, 76, 76, 84, 48, 76]);
+      b.put('A1', '第四季銷售明細', { bold: true });
+      b.head(2, 0, ['日期', '通路', '經手人', '金額', '月份']);
+      const staff = people(rng, 4);
+      const rec = Array.from({ length: 30 }, () => ({ m: rng.int(10, 12), d: rng.int(1, 28), ch: rng.pick(CHANNELS), who: rng.pick(staff), amt: rng.int(12, 900) * 10 }));
+      rec.sort((x, y) => x.m - y.m || x.d - y.d);
+      if ([10, 11, 12].some((m) => CHANNELS.some((c) => !rec.some((r) => r.m === m && r.ch === c)))) continue;
+      const tot = (m: number) => rec.filter((r) => r.m === m).reduce((s, r) => s + r.amt, 0);
+      if (tot(11) === tot(12)) continue;
+      rec.forEach((r, i) => { const row = i + 3; b.put(`A${row}`, `2026/${r.m}/${r.d}`, { fmt: 'date' }); b.put(`B${row}`, r.ch); b.put(`C${row}`, r.who); b.put(`D${row}`, r.amt, { fmt: 'int' }); });
+      b.put('G1', '月報', { bold: true });
+      b.head(2, 6, ['月份', ...CHANNELS, '合計', '筆數', '平均每筆']);
+      [10, 11, 12].forEach((m, i) => b.put(`G${i + 3}`, m));
+      b.put('G6', '合計', { bold: true });
+      b.put('G8', '最大單筆', { bold: true });
+      b.put('G10', '12 月成長率', { bold: true });
+      b.item('在 E3:E32 用公式取出每筆交易的「月份」（1～12 的數字），當作統計用的輔助欄。', 10, 'E3:E32', '=MONTH(A3)', { mustUse: [['MONTH']],
+        tip: '加一欄「月份」輔助欄，後面的條件統計就簡單很多。也可以不用輔助欄，直接在 SUMIFS 裡寫日期區間：">="&DATE(2026,10,1) 和 "<"&DATE(2026,11,1)。' });
+      b.item('在 H3:J5 計算每個月、每個通路的業績（金額合計）。只寫 H3 一個公式，往右、往下複製就要能填滿整個表。', 25, 'H3:J5', '=SUMIFS($D$3:$D$32,$E$3:$E$32,$G3,$B$3:$B$32,H$2)', { mustUse: [['SUMIFS', 'SUMPRODUCT']], fmt: 'int',
+        tip: '交叉表的關鍵是混合參照：$G3 鎖欄（往右複製時一直看 G 欄的月份），H$2 鎖列（往下複製時一直看第 2 列的通路）。寫一個公式填滿整張表，比一格一格改快，也不容易出錯。' });
+      b.itemMulti('在 K3:K5 計算各月份的合計，在 H6:K6 計算各通路與全季的合計。', 10, [['K3:K5', '=SUM(H3:J3)'], ['H6:K6', '=SUM(H3:H5)']], { mustUse: [['SUM']], fmt: 'int' });
+      b.item('在 L3:L5 計算各月份的交易「筆數」。', 15, 'L3:L5', '=COUNTIF($E$3:$E$32,G3)', { mustUse: [['COUNTIF', 'COUNTIFS']] });
+      b.item('在 M3:M5 計算各月份的「平均每筆」金額（合計 ÷ 筆數），四捨五入到整數。', 10, 'M3:M5', '=ROUND(K3/L3,0)', { mustUse: [['ROUND']], fmt: 'int' });
+      b.item('在 H8:J8 找出各通路整季的「最大單筆」金額。', 15, 'H8:J8', '=MAXIFS($D$3:$D$32,$B$3:$B$32,H$2)', { mustUse: [['MAXIFS', 'MAX', 'AGGREGATE']], fmt: 'int',
+        tip: 'MAXIFS 是 Excel 2019 以後才有的函數。舊版 Excel 可以用 =MAX(IF(B3:B32=H2,D3:D32)) 這種陣列公式，但新版直接用 MAXIFS 就好。' });
+      b.item('在 K10 計算 12 月合計比 11 月合計的「成長率」（(12 月 − 11 月) ÷ 11 月），儲存格已設定百分比格式。', 15, 'K10', '=(K5-K4)/K4', { fmt: 'pct1',
+        tip: '成長率的分母是「比較的基準」，也就是上個月。常見的錯誤是除以這個月，或忘了加括號寫成 K5-K4/K4。' });
+      return b.done();
+    }
+    throw new Error('出題失敗');
+  },
+};
+
+// ---------- WK-04 合約到期管理 ----------
+const VENDORS = ['大安保全', '晨光清潔', '萬通影印', '宏達網路', '綠島飲水', '信義車隊', '永盛保險', '東方物流', '光華資訊', '和平停車', '安心消防', '佳美園藝', '台通電信', '金城文具'];
+const contracts: Paper = {
+  id: 'contracts', code: 'WK-04', track: 'work', title: '廠商合約到期管理', minutes: 20,
+  focus: ['EDATE', '日期相減', 'IF 到期提醒', 'WORKDAY', 'DATEDIF', 'MINIFS'],
+  intro: '總務部門管理 12 份廠商合約。請依簽約日與合約期間算出到期日，標出已到期與快到期的合約，並排出「到期前 10 個工作天」的續約通知日，讓大家知道什麼時候要開始處理。今天的日期在 L2。',
+  build(seed) {
+    const rng = new Rng(seed);
+    const today = '2026/12/08';
+    for (let t = 0; t < 500; t++) {
+      const b = new Builder(12, 18, [76, 96, 92, 60, 92, 68, 92, 100, 64, 20, 132, 92]);
+      b.put('A1', '廠商合約清單', { bold: true });
+      b.head(2, 0, ['合約編號', '廠商', '簽約日', '期間（月）', '到期日', '剩餘天數', '狀態', '續約通知日', '合作年資']);
+      const vs = rng.sample(VENDORS, 12);
+      // 先決定每份合約的狀態（已到期 2～3 份、30 天內 2～3 份，其他有效），再從到期日倒推簽約日
+      const sn = (y: number, m: number, d: number) => Math.round((Date.UTC(y, m - 1, d) - Date.UTC(1899, 11, 30)) / 864e5);
+      const now = sn(2026, 12, 8);
+      const nExp = rng.int(2, 3), nSoon = rng.int(2, 3);
+      const offs = vs.map((_, i) => (i < nExp ? -rng.int(3, 200) : i < nExp + nSoon ? rng.int(1, 29) : rng.int(35, 700)));
+      const rows = rng.shuffle(offs).map((off, i) => {
+        const e = new Date(Date.UTC(2026, 11, 8 + off));
+        const n = rng.pick([6, 12, 12, 24, 24, 36]);
+        let y = e.getUTCFullYear(), m = e.getUTCMonth() + 1 - n;
+        const d = Math.min(e.getUTCDate(), 28);
+        while (m < 1) { m += 12; y--; }
+        return { id: `CT-${String(rng.int(100, 999))}${i}`, v: vs[i], y, m, d, n };
+      });
+      if (rows.some((r) => sn(r.y, r.m, r.d) > now)) continue;
+      rows.forEach((r, i) => { const row = i + 3; b.put(`A${row}`, r.id); b.put(`B${row}`, r.v); b.put(`C${row}`, `${r.y}/${r.m}/${r.d}`, { fmt: 'date' }); b.put(`D${row}`, r.n); });
+      b.put('K2', '今天', { bold: true }); b.put('L2', today, { fmt: 'date' });
+      b.put('K4', '已到期份數', { bold: true }); b.put('K5', '30 天內到期份數', { bold: true }); b.put('K6', '下一份到期的日期', { bold: true });
+      b.item('在 E3:E14 計算「到期日」：簽約日加上合約期間（月數）。', 20, 'E3:E14', '=EDATE(C3,D3)', { mustUse: [['EDATE', 'DATE']], fmt: 'date',
+        tip: '加幾個月用 EDATE，不要用「簽約日 + 月數×30」，每個月天數不同會差好幾天。EDATE 遇到 1/31 加一個月，會自動變成 2 月底。' });
+      b.item('在 F3:F14 計算「剩餘天數」：到期日減今天（L2），已經過期的會是負數。', 15, 'F3:F14', '=E3-$L$2',
+        { tip: '日期相減就是相差的天數。結果如果顯示成日期，是因為儲存格被自動套了日期格式，改回「通用格式」或「數值」就好。' });
+      b.item('在 G3:G14 判斷「狀態」：剩餘天數小於 0 顯示「已到期」，0～30 天顯示「30天內到期」，其他顯示「有效」。', 20, 'G3:G14', '=IF(F3<0,"已到期",IF(F3<=30,"30天內到期","有效"))', { mustUse: [['IF', 'IFS']],
+        tip: '多層條件要從最嚴格的開始判斷。實務上也常搭配「條件式格式設定」把已到期的列標紅，打開檔案一眼就看得到。' });
+      b.item('在 H3:H14 排出「續約通知日」：到期日往前推 10 個工作天（不算週六、週日）。', 15, 'H3:H14', '=WORKDAY(E3,-10)', { mustUse: [['WORKDAY', 'WORKDAY.INTL']], fmt: 'date',
+        tip: 'WORKDAY 的第三個參數可以放一份國定假日清單，算出來的才是真正的工作天。行政、總務排程很常用到。' });
+      b.item('在 I3:I14 計算到今天為止的「合作年資」（滿幾年）。', 10, 'I3:I14', '=DATEDIF(C3,$L$2,"Y")', { mustUse: [['DATEDIF', 'YEARFRAC', 'YEAR']],
+        tip: 'DATEDIF 在 Excel 的函數清單裡找不到，但可以直接輸入使用；"Y" 是滿幾年、"M" 是滿幾個月、"D" 是幾天。算員工年資、特休天數也是用它。' });
+      b.itemMulti('在 L4 計算「已到期」的份數，在 L5 計算「30天內到期」的份數。', 10, [['L4', '=COUNTIF(G3:G14,"已到期")'], ['L5', '=COUNTIF(G3:G14,"30天內到期")']], { mustUse: [['COUNTIF', 'COUNTIFS']] });
+      b.item('在 L6 找出「下一份到期的日期」：還沒到期（到期日大於或等於今天）的合約中，最早的到期日。', 10, 'L6', '=MINIFS(E3:E14,E3:E14,">="&L2)', { mustUse: [['MINIFS', 'MIN', 'SMALL', 'AGGREGATE']], fmt: 'date',
+        tip: '條件裡要用儲存格的值時，寫成 ">="&L2，用 & 把比較符號和儲存格接起來；寫成 ">=L2" 會被當成文字。' });
+      return b.done();
+    }
+    throw new Error('出題失敗');
+  },
+};
+
+export const PAPERS: Paper[] = [clean, recon, monthly, contracts, sales, orders, expenses, payroll, appraisal, roster, stock];
 export const paperOf = (id: string | undefined) => PAPERS.find((p) => p.id === id);
 
 // ---------- 評分 ----------
