@@ -8,6 +8,7 @@ import { Rng } from '../../../engine/core';
 import { ConfirmDialog, FocusLayout } from '../Runner';
 import scene from '../../../assets/scenes/personality.webp';
 import { AXES, PERSONALITY_ITEMS, SUGGESTED_MINUTES, TYPES, type Axis, type Item } from './bank';
+import { AptitudeTabs } from '../aptitude/AptitudeTabs';
 
 /* 人物插圖：src/assets/personality/<類型>.webp */
 const ART = import.meta.glob('../../../assets/personality/*.webp', { eager: true, import: 'default' }) as Record<string, string>;
@@ -49,7 +50,8 @@ export function PersonalityPage() {
   if (running) return <Run key={runKey} onExit={() => setRunning(false)} onDone={(r) => { store.set('personality', r); setResult(r); setRunning(false); window.scrollTo(0, 0); }} />;
   const cta = <button className="btn btn-primary" onClick={begin}>{result ? <><IconRefresh size={18} />重新作答</> : <><IconPlayerPlay size={18} />開始作答</>}</button>;
   return (
-    <Page title="人格類型" sub={`十六型人格傾向・${PERSONALITY_ITEMS.length} 題・約 ${SUGGESTED_MINUTES} 分鐘・不計分`} cta={cta}>
+    <Page title="適性問卷" sub={`人格類型（十六型）・${PERSONALITY_ITEMS.length} 題・約 ${SUGGESTED_MINUTES} 分鐘・不計分`} cta={cta}>
+      <AptitudeTabs />
       {result ? <Report r={result} /> : <Intro onStart={begin} />}
     </Page>
   );

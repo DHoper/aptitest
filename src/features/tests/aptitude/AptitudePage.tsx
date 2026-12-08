@@ -7,6 +7,7 @@ import { ConfirmDialog, FocusLayout, useNow } from '../Runner';
 import { mmss } from '../session';
 import aptitudeScene from '../../../assets/scenes/aptitude.webp';
 import { DIMS, SCALE, SUGGESTED_MINUTES } from './bank';
+import { AptitudeTabs } from './AptitudeTabs';
 import { buildOrder, flagsOf, levelOf, loadAptitude, saveAptitude, score, type Answers, type AptitudeResult } from './scoring';
 
 type Phase = 'intro' | 'run' | 'done';
@@ -24,6 +25,7 @@ export function AptitudePage() {
   const cta = <button className="btn btn-primary" onClick={begin}>{result ? <><IconRefresh size={18} />重新作答</> : <><IconPlayerPlay size={18} />開始作答</>}</button>;
   return (
     <Page title="適性問卷" sub={`工作態度與個性傾向・${total} 題・約 ${SUGGESTED_MINUTES} 分鐘・不計分`} cta={cta}>
+      <AptitudeTabs />
       {phase === 'done' && result ? <Report r={result} /> : <Intro total={total} onStart={begin} />}
     </Page>
   );
