@@ -53,14 +53,24 @@ export const stopSpeaking = () => {
 /** 播放後端產生的聲音。回傳 null 表示這次沒辦法用（改用瀏覽器朗讀） */
 /** 後端聲音失敗過（例如沒有額度）：這次開啟頁面期間直接用瀏覽器朗讀，不再多等 */
 let cloudDown = false;
+let fails = 0;
 async function speakCloud(text: string, id: number): Promise<boolean | null> {
   if (!player || cloudDown || !(await ttsReady('f')) || id !== current) return null;
   const ctl = new AbortController();
   abortFetch = ctl;
   let blob: Blob;
-  try { blob = await fetchSpeech(text, 'f', ctl.signal); } catch {
+  try {
+    blob = await fetchSpeech(text, 'f', ctl.signal).catch(async () => {
+      // 偶爾失敗（例如次數上限）：等一下再試一次
+      await new Promise((r) => setTimeout(r, 1200));
+      if (id !== current) throw new Error('stopped');
+      return fetchSpeech(text, 'f', ctl.signal);
+    });
+    fails = 0;
+  } catch {
     if (id !== current) return false;
-    cloudDown = true;
+    // 連續失敗三次才放棄，改用裝置內建語音
+    if (++fails >= 3) cloudDown = true;
     return null;
   }
   if (id !== current) return false;

@@ -60,14 +60,22 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: okOrigin ? 204 : 403, headers: cors });
     const path = new URL(req.url).pathname;
     if (req.method === 'GET' && path === '/health') return json({ ok: true, mock: env.MOCK === '1', key: !!env.DEEPSEEK_API_KEY, tts: !!((env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) || (env.TTS_CLOUDFLARE === '1' && env.AI)), ttsF: !!env.AI });
+    // 檢查免費女聲是否正常（只回傳大小，不回傳聲音）
+    if (req.method === 'GET' && path === '/health/tts') {
+      try { const a = await tts({ text: '你好，請簡單介紹一下你自己。', gender: 'f' }, env); return json({ ok: true, bytes: a.byteLength }); }
+      catch (e) { return json({ ok: false, error: e instanceof Error ? e.message : String(e) }); }
+    }
     if (!okOrigin) return json({ error: '不允許的來源' }, 403);
     if (req.method !== 'POST') return json({ error: '不支援的方法' }, 405);
 
     try {
-      const limiter = path === '/v1/transcribe' ? env.SPEECH_LIMITER ?? env.LIMITER : env.LIMITER;
-      if (limiter) {
-        const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
-        const { success } = await limiter.limit({ key: ip });
+      const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
+      // 語音（辨識、朗讀）用 Workers AI 免費額度，次數另外算，不和 DeepSeek 的上限搶
+      const speechPath = path === '/v1/transcribe' || path === '/v1/tts';
+      if (speechPath) {
+        if (env.SPEECH_LIMITER ? !(await env.SPEECH_LIMITER.limit({ key: ip })).success : !speechQuota(ip)) throw new HttpError(429, '使用次數過多，請稍後再試。');
+      } else if (env.LIMITER) {
+        const { success } = await env.LIMITER.limit({ key: ip });
         if (!success) throw new HttpError(429, '使用次數過多，請稍後再試。');
       }
       if (path === '/v1/transcribe') return json({ text: await speech(req, env) });
@@ -143,6 +151,18 @@ async function speech(req: Request, env: Env): Promise<string> {
     // 503：今天的免費額度用完，或服務異常；網站會改用瀏覽器內建的辨識
     throw new HttpError(503, '語音辨識暫時無法使用。');
   }
+}
+
+// ---------- 語音的次數上限（沒有 SPEECH_LIMITER 綁定時，例如從後台貼上部署）----------
+const speechHits = new Map<string, number[]>();
+function speechQuota(ip: string, limit = 80): boolean {
+  const now = Date.now();
+  const list = (speechHits.get(ip) ?? []).filter((t) => now - t < 60_000);
+  if (list.length >= limit) return false;
+  list.push(now);
+  speechHits.set(ip, list);
+  if (speechHits.size > 5000) speechHits.clear();
+  return true;
 }
 
 // ---------- 面試官的聲音 ----------

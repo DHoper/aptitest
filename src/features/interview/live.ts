@@ -7,8 +7,8 @@ import { transcribe } from './ai';
  * ------------------------------------------------------------------ */
 
 const RATE = 16_000;
-const MIN_SEC = 5; // 至少這麼長才切（後端每分鐘有次數上限）
-const MAX_SEC = 15; // 沒有停頓也在這裡切
+const MIN_SEC = 2.5; // 至少這麼長才切
+const MAX_SEC = 12; // 沒有停頓也在這裡切
 const PAUSE_SEC = 0.35; // 停頓多久算一句說完
 const VOICE_RMS = 0.012; // 高於這個音量算有說話
 

@@ -439,13 +439,23 @@ var index_default = {
     if (req.method === "OPTIONS") return new Response(null, { status: okOrigin ? 204 : 403, headers: cors });
     const path = new URL(req.url).pathname;
     if (req.method === "GET" && path === "/health") return json({ ok: true, mock: env.MOCK === "1", key: !!env.DEEPSEEK_API_KEY, tts: !!(env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION || env.TTS_CLOUDFLARE === "1" && env.AI), ttsF: !!env.AI });
+    if (req.method === "GET" && path === "/health/tts") {
+      try {
+        const a = await tts({ text: "你好，請簡單介紹一下你自己。", gender: "f" }, env);
+        return json({ ok: true, bytes: a.byteLength });
+      } catch (e) {
+        return json({ ok: false, error: e instanceof Error ? e.message : String(e) });
+      }
+    }
     if (!okOrigin) return json({ error: "不允許的來源" }, 403);
     if (req.method !== "POST") return json({ error: "不支援的方法" }, 405);
     try {
-      const limiter = path === "/v1/transcribe" ? env.SPEECH_LIMITER ?? env.LIMITER : env.LIMITER;
-      if (limiter) {
-        const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
-        const { success } = await limiter.limit({ key: ip });
+      const ip = req.headers.get("CF-Connecting-IP") ?? "unknown";
+      const speechPath = path === "/v1/transcribe" || path === "/v1/tts";
+      if (speechPath) {
+        if (env.SPEECH_LIMITER ? !(await env.SPEECH_LIMITER.limit({ key: ip })).success : !speechQuota(ip)) throw new HttpError(429, "使用次數過多，請稍後再試。");
+      } else if (env.LIMITER) {
+        const { success } = await env.LIMITER.limit({ key: ip });
         if (!success) throw new HttpError(429, "使用次數過多，請稍後再試。");
       }
       if (path === "/v1/transcribe") return json({ text: await speech(req, env) });
@@ -521,6 +531,16 @@ async function speech(req, env) {
     console.error("whisper", e);
     throw new HttpError(503, "語音辨識暫時無法使用。");
   }
+}
+var speechHits = /* @__PURE__ */ new Map();
+function speechQuota(ip, limit = 80) {
+  const now = Date.now();
+  const list2 = (speechHits.get(ip) ?? []).filter((t) => now - t < 6e4);
+  if (list2.length >= limit) return false;
+  list2.push(now);
+  speechHits.set(ip, list2);
+  if (speechHits.size > 5e3) speechHits.clear();
+  return true;
 }
 async function tts(b, env) {
   const text = clean(b.text, TTS_MAX);
