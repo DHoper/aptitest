@@ -15,7 +15,9 @@ function TestsIndex() {
   const [p] = useSearchParams();
   const tab = p.get('tab');
   if (tab === 'practice' || tab === 'aptitude' || tab === 'history') return <Navigate to={`/tests/${tab}`} replace />;
-  return <Navigate to={`/tests/mock${p.get('exam') ? `?exam=${p.get('exam')}` : ''}`} replace />;
+  // 有指定考卷才去模擬考，否則預設進分項練習（比較常用）
+  if (p.get('exam')) return <Navigate to={`/tests/mock?exam=${p.get('exam')}`} replace />;
+  return <Navigate to="/tests/practice" replace />;
 }
 function OldSection() {
   const { section = '' } = useParams();
@@ -32,8 +34,8 @@ export const tests: FeatureModule = {
   Icon: IconClipboardCheck,
   illustration: testsArt,
   nav: [
-    { to: '/tests/mock', label: '模擬考', Icon: IconClipboardCheck },
     { to: '/tests/practice', label: '分項練習', Icon: IconPencil },
+    { to: '/tests/mock', label: '模擬考', Icon: IconClipboardCheck },
     { to: '/tests/aptitude', label: '適性問卷', Icon: IconClipboardList },
     { to: '/tests/history', label: '成績紀錄', Icon: IconChartBar },
   ],
