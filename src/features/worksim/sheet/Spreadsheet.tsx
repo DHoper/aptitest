@@ -48,6 +48,8 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
   const [edit, setEdit] = useState<Edit | null>(null);
   const [fill, setFill] = useState<Pos | null>(null);
   const [notice, setNotice] = useState('');
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
+  const [fnOpen, setFnOpen] = useState(false);
   const sink = useRef<HTMLInputElement>(null);
   const bar = useRef<HTMLInputElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
@@ -146,6 +148,25 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
       ch.push([addr(c, r), shiftFormula(rawOf(addr(sc, sr)), c - sc, r - sr)]);
     }
     apply(ch);
+  };
+
+  /** 右鍵選單的貼上：先用網頁內複製的內容，沒有的話讀系統剪貼簿 */
+  const pasteFromMenu = async () => {
+    if (clip.current) { doPaste(null); return; }
+    try { const t = await navigator.clipboard.readText(); if (t) doPaste(t); } catch { flash('瀏覽器不允許讀取剪貼簿，請改用 Ctrl+V'); }
+  };
+  const copyFromMenu = (cut: boolean) => { const t = doCopy(cut); navigator.clipboard?.writeText(t).catch(() => {}); };
+  const clearSel = () => { const ch: [string, string][] = []; for (let r = sel.r1; r <= sel.r2; r++) for (let c = sel.c1; c <= sel.c2; c++) if (!locked?.has(addr(c, r))) ch.push([addr(c, r), '']); apply(ch); };
+  /** 函數清單：插入「=函數(」開始輸入 */
+  const insertFn = (name: string) => {
+    setFnOpen(false);
+    if (readOnly) return;
+    if (locked?.has(addr(act.c, act.r))) { flash('題目給的資料不能修改，請在淡黃色的作答區作答'); return; }
+    const cur = edit?.text ?? '';
+    const text = cur.startsWith('=') ? `${cur}${name}(` : `=${name}(`;
+    setAnc(act);
+    setEdit({ text, from: 'cell', caret: text.length });
+    window.setTimeout(() => { sink.current?.focus(); sink.current?.setSelectionRange(text.length, text.length); }, 0);
   };
 
   // ---------- 鍵盤 ----------
@@ -294,7 +315,19 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
     <div className="xl-wrap">
       <div className="xl-bar">
         <span className="xl-name" aria-label="目前位置">{nameBox}</span>
-        <span className="xl-fx" aria-hidden>fx</span>
+        <div className="relative self-stretch">
+          <button type="button" className="xl-fx" onMouseDown={(e) => e.preventDefault()} onClick={() => setFnOpen((o) => !o)} title="插入函數" aria-expanded={fnOpen}>fx</button>
+          {fnOpen && (
+            <div className="xl-fnlist" role="menu">
+              <p className="px-3 pt-2 pb-1 text-xs text-muted">點選函數開始輸入公式</p>
+              {FN_HELP.map(([n, syn, d]) => (
+                <button key={n} type="button" role="menuitem" className="xl-fnitem" onMouseDown={(e) => e.preventDefault()} onClick={() => insertFn(n)}>
+                  <code className="font-semibold">{syn}</code><span className="text-xs text-muted">{d}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         <input
           ref={bar}
           className="xl-formula"
@@ -309,7 +342,14 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
           onBlur={() => { if (edit?.from === 'bar' && !drag.current) commit(null); }}
         />
       </div>
-      <div ref={scroller} className="xl-scroll" onMouseDown={onDown} onMouseMove={onMove} onDoubleClick={() => !edit && startEdit(rawOf(activeAddr))}>
+      <div ref={scroller} className="xl-scroll" onMouseDown={onDown} onMouseMove={onMove} onDoubleClick={() => !edit && startEdit(rawOf(activeAddr))}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          if (edit) commit(null);
+          const p = cellAt(e);
+          if (p && (p.c < sel.c1 || p.c > sel.c2 || p.r < sel.r1 || p.r > sel.r2)) moveTo(p);
+          setMenu({ x: e.clientX, y: e.clientY });
+        }}>
         <div className="xl-canvas" style={{ width: totalW, height: HEAD_H + rows * ROW_H }}>
           {/* 欄標題 */}
           <div className="xl-colheads" style={{ height: HEAD_H, width: totalW }}>
@@ -373,12 +413,51 @@ export function Spreadsheet({ sheet, rev, onChange, widths, locked, answer, fmt 
           />
         </div>
       </div>
+      {(menu || fnOpen) && <div className="fixed inset-0 z-40" onMouseDown={() => { setMenu(null); setFnOpen(false); focusSink(); }} onContextMenu={(e) => { e.preventDefault(); setMenu(null); }} />}
+      {menu && (
+        <div className="xl-menu" style={{ left: Math.min(menu.x, window.innerWidth - 220), top: Math.min(menu.y, window.innerHeight - 300) }} role="menu">
+          {([
+            ['剪下', 'Ctrl+X', () => copyFromMenu(true), readOnly],
+            ['複製', 'Ctrl+C', () => copyFromMenu(false), false],
+            ['貼上', 'Ctrl+V', () => { void pasteFromMenu(); }, readOnly],
+            null,
+            ['向下填滿', 'Ctrl+D', () => fillFrom({ ...sel, r2: sel.r1 }, sel), readOnly || sel.r2 === sel.r1],
+            ['向右填滿', 'Ctrl+R', () => fillFrom({ ...sel, c2: sel.c1 }, sel), readOnly || sel.c2 === sel.c1],
+            ['清除內容', 'Delete', clearSel, readOnly],
+            null,
+            ['復原', 'Ctrl+Z', () => history(undo.current, redo.current, 1), readOnly || !undo.current.length],
+          ] as const).map((it, i) => it === null
+            ? <hr key={i} className="my-1 border-line" />
+            : <button key={it[0]} type="button" role="menuitem" className="xl-menuitem" disabled={it[3]} onMouseDown={(e) => e.preventDefault()} onClick={() => { it[2](); setMenu(null); focusSink(); }}><span>{it[0]}</span><kbd>{it[1]}</kbd></button>)}
+        </div>
+      )}
       <div className="xl-status" aria-live="polite">
         {notice || (parseErr ? `公式有誤：${parseErr}` : statusOf(sheet, sel))}
       </div>
     </div>
   );
 }
+
+/** 函數清單（常用、和實作題有關的） */
+const FN_HELP: [string, string, string][] = [
+  ['SUM', 'SUM(範圍)', '加總'],
+  ['AVERAGE', 'AVERAGE(範圍)', '平均'],
+  ['MAX', 'MAX(範圍)', '最大值'],
+  ['MIN', 'MIN(範圍)', '最小值'],
+  ['ROUND', 'ROUND(數值, 位數)', '四捨五入，位數 0 是到整數'],
+  ['IF', 'IF(條件, 成立時, 不成立時)', '依條件顯示不同結果'],
+  ['COUNTIF', 'COUNTIF(範圍, 條件)', '符合條件的個數'],
+  ['SUMIF', 'SUMIF(條件範圍, 條件, 加總範圍)', '符合條件的加總'],
+  ['VLOOKUP', 'VLOOKUP(查找值, 表格範圍, 第幾欄, FALSE)', '從表格查資料，FALSE 是完全符合'],
+  ['RANK', 'RANK(數值, 範圍)', '排名，最大的是第 1 名'],
+  ['COUNT', 'COUNT(範圍)', '數字的個數'],
+  ['COUNTA', 'COUNTA(範圍)', '非空白的個數'],
+  ['AND', 'AND(條件1, 條件2)', '條件都成立'],
+  ['OR', 'OR(條件1, 條件2)', '任一條件成立'],
+  ['IFERROR', 'IFERROR(公式, 錯誤時)', '公式出錯時改顯示'],
+  ['INDEX', 'INDEX(範圍, 列, 欄)', '取範圍裡第幾列第幾欄'],
+  ['MATCH', 'MATCH(查找值, 範圍, 0)', '找出在第幾個位置'],
+];
 
 /** 狀態列：選取多格數字時顯示加總、平均、個數（和 Excel 一樣） */
 function statusOf(sheet: Sheet, s: { c1: number; c2: number; r1: number; r2: number }) {

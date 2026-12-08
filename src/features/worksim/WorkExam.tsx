@@ -100,6 +100,13 @@ function Exam({ p }: { p: Paper }) {
               <li>題目指定的函數一定要用到；需要往下複製的公式，請注意絕對參照（$）。</li>
               <li>按下「開始作答」後開始計時，時間到自動交卷。</li>
             </ul>
+            <h2 className="mt-5 font-bold">操作方式（和 Excel 相同）</h2>
+            <ul className="mt-1 list-disc space-y-1 pl-5 leading-relaxed">
+              <li>點選作答格，直接輸入 <code>=SUM(B3:E3)</code> 這類公式，按 Enter 確定；也可以按公式列左邊的 <b>fx</b> 選函數。</li>
+              <li>輸入公式時，用滑鼠點選或拖曳儲存格，會自動填入參照；游標停在參照上按 <b>F4</b> 加上 $（絕對參照）。</li>
+              <li>複製公式：拖曳選取框右下角的藍色小方塊，或選取範圍後按 <b>Ctrl+D</b>（向下填滿）；Ctrl+C／Ctrl+V 也可以。</li>
+              <li>按<b>右鍵</b>有剪下、複製、貼上、填滿、清除；<b>Ctrl+Z</b> 復原；連點兩下或 F2 修改已輸入的公式。</li>
+            </ul>
             <div className="mt-6 flex justify-end">
               <button type="button" className="btn btn-primary btn-lg" onClick={start}><IconPlayerPlay size={20} />開始作答</button>
             </div>

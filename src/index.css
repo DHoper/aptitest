@@ -467,7 +467,16 @@ label:active > .tick { transform: translateY(1px); box-shadow: 0 1px 0 var(--col
 .xl-wrap { display: flex; flex-direction: column; min-height: 0; height: 100%; border: 2px solid var(--color-ink); border-radius: var(--radius-field); background: #fff; overflow: hidden; }
 .xl-bar { display: flex; align-items: center; gap: 0; border-bottom: 1.5px solid var(--color-line); background: var(--color-base-100); }
 .xl-name { width: 6.5rem; flex-shrink: 0; padding: 0.375rem 0.625rem; border-right: 1.5px solid var(--color-line); font-size: 0.8125rem; font-variant-numeric: tabular-nums; font-weight: 600; }
-.xl-fx { padding: 0 0.625rem; font-style: italic; font-weight: 700; color: var(--color-muted); font-family: Georgia, serif; border-right: 1.5px solid var(--color-line); align-self: stretch; display: grid; place-items: center; }
+.xl-fx { height: 100%; padding: 0 0.75rem; font-style: italic; font-weight: 700; color: var(--color-muted); font-family: Georgia, serif; border-right: 1.5px solid var(--color-line); display: grid; place-items: center; }
+.xl-fx:hover, .xl-fx[aria-expanded='true'] { color: var(--color-primary); background: color-mix(in oklab, var(--color-primary) 8%, white); }
+.xl-fnlist { position: absolute; left: 0; top: calc(100% + 4px); z-index: 50; width: 22rem; max-height: 24rem; overflow: auto; background: #fff; border: 2px solid var(--color-ink); border-radius: var(--radius-field); box-shadow: 0 3px 0 var(--color-ink); padding-bottom: 0.375rem; }
+.xl-fnitem { display: flex; width: 100%; flex-direction: column; align-items: flex-start; gap: 0.0625rem; padding: 0.375rem 0.75rem; text-align: left; font-size: 0.8125rem; }
+.xl-fnitem:hover { background: color-mix(in oklab, var(--color-primary) 8%, white); }
+.xl-menu { position: fixed; z-index: 50; width: 13rem; padding: 0.375rem 0; background: #fff; border: 2px solid var(--color-ink); border-radius: var(--radius-field); box-shadow: 0 3px 0 var(--color-ink); }
+.xl-menuitem { display: flex; width: 100%; align-items: center; justify-content: space-between; padding: 0.375rem 0.875rem; font-size: 0.875rem; text-align: left; }
+.xl-menuitem:hover:not(:disabled) { background: color-mix(in oklab, var(--color-primary) 8%, white); }
+.xl-menuitem:disabled { color: var(--color-muted); opacity: 0.55; }
+.xl-menuitem kbd { font: 0.75rem ui-monospace, Consolas, monospace; color: var(--color-muted); }
 .xl-formula { flex: 1; min-width: 0; padding: 0.375rem 0.625rem; font: 0.875rem/1.4 ui-monospace, 'Cascadia Mono', Consolas, monospace; outline: none; background: transparent; }
 .xl-formula:focus { background: color-mix(in oklab, var(--color-primary) 5%, white); }
 .xl-scroll { position: relative; flex: 1; min-height: 0; overflow: auto; user-select: none; cursor: cell; }
