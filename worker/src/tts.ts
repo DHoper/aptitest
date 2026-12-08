@@ -46,3 +46,14 @@ export async function synthesizeCF(ai: { run: (model: string, input: Record<stri
   for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
   return buf.buffer;
 }
+
+/** 免費（Workers AI 每日額度）：MeloTTS 中文，只有女聲 */
+export async function synthesizeMelo(ai: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> }, text: string): Promise<ArrayBuffer> {
+  const out = (await ai.run('@cf/myshell-ai/melotts', { prompt: text, lang: 'zh' })) as { audio?: string } | string;
+  const audio = typeof out === 'string' ? out : out.audio;
+  if (!audio) throw new Error('melotts: no audio');
+  const bin = atob(audio);
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}

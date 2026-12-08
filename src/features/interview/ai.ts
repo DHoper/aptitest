@@ -11,8 +11,11 @@ let health: Promise<boolean> | null = null;
 let known: boolean | null = null;
 /** 後端有設定面試官的聲音（Azure） */
 let cloudTts = false;
-const checkHealth = () => (health ??= fetch(`${AI_ENDPOINT}/health`).then((r) => r.json()).then((d: { key?: boolean; mock?: boolean; tts?: boolean }) => { cloudTts = !!d.tts; return !!(d.key || d.mock); }).catch(() => false).then((v) => { known = v; return v; }));
-export const ttsReady = () => checkHealth().then(() => cloudTts);
+/** 免費的女聲（MeloTTS） */
+let cloudF = false;
+const checkHealth = () => (health ??= fetch(`${AI_ENDPOINT}/health`).then((r) => r.json()).then((d: { key?: boolean; mock?: boolean; tts?: boolean; ttsF?: boolean }) => { cloudTts = !!d.tts; cloudF = !!d.ttsF; return !!(d.key || d.mock); }).catch(() => false).then((v) => { known = v; return v; }));
+/** 這個男女的聲音能不能由後端產生 */
+export const ttsReady = (gender: 'f' | 'm') => checkHealth().then(() => cloudTts || (gender === 'f' && cloudF));
 export function useAiReady(): boolean | null {
   const [ok, setOk] = useState<boolean | null>(known);
   useEffect(() => { let alive = true; checkHealth().then((v) => { if (alive) setOk(v); }); return () => { alive = false; }; }, []);

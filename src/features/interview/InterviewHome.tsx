@@ -7,8 +7,7 @@ import { Segmented } from '../../ui/layout';
 import { useAiReady } from './ai';
 import { loadInterviews, saveProfile } from './store';
 import { voiceSupported } from './speech';
-import { useVoiceGender } from './voice';
-import { type Gender, GENDERS, Interviewer, KINDS, loadSettings, saveSettings, type Settings, STYLES } from './interviewer';
+import { Interviewer, KINDS, loadSettings, saveSettings, type Settings, STYLES } from './interviewer';
 import { Dots, JobFields, ResumeField, useProfile } from './ui';
 import interviewScene from '../../assets/scenes/interview.webp';
 
@@ -17,8 +16,6 @@ export function InterviewHome() {
   const aiReady = useAiReady();
   const [profile, setProfile] = useProfile();
   const [s, setS] = useState<Settings>(loadSettings);
-  const dev = useVoiceGender(s.gender);
-  const vg = { gender: s.voice ? dev.gender : s.gender };
   const set = (x: Partial<Settings>) => { const n = { ...s, ...x }; setS(n); saveSettings(n); };
   const update = (p: Profile) => { setProfile(p); saveProfile(p); };
   const records = loadInterviews();
@@ -40,7 +37,7 @@ export function InterviewHome() {
             <div className="grid gap-3 sm:grid-cols-2" role="radiogroup" aria-label="面試官">
               {(Object.keys(KINDS) as InterviewKind[]).map((k) => (
                 <button key={k} type="button" role="radio" aria-checked={s.kind === k} className={`iv-card ${s.kind === k ? 'iv-card-on' : ''}`} onClick={() => set({ kind: k })}>
-                  <span className="iv-frame size-20 shrink-0"><Interviewer gender={vg.gender} /></span>
+                  <span className="iv-frame size-20 shrink-0"><Interviewer gender="f" /></span>
                   <span className="min-w-0">
                     <span className="block font-bold">{KINDS[k].name}</span>
                     <span className="block text-sm text-muted">{KINDS[k].who}・{KINDS[k].title}</span>
@@ -54,11 +51,6 @@ export function InterviewHome() {
                 <p className="mb-1.5 text-[0.9375rem] font-semibold">風格</p>
                 <Segmented label="風格" value={s.style} onChange={(style) => set({ style })} items={(Object.keys(STYLES) as InterviewStyle[]).map((k) => ({ key: k, label: STYLES[k].name }))} />
                 <p className="mt-1.5 text-sm text-muted">{STYLES[s.style].desc}</p>
-              </div>
-              <div>
-                <p className="mb-1.5 text-[0.9375rem] font-semibold">聲音</p>
-                <Segmented label="聲音" value={s.gender} onChange={(gender) => set({ gender })} items={(Object.keys(GENDERS) as Gender[]).map((k) => ({ key: k, label: GENDERS[k] }))} />
-                <p className="mt-1.5 text-sm text-muted">{vg.gender !== s.gender ? `這台裝置的語音是${GENDERS[vg.gender]}` : '使用裝置內建的語音，進場前可以試聽。'}</p>
               </div>
               <p className="well self-start sm:col-span-2 text-[0.9375rem] leading-relaxed">沒有固定題數。面試官會聽你的回答往下聊，聊夠了自然收尾，你也可以隨時結束看回饋。</p>
             </div>

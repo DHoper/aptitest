@@ -7,19 +7,19 @@ import { NotFoundPage } from '../../shell/pages';
 import { AiError, getReport, getTurn, useAiReady } from './ai';
 import { loadProfile, saveInterview } from './store';
 import { voiceSupported } from './speech';
-import { canSpeak, speak, stopSpeaking, unlockAudio, useMicTest, useVoiceGender, VoiceAnswer } from './voice';
-import { AUDIO, GENDERS, type Gender, Interviewer, KINDS, loadSettings, type Mood, saveSettings, type Settings, STYLES } from './interviewer';
+import { canSpeak, speak, stopSpeaking, unlockAudio, useMicTest, VoiceAnswer } from './voice';
+import { AUDIO, Interviewer, KINDS, loadSettings, type Mood, saveSettings, type Settings, STYLES } from './interviewer';
 import { Thinking } from './ui';
 
 /** 進場前：試麥克風與聲音。按下按鈕也讓瀏覽器允許播放聲音 */
-function Lobby({ settings, gender, onEnter, onVoice }: { settings: Settings; gender: ReturnType<typeof useVoiceGender>; onEnter: () => void; onVoice: (v: boolean) => void }) {
+function Lobby({ settings, onEnter, onVoice }: { settings: Settings; onEnter: () => void; onVoice: (v: boolean) => void }) {
   const mic = useMicTest();
   const k = KINDS[settings.kind];
   const bad = mic.state === 'denied' ? '麥克風權限未開啟，請在網址列旁的設定允許使用麥克風，再試一次。' : mic.state === 'missing' ? '找不到麥克風，請接上後再試一次。' : '';
   return (
     <section className="panel grid gap-6 p-5 md:p-8">
       <div className="flex items-center gap-4">
-        <span className="iv-frame size-24 shrink-0"><Interviewer gender={settings.voice ? gender.gender : settings.gender} /></span>
+        <span className="iv-frame size-24 shrink-0"><Interviewer gender="f" /></span>
         <div>
           <h2 className="text-xl font-bold">{k.who}準備好了</h2>
           <p className="mt-0.5 text-muted">{k.title}・{STYLES[settings.style].name}風格</p>
@@ -42,13 +42,7 @@ function Lobby({ settings, gender, onEnter, onVoice }: { settings: Settings; gen
               <input type="checkbox" className="toggle toggle-primary toggle-sm" checked={settings.voice} onChange={(e) => onVoice(e.target.checked)} />
               <span className="font-semibold">面試官用語音說話</span>
             </label>
-            <button type="button" className="btn btn-sm bg-base-100" onClick={() => { unlockAudio(); speak(`你好，我是${k.who}，聽得到我的聲音嗎？`, gender.gender); }}><IconVolume size={16} />試聽</button>
-            {settings.voice && gender.unknown && (
-              <div className="flex w-full flex-wrap items-center gap-2">
-                <span className="text-sm font-semibold">試聽的聲音是</span>
-                {(Object.keys(GENDERS) as Gender[]).map((g) => <button key={g} type="button" className="btn btn-xs bg-base-100" onClick={() => gender.set(g)}>{GENDERS[g]}</button>)}
-              </div>
-            )}
+            <button type="button" className="btn btn-sm bg-base-100" onClick={() => { unlockAudio(); speak(`你好，我是${k.who}，聽得到我的聲音嗎？`); }}><IconVolume size={16} />試聽</button>
           </div>
         )}
       </div>
@@ -70,9 +64,6 @@ export function InterviewRun() {
   const navigate = useNavigate();
   const [profile] = useState(loadProfile);
   const [settings, setSettings] = useState(loadSettings);
-  const vg = useVoiceGender(settings.gender);
-  /** 面試官的男女：用裝置語音時跟著實際聽到的聲音 */
-  const shown: Gender = settings.voice ? vg.gender : settings.gender;
   const setup: InterviewSetup = { kind: settings.kind, style: settings.style };
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState<Question | null>(null);
@@ -109,7 +100,7 @@ export function InterviewRun() {
   /** 面試官說話，說完（或被略過）就輪到求職者 */
   const say = async (text: string) => {
     setPhase('speaking');
-    if (voice.current) await speak(text, shown);
+    if (voice.current) await speak(text);
     if (alive.current && !ending.current) setPhase('answering');
   };
   const ask = async (list: Turn[]) => {
@@ -131,10 +122,10 @@ export function InterviewRun() {
     retry.current = () => finish(list);
     if (closing) setQ({ text: closing, reverse: false });
     try {
-      const [report] = await Promise.all([getReport({ profile, setup, turns: list }), closing && voice.current ? speak(closing, shown) : undefined]);
+      const [report] = await Promise.all([getReport({ profile, setup, turns: list }), closing && voice.current ? speak(closing) : undefined]);
       if (!alive.current) return;
       const id = `i${Date.now()}`;
-      saveInterview({ id, at: Date.now(), profile, setup, turns: list, report, secs: secs.current, gender: shown });
+      saveInterview({ id, at: Date.now(), profile, setup, turns: list, report, secs: secs.current, gender: 'f' });
       AUDIO.set(id, audios.current);
       finished.current = true;
       navigate(`/interview/report/${id}`, { replace: true });
@@ -175,11 +166,11 @@ export function InterviewRun() {
       </>) : undefined}
     >
       {phase === 'lobby' ? (
-        <Lobby settings={settings} gender={vg} onVoice={setVoice} onEnter={() => ask([])} />
+        <Lobby settings={settings} onVoice={setVoice} onEnter={() => ask([])} />
       ) : (
         <div className="grid gap-4">
           <section className={`room room-${mood}`}>
-            <span className="iv-frame room-face"><Interviewer gender={shown} mood={mood} /></span>
+            <span className="iv-frame room-face"><Interviewer gender="f" mood={mood} /></span>
             <p className="text-sm"><b>{k.who}</b><span className="ml-2 text-muted" role="status">{status}</span></p>
             <div className="room-line" aria-live="polite">
               {phase === 'thinking' ? <span className="thinking" aria-hidden><span /><span /><span /></span> : <p className="text-lg leading-relaxed font-semibold md:text-xl">{q?.text}</p>}

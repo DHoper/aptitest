@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconMicrophone, IconPlayerStopFilled } from '@tabler/icons-react';
 import { primeMic, useVoice } from './speech';
-import type { Gender } from './interviewer';
 import { fetchSpeech, ttsReady } from './ai';
-import { prefs } from '../../core/prefs';
 
 /* ------------------------------------------------------------------
  * 朗讀（面試官說話）
@@ -15,51 +13,18 @@ export const canSpeak = ttsSupported || typeof Audio !== 'undefined';
 // 語音清單是非同步載入的，先要一次，第一句話才選得到
 if (ttsSupported) speechSynthesis.getVoices();
 
-/* 各系統中文語音的名字（Windows、Edge、macOS、iOS）。手機常常只有一個、名字也看不出性別 */
+/* 各系統中文語音的名字（Windows、Edge、macOS、iOS），備用時盡量挑女聲 */
 const MALE = /yunjhe|yun-?jhe|zhiwei|yunxi|yunyang|yunjian|yunxia|kangkang|li-?mu|yu-?shu|\bmale\b|雲哲|云哲|志威|男/i;
 const FEMALE = /hsiao|hanhan|yating|meijia|mei-jia|xiaoxiao|xiaoyi|huihui|yaoyao|tingting|ting-ting|lili|lisheng|sin-?ji|\bfemale\b|曉|晓|美佳|雅婷|涵涵|婷婷|女/i;
 
-/* 聲音的男女：名字看得出來就用名字，看不出來（Android 的「中文（台灣）」等）用使用者試聽後的回答，依裝置記住 */
+/* 備用（後端聲音不能用時）：裝置內建語音，挑台灣口音、女聲、較自然的 */
 const zhVoices = () => (ttsSupported ? speechSynthesis.getVoices().filter((v) => /^(zh|cmn)[-_](Hant[-_])?(TW|CN)/i.test(v.lang)) : []);
-const voiceKey = (v: SpeechSynthesisVoice) => `${v.name}|${v.lang}`;
-const remembered = () => prefs.get<Record<string, Gender>>('voiceGender', {});
-function genderOf(v: SpeechSynthesisVoice): Gender | null {
-  if (MALE.test(v.name)) return 'm';
-  if (FEMALE.test(v.name)) return 'f';
-  return remembered()[voiceKey(v)] ?? null;
-}
-
-/** 挑聲音：先看男女，再看台灣口音與自然度 */
-function pickVoice(gender: Gender): SpeechSynthesisVoice | undefined {
-  const tw = (v: SpeechSynthesisVoice) => /TW/i.test(v.lang);
-  const rank = (v: SpeechSynthesisVoice) => { const g = genderOf(v); return (tw(v) ? 0 : 10) + (g === gender ? 0 : g ? 30 : 4) + (/natural|neural|premium|enhanced/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2); };
+function pickVoice(): SpeechSynthesisVoice | undefined {
+  const rank = (v: SpeechSynthesisVoice) => (/TW/i.test(v.lang) ? 0 : 10) + (FEMALE.test(v.name) ? 0 : MALE.test(v.name) ? 30 : 4) + (/natural|neural|premium|enhanced/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2);
   return zhVoices().sort((a, b) => rank(a) - rank(b))[0];
 }
 
-/**
- * 實際會聽到的男女。用裝置內建語音時，面試官頭像跟著聲音走。
- * unknown：看不出男女，需要使用者試聽後告訴我們。
- */
-export function useVoiceGender(want: Gender) {
-  const [, tick] = useState(0);
-  const [cloud, setCloud] = useState(false);
-  useEffect(() => {
-    let alive = true;
-    ttsReady().then((v) => { if (alive) setCloud(v); });
-    const on = () => tick((n) => n + 1);
-    if (ttsSupported) speechSynthesis.addEventListener('voiceschanged', on);
-    return () => { alive = false; if (ttsSupported) speechSynthesis.removeEventListener('voiceschanged', on); };
-  }, []);
-  const v = cloud ? undefined : pickVoice(want);
-  const g = v ? genderOf(v) : null;
-  return {
-    gender: g ?? want,
-    unknown: !!v && !g,
-    set: (x: Gender) => { if (v) { prefs.set('voiceGender', { ...remembered(), [voiceKey(v)]: x }); tick((n) => n + 1); } },
-  };
-}
-
-/* 後端產生的聲音（Azure）用同一個 <audio> 播放。
+/* 面試官的聲音由後端產生（免費的 MeloTTS 中文女聲），用同一個 <audio> 播放。
  * 手機要在使用者按按鈕時先播放過一次，之後才能自動播放，所以按「試聽」「開始面試」時呼叫 unlockAudio。 */
 const player = typeof Audio !== 'undefined' ? new Audio() : null;
 const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA/+M4wAAAAAAAAAAAAEluZm8AAAAPAAAAAwAAAbAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV////////////////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQC8AAAAAAAAAGw9wruFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+MYxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
@@ -88,12 +53,12 @@ export const stopSpeaking = () => {
 /** 播放後端產生的聲音。回傳 null 表示這次沒辦法用（改用瀏覽器朗讀） */
 /** 後端聲音失敗過（例如沒有額度）：這次開啟頁面期間直接用瀏覽器朗讀，不再多等 */
 let cloudDown = false;
-async function speakCloud(text: string, gender: Gender, id: number): Promise<boolean | null> {
-  if (!player || cloudDown || !(await ttsReady()) || id !== current) return null;
+async function speakCloud(text: string, id: number): Promise<boolean | null> {
+  if (!player || cloudDown || !(await ttsReady('f')) || id !== current) return null;
   const ctl = new AbortController();
   abortFetch = ctl;
   let blob: Blob;
-  try { blob = await fetchSpeech(text, gender, ctl.signal); } catch {
+  try { blob = await fetchSpeech(text, 'f', ctl.signal); } catch {
     if (id !== current) return false;
     cloudDown = true;
     return null;
@@ -113,13 +78,13 @@ async function speakCloud(text: string, gender: Gender, id: number): Promise<boo
   } finally { URL.revokeObjectURL(url); }
 }
 
-/** 面試官說話：先用後端的聲音（男女聲固定），不行再用瀏覽器朗讀。唸完、被打斷或無法朗讀時結束 */
-export async function speak(text: string, gender: Gender): Promise<void> {
+/** 面試官說話：用後端的聲音，不行再用裝置內建語音。唸完、被打斷或無法朗讀時結束 */
+export async function speak(text: string): Promise<void> {
   stopSpeaking();
   const id = current;
-  const cloud = await speakCloud(text, gender, id);
+  const cloud = await speakCloud(text, id);
   if (cloud !== null || id !== current || !ttsSupported) return;
-  const voice = pickVoice(gender);
+  const voice = pickVoice();
   // 一句一句唸（長句在 Chrome 會中斷）
   for (const part of text.match(/[^。！？!?]+[。！？!?]*/g) ?? [text]) {
     const ok = await new Promise<boolean>((resolve) => {

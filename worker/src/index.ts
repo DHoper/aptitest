@@ -14,7 +14,7 @@ import {
 } from '../../shared/ai';
 import { answerFeedbackPrompt, openingPrompt, reportPrompt, resumeCheckPrompt, talkMessages } from './prompts';
 import { transcribe, type SpeechAI } from './transcribe';
-import { synthesize, synthesizeCF, TTS_MAX } from './tts';
+import { synthesize, synthesizeCF, synthesizeMelo, TTS_MAX } from './tts';
 import { invented, quoted } from './grounding';
 import { inventsFacts, paceOf, repeats, stateOf, wandering } from './flow';
 import { mockFeedback, mockOpening, mockReport, mockResume, mockTalk } from './mock';
@@ -59,7 +59,7 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: okOrigin ? 204 : 403, headers: cors });
     const path = new URL(req.url).pathname;
-    if (req.method === 'GET' && path === '/health') return json({ ok: true, mock: env.MOCK === '1', key: !!env.DEEPSEEK_API_KEY, tts: !!((env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) || (env.TTS_CLOUDFLARE === '1' && env.AI)) });
+    if (req.method === 'GET' && path === '/health') return json({ ok: true, mock: env.MOCK === '1', key: !!env.DEEPSEEK_API_KEY, tts: !!((env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) || (env.TTS_CLOUDFLARE === '1' && env.AI)), ttsF: !!env.AI });
     if (!okOrigin) return json({ error: '不允許的來源' }, 403);
     if (req.method !== 'POST') return json({ error: '不支援的方法' }, 405);
 
@@ -150,15 +150,17 @@ async function tts(b: Record<string, unknown>, env: Env): Promise<ArrayBuffer> {
   const text = clean(b.text, TTS_MAX);
   if (!text) throw new HttpError(400, '缺少文字');
   const azure = env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION ? { key: env.AZURE_SPEECH_KEY, region: env.AZURE_SPEECH_REGION } : null;
-  if (!azure && !(env.TTS_CLOUDFLARE === '1' && env.AI)) throw new HttpError(503, '語音朗讀尚未設定。');
   const gender = b.gender === 'm' ? 'm' : 'f';
+  const paid = env.TTS_CLOUDFLARE === '1' && env.AI;
+  // 女聲沒有其他設定時用免費的 MeloTTS；男聲只有 Azure 或付費的 OpenAI
+  if (!azure && !paid && !(gender === 'f' && env.AI)) throw new HttpError(503, '語音朗讀尚未設定。');
   // 同一句話（例如試聽、開場白）只產生一次，省免費額度
   const cache = (globalThis as unknown as { caches?: { default: Cache } }).caches?.default;
   const key = new Request(`https://tts.cache/${gender}/${encodeURIComponent(text)}`);
   const hit = await cache?.match(key);
   if (hit) return hit.arrayBuffer();
   try {
-    const audio = azure ? await synthesize(azure.key, azure.region, text, gender) : await synthesizeCF(env.AI!, text, gender);
+    const audio = azure ? await synthesize(azure.key, azure.region, text, gender) : paid ? await synthesizeCF(env.AI!, text, gender) : await synthesizeMelo(env.AI!, text);
     await cache?.put(key, new Response(audio.slice(0), { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'max-age=2592000' } })).catch(() => {});
     return audio;
   } catch (e) {
