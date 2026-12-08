@@ -15,6 +15,7 @@ import { JUDGMENTS } from '../src/gen/judgment';
 import { foldNet, VALID_VIEWS } from '../src/gen/spatial';
 import { seriesAnswers, seriesQ, triangleQ, appliedQ, chartQ } from '../src/gen/numeric';
 import { cubeFoldQ, cubeUnfoldQ, punchQ } from '../src/gen/spatial';
+import { blocksQ } from '../src/gen/blocks';
 import { compareQ, proofQ } from '../src/gen/speed';
 import { dialQ, inductionQ, matrixQ, oddOneQ, orderQ, scheduleQ, syllogismQ } from '../src/gen/logic';
 import { digitQ, imageQ } from '../src/gen/memory';
@@ -66,7 +67,7 @@ console.log('模擬考同一項內重複模板的比例：' + Object.keys(total)
 // 2. 題庫量：每個難度至少 50 題不重複
 const GENS: [string, (r: Rng, l: Level) => Question][] = [
   ['數字推理', seriesQ], ['三角形數字', triangleQ], ['應用計算', appliedQ], ['圖表判讀', chartQ],
-  ['空間摺疊（打洞）', punchQ], ['空間摺疊（正方體）', cubeFoldQ], ['空間展開', cubeUnfoldQ],
+  ['空間摺疊（打洞）', punchQ], ['空間摺疊（正方體）', cubeFoldQ], ['空間展開', cubeUnfoldQ], ['立體積木', blocksQ],
   ['校對作業', proofQ], ['比較作業', compareQ],
   ['九宮格', matrixQ], ['指針', dialQ], ['找不同', oddOneQ], ['歸納推理', inductionQ], ['三段論', syllogismQ], ['排序', orderQ], ['條件排程', scheduleQ],
   ['數字記憶', digitQ], ['圖像記憶', imageQ],

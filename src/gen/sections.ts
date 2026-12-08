@@ -2,6 +2,7 @@ import type { Level, Question, Rng, SectionDef } from '../engine/core';
 import { analogyQ, synonymQ, ANALOGIES, SYNONYMS } from './verbal';
 import { appliedQ, chartQ, seriesQ, triangleQ } from './numeric';
 import { cubeFoldQ, cubeUnfoldQ, punchQ } from './spatial';
+import { blocksQ } from './blocks';
 import { compareQ, proofQ } from './speed';
 import { dialQ, inductionQ, matrixQ, oddOneQ, orderQ, scheduleQ, syllogismQ } from './logic';
 import { digitQ, imageQ } from './memory';
@@ -106,8 +107,8 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
     build: (rng, levels) => byGroups(rng, levels, [[4, seriesQ], [2, triangleQ], [2, appliedQ], [2, chartQ]]),
   },
   {
-    key: 'spatial', name: '空間概念', summary: '紙張摺疊與正方體展開的空間判斷。', types: ['空間摺疊', '空間展開'], count: 20, minutes: 15, practice: 12,
-    build: (rng, levels) => byGroups(rng, levels, [[6, punchQ], [7, cubeFoldQ], [7, cubeUnfoldQ]]),
+    key: 'spatial', name: '空間概念', summary: '紙張摺疊、正方體展開與立體積木的空間判斷。', types: ['空間摺疊', '空間展開', '立體積木'], count: 20, minutes: 15, practice: 12,
+    build: (rng, levels) => byGroups(rng, levels, [[5, punchQ], [6, cubeFoldQ], [5, cubeUnfoldQ], [4, blocksQ]]),
   },
   {
     key: 'speed', name: '知覺速度', summary: '快速比對數字與文字的異同，又稱細心度測驗。題數多、時間短。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true, fixedLevel: 2,
