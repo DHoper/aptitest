@@ -2,13 +2,14 @@ import { useEffect, useRef, useState } from 'react';
 import { IconMicrophone, IconPlayerStopFilled } from '@tabler/icons-react';
 import { LIMITS } from '../../../shared/ai';
 import { transcribe } from './ai';
+import { liveTranscribe, primeMic, type Live } from './live';
 import { loadProfile } from './store';
 
 /* ------------------------------------------------------------------
  * 語音轉文字
- *   桌機：錄音 → Worker → Whisper，同時開瀏覽器內建辨識顯示即時字幕，Whisper 失敗時用它的結果。
- *   手機無法同時錄音與辨識：優先用內建辨識（有即時字幕）；
- *   內建辨識不能用或失敗過，才改成錄音 → Whisper（說完才出現文字）。
+ *   錄音時在停頓處切段送 Whisper，文字邊說邊出現（live.ts），桌機手機相同。
+ *   有段落失敗時，用整段錄音再辨識一次。
+ *   沒有 MediaRecorder 的舊瀏覽器才用瀏覽器內建辨識。
  * ------------------------------------------------------------------ */
 
 type Rec = {
@@ -23,12 +24,8 @@ const SR = (typeof window !== 'undefined'
   : undefined) as (new () => Rec) | undefined;
 const CAN_RECORD = typeof MediaRecorder !== 'undefined' && typeof navigator !== 'undefined' && !!navigator.mediaDevices;
 const MOBILE = typeof navigator !== 'undefined' && /Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent);
+export { primeMic };
 export const voiceSupported = CAN_RECORD || !!SR;
-
-/** 這次開啟頁面期間手機的內建辨識失敗過：改用錄音 + Whisper */
-let srDown = false;
-/** 手機這次用內建辨識（有即時字幕） */
-const mobileSR = () => MOBILE && !!SR && !srDown;
 
 const NO_MIC = '麥克風權限未開啟，請在瀏覽器網址列旁的設定中允許使用麥克風。';
 const ERRORS: Record<string, string> = {
@@ -104,6 +101,7 @@ async function recorder() {
   mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
   mr.start(1000);
   return {
+    stream,
     stop: () => new Promise<Blob | null>((resolve) => {
       const done = () => { off(); resolve(chunks.length ? new Blob(chunks, { type: mr.mimeType }) : null); };
       if (mr.state === 'inactive') { done(); return; }
@@ -131,6 +129,7 @@ export function useVoice({ lang, onText, onAudio }: {
   const to = (s: VoiceState) => { st.current = s; setState(s); };
   const rec = useRef<Awaited<ReturnType<typeof recorder>> | null>(null);
   const cap = useRef<ReturnType<typeof captions> | null>(null);
+  const lv = useRef<Live | null>(null);
   const blob = useRef<Blob | null>(null);
   const backup = useRef('');
   const began = useRef(0);
@@ -140,7 +139,7 @@ export function useVoice({ lang, onText, onAudio }: {
   const cb = useRef({ onText, onAudio });
   cb.current = { onText, onAudio };
 
-  const release = () => { rec.current?.abort(); cap.current?.abort(); rec.current = null; cap.current = null; };
+  const release = () => { lv.current?.abort(); rec.current?.abort(); cap.current?.abort(); lv.current = null; rec.current = null; cap.current = null; };
   useEffect(() => () => { run.current++; st.current = 'idle'; release(); }, []);
 
   const start = async () => {
@@ -149,12 +148,16 @@ export function useVoice({ lang, onText, onAudio }: {
     to('starting'); setError(''); setLive(''); setSec(0);
     blob.current = null;
     backup.current = '';
-    const record = CAN_RECORD && !mobileSR();
+    primeMic();
+    const record = CAN_RECORD;
     if (record) {
       try {
         const r = await recorder();
         if (id !== run.current) { r.abort(); return; }
         rec.current = r;
+        try {
+          lv.current = liveTranscribe(r.stream, lang, speechContext, (a, b) => join(a, b, lang), (t) => { if (id === run.current) setLive(t); });
+        } catch { lv.current = null; }
       } catch (e) {
         if (id !== run.current) return;
         setError((e as DOMException)?.name === 'NotFoundError' ? '找不到麥克風。' : NO_MIC);
@@ -162,16 +165,10 @@ export function useVoice({ lang, onText, onAudio }: {
         return;
       }
     }
-    if (SR && (!record || !MOBILE)) {
+    if (SR && !record) {
       try {
         cap.current = captions(lang, (t) => { if (id === run.current) setLive(t); }, (msg) => {
-          // 有錄音時字幕失敗沒關係，Whisper 會處理
-          if (id !== run.current || rec.current) return;
-          // 手機：下一次改用錄音辨識（麥克風權限問題換方法也沒用）
-          const retry = MOBILE && CAN_RECORD && msg !== NO_MIC;
-          if (retry) srDown = true;
-          setError(retry ? `${msg.replace(/請再試一次。$/, '')}請再試一次（會改用錄音辨識）。` : msg);
-          to('idle');
+          if (id === run.current) { setError(msg); to('idle'); }
         });
       } catch { /* 沒有字幕 */ }
     }
@@ -199,14 +196,22 @@ export function useVoice({ lang, onText, onAudio }: {
     const id = run.current;
     to('working');
     used.current = (Date.now() - began.current) / 1000;
-    const [r, c] = [rec.current, cap.current];
+    const [l, r, c] = [lv.current, rec.current, cap.current];
+    lv.current = null;
     rec.current = null;
     cap.current = null;
-    const [b, t] = await Promise.all([r?.stop() ?? null, c?.stop() ?? '']);
+    // l.stop() 要先呼叫：先把最後一段切出來，再關麥克風
+    const [done, b, t] = await Promise.all([l?.stop() ?? null, r?.stop() ?? null, c?.stop() ?? '']);
     if (id !== run.current) return;
     blob.current = b;
     backup.current = t;
     if (b) cb.current.onAudio?.(URL.createObjectURL(b));
+    // 邊說邊辨識都成功：直接用，不必再整段辨識
+    if (done?.ok && done.text) {
+      setLive(''); to('idle');
+      cb.current.onText(done.text.trim(), used.current);
+      return;
+    }
     await recognize(id);
   };
   const retry = () => { if (st.current === 'failed') recognize(run.current); };
@@ -223,7 +228,7 @@ export function useVoice({ lang, onText, onAudio }: {
     return () => window.clearInterval(t);
   }, [state]);
 
-  return { state, live, error, sec, captions: !!SR && (!MOBILE || mobileSR()), start, stop, retry };
+  return { state, live, error, sec, captions: CAN_RECORD || !!SR, start, stop, retry };
 }
 
 /** 作答框：打字或按麥克風說話，辨識結果接在後面 */

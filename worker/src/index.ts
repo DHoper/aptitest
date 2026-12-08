@@ -14,7 +14,7 @@ import {
 } from '../../shared/ai';
 import { answerFeedbackPrompt, openingPrompt, reportPrompt, resumeCheckPrompt, talkMessages } from './prompts';
 import { transcribe, type SpeechAI } from './transcribe';
-import { synthesize, TTS_MAX } from './tts';
+import { synthesize, synthesizeCF, TTS_MAX } from './tts';
 import { invented, quoted } from './grounding';
 import { inventsFacts, paceOf, repeats, stateOf, wandering } from './flow';
 import { mockFeedback, mockOpening, mockReport, mockResume, mockTalk } from './mock';
@@ -34,6 +34,8 @@ export interface Env {
   /** 例如 eastasia、japaneast */
   AZURE_SPEECH_REGION?: string;
   LIMITER?: { limit: (o: { key: string }) => Promise<{ success: boolean }> };
+  /** 語音辨識分段送，次數另外算 */
+  SPEECH_LIMITER?: { limit: (o: { key: string }) => Promise<{ success: boolean }> };
 }
 
 const DEFAULT_ORIGINS = 'https://dhoper.github.io,http://localhost:5173,http://localhost:4173';
@@ -55,14 +57,15 @@ export default {
 
     if (req.method === 'OPTIONS') return new Response(null, { status: okOrigin ? 204 : 403, headers: cors });
     const path = new URL(req.url).pathname;
-    if (req.method === 'GET' && path === '/health') return json({ ok: true, mock: env.MOCK === '1', key: !!env.DEEPSEEK_API_KEY, tts: !!(env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) });
+    if (req.method === 'GET' && path === '/health') return json({ ok: true, mock: env.MOCK === '1', key: !!env.DEEPSEEK_API_KEY, tts: !!((env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION) || env.AI) });
     if (!okOrigin) return json({ error: '不允許的來源' }, 403);
     if (req.method !== 'POST') return json({ error: '不支援的方法' }, 405);
 
     try {
-      if (env.LIMITER) {
+      const limiter = path === '/v1/transcribe' ? env.SPEECH_LIMITER ?? env.LIMITER : env.LIMITER;
+      if (limiter) {
         const ip = req.headers.get('CF-Connecting-IP') ?? 'unknown';
-        const { success } = await env.LIMITER.limit({ key: ip });
+        const { success } = await limiter.limit({ key: ip });
         if (!success) throw new HttpError(429, '使用次數過多，請稍後再試。');
       }
       if (path === '/v1/transcribe') return json({ text: await speech(req, env) });
@@ -144,7 +147,8 @@ async function speech(req: Request, env: Env): Promise<string> {
 async function tts(b: Record<string, unknown>, env: Env): Promise<ArrayBuffer> {
   const text = clean(b.text, TTS_MAX);
   if (!text) throw new HttpError(400, '缺少文字');
-  if (!env.AZURE_SPEECH_KEY || !env.AZURE_SPEECH_REGION) throw new HttpError(503, '語音朗讀尚未設定。');
+  const azure = env.AZURE_SPEECH_KEY && env.AZURE_SPEECH_REGION ? { key: env.AZURE_SPEECH_KEY, region: env.AZURE_SPEECH_REGION } : null;
+  if (!azure && !env.AI) throw new HttpError(503, '語音朗讀尚未設定。');
   const gender = b.gender === 'm' ? 'm' : 'f';
   // 同一句話（例如試聽、開場白）只產生一次，省免費額度
   const cache = (globalThis as unknown as { caches?: { default: Cache } }).caches?.default;
@@ -152,7 +156,7 @@ async function tts(b: Record<string, unknown>, env: Env): Promise<ArrayBuffer> {
   const hit = await cache?.match(key);
   if (hit) return hit.arrayBuffer();
   try {
-    const audio = await synthesize(env.AZURE_SPEECH_KEY, env.AZURE_SPEECH_REGION, text, gender);
+    const audio = azure ? await synthesize(azure.key, azure.region, text, gender) : await synthesizeCF(env.AI!, text, gender);
     await cache?.put(key, new Response(audio.slice(0), { headers: { 'Content-Type': 'audio/mpeg', 'Cache-Control': 'max-age=2592000' } })).catch(() => {});
     return audio;
   } catch (e) {

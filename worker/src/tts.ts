@@ -23,3 +23,26 @@ export async function synthesize(key: string, region: string, text: string, gend
   if (!res.ok) throw new Error(`azure tts ${res.status}`);
   return res.arrayBuffer();
 }
+
+/**
+ * 沒有 Azure 金鑰時：透過 Cloudflare 同一個 AI 綁定呼叫 OpenAI TTS（每字 US$0.000015，一場面試約 NT$1）。
+ * 費用從 Cloudflare 帳號預付的 AI Gateway 額度扣，不需要另外的金鑰；沒有額度時會失敗，網站改用瀏覽器朗讀。
+ */
+const CF_VOICES = { f: 'nova', m: 'onyx' } as const;
+export async function synthesizeCF(ai: { run: (model: string, input: Record<string, unknown>) => Promise<unknown> }, text: string, gender: 'f' | 'm'): Promise<ArrayBuffer> {
+  const out = await ai.run('openai/tts-1', { text, voice: CF_VOICES[gender], response_format: 'mp3', speed: 1.05 });
+  if (out instanceof ArrayBuffer) return out;
+  if (out instanceof ReadableStream) return new Response(out).arrayBuffer();
+  const o = out as { audio?: string; result?: { audio?: string } };
+  const audio = o.audio ?? o.result?.audio;
+  if (!audio) throw new Error('tts: no audio');
+  if (/^https?:\/\//.test(audio)) {
+    const res = await fetch(audio);
+    if (!res.ok) throw new Error(`tts fetch ${res.status}`);
+    return res.arrayBuffer();
+  }
+  const bin = atob(audio.replace(/^data:[^,]*,/, ''));
+  const buf = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+  return buf.buffer;
+}

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { IconMicrophone, IconPlayerStopFilled } from '@tabler/icons-react';
-import { useVoice } from './speech';
+import { primeMic, useVoice } from './speech';
 import type { Gender } from './interviewer';
 import { fetchSpeech, ttsReady } from './ai';
 
@@ -36,6 +36,7 @@ const player = typeof Audio !== 'undefined' ? new Audio() : null;
 const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA/+M4wAAAAAAAAAAAAEluZm8AAAAPAAAAAwAAAbAAqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqqq1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV1dXV////////////////////////////////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQC8AAAAAAAAAGw9wruFgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA/+MYxAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxDsAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV/+MYxHYAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
 let unlocked = false;
 export function unlockAudio() {
+  primeMic();
   if (!player || unlocked) return;
   unlocked = true;
   player.src = SILENT;
@@ -56,12 +57,18 @@ export const stopSpeaking = () => {
 };
 
 /** 播放後端產生的聲音。回傳 null 表示這次沒辦法用（改用瀏覽器朗讀） */
+/** 後端聲音失敗過（例如沒有額度）：這次開啟頁面期間直接用瀏覽器朗讀，不再多等 */
+let cloudDown = false;
 async function speakCloud(text: string, gender: Gender, id: number): Promise<boolean | null> {
-  if (!player || !(await ttsReady()) || id !== current) return null;
+  if (!player || cloudDown || !(await ttsReady()) || id !== current) return null;
   const ctl = new AbortController();
   abortFetch = ctl;
   let blob: Blob;
-  try { blob = await fetchSpeech(text, gender, ctl.signal); } catch { return id === current ? null : false; }
+  try { blob = await fetchSpeech(text, gender, ctl.signal); } catch {
+    if (id !== current) return false;
+    cloudDown = true;
+    return null;
+  }
   if (id !== current) return false;
   const url = URL.createObjectURL(blob);
   try {
