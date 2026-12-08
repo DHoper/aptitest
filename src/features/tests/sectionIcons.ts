@@ -15,7 +15,7 @@ import reading from '../../assets/icons/reading.webp';
 import terms from '../../assets/icons/terms.webp';
 
 /** 分測驗圖示。放在介面這一層，出題程式不依賴任何圖片，才能在 Node 裡自動檢查。 */
-export const SECTION_ICONS: Record<DimKey, string> = { verbal, numeric, spatial, speed, logic, memory, judgment, vocab, prodmath, pattern, terms, care, reading }
+export const SECTION_ICONS: Record<DimKey, string> = { verbal, numeric, spatial, speed, logic, memory, judgment, mech: pattern, idiom: verbal, vocab, prodmath, pattern, terms, care, reading }
 
 /** 職務與其他功能用的圖示 */
 export const APTITUDE_ICON = aptitude;

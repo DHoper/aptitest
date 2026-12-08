@@ -122,8 +122,9 @@ export function blocksQ(rng: Rng, level: Level = 2): Question {
     const h = makeHeights(rng, level);
     const total = h.flat().reduce((p, q) => p + q, 0);
     const roll = rng.next();
-    if (roll < 0.35) return viewQ(rng, level, h);
-    const fillMode = roll < 0.6;
+    if (roll < 0.25) return viewQ(rng, level, h);
+    if (roll < 0.45) return topQ(rng, level, h);
+    const fillMode = roll < 0.7;
     const D = h.length, W = h[0].length, hmax = Math.max(...h.flat());
     const stem = <BlocksFig h={h} size={level === 3 ? 190 : 170} />;
     if (!fillMode) {
@@ -179,5 +180,50 @@ function viewQ(rng: Rng, level: Level, h: Heights): Question {
     stem: <BlocksFig h={h} arrow={side ? 'side' : 'front'} size={level === 3 ? 190 : 170} />,
     options: items.map((c) => <ViewFig cols={[...c, ...Array(n - c.length).fill(0)].slice(0, n)} rows={rows} size={104} />), optionKeys: items.map(key), answer,
     explain: `從箭頭方向看，前後疊在同一直線上的方塊會重疊成一格，每一行只看得到最高的那一疊。由左到右的高度依序是 ${ans.join('、')} 層。注意左右不要看反。`,
+  };
+}
+
+/** 俯視圖：從正上方看，每一格標出那一疊的層數；下緣紅線是正面 */
+function TopFig({ g, size = 104 }: { g: number[][]; size?: number }) {
+  const D = g.length, W = g[0].length;
+  const u = Math.min(72 / W, 64 / D);
+  const x0 = 50 - (W * u) / 2, y0 = 44 - (D * u) / 2;
+  return (
+    <Fig size={size} label={`俯視圖：${g.map((r) => r.join(' ')).join('／')}`}>
+      {g.flatMap((row, y) => row.map((v, x) => (
+        <g key={`${x}-${y}`}>
+          <rect x={x0 + x * u} y={y0 + y * u} width={u} height={u} fill={v ? TOP : '#fff'} stroke={v ? INK : '#C9C6BF'} strokeWidth={v ? 1.6 : 1} />
+          {v > 0 && <text x={x0 + x * u + u / 2} y={y0 + y * u + u / 2} textAnchor="middle" dominantBaseline="central" fontSize={u * 0.5} fontWeight={700} fill={INK}>{v}</text>}
+        </g>
+      )))}
+      <line x1={x0 - 2} y1={y0 + D * u + 5} x2={x0 + W * u + 2} y2={y0 + D * u + 5} stroke="#E0484E" strokeWidth={2.6} strokeLinecap="round" />
+      <text x={50} y={y0 + D * u + 15} textAnchor="middle" fontSize={8.5} fill="#E0484E" fontWeight={700}>正面</text>
+    </Fig>
+  );
+}
+
+function topQ(rng: Rng, level: Level, h: Heights): Question {
+  // 正面在下：最後一列（最靠前）畫在最下面，左右照正面看的方向
+  const ans = h.map((r) => [...r]);
+  const key = (g: number[][]) => g.map((r) => r.join(',')).join('/');
+  const mirror = ans.map((r) => [...r].reverse());
+  const turned = [...ans].reverse().map((r) => [...r].reverse());
+  const pool: number[][][] = [mirror, turned];
+  // 改一格的層數（常見的數錯）
+  for (let y = 0; y < ans.length; y++) for (let x = 0; x < ans[0].length; x++) if (ans[y][x] > 0) for (const d of [-1, 1]) {
+    const g = ans.map((r) => [...r]); g[y][x] += d;
+    if (g[y][x] >= 1) pool.push(g);
+  }
+  const uniq = pool.filter((g, i) => key(g) !== key(ans) && pool.findIndex((x) => key(x) === key(g)) === i);
+  if (uniq.length < 3) throw new Error('few');
+  // 一定放「左右相反」，再隨機兩個
+  const wrong = [uniq[0], ...rng.sample(uniq.slice(1), 2)];
+  const { items, answer } = assemble(rng, ans, wrong, key);
+  return {
+    id: qid('blocks'), dim: 'spatial', type: '立體積木', level, tag: 'blocks-top',
+    prompt: '從正上方往下看這堆積木，並在每一格寫上那一疊有幾層。紅色箭頭指的是正面（選項中紅線那一邊）。正確的是哪一個？', layout: 'grid',
+    stem: <BlocksFig h={h} arrow="front" size={level === 3 ? 190 : 170} />,
+    options: items.map((g) => <TopFig g={g} />), optionKeys: items.map(key), answer,
+    explain: `站在正面往下看，最靠近自己的一排在最下面。由後往前每一排的層數是：${ans.map((r) => r.join('、')).join('；')}。選項裡左右相反或前後顛倒的，是看錯了方向。`,
   };
 }

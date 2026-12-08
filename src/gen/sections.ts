@@ -3,6 +3,9 @@ import { analogyQ, synonymQ, ANALOGIES, SYNONYMS } from './verbal';
 import { appliedQ, chartQ, seriesQ, triangleQ } from './numeric';
 import { cubeFoldQ, cubeUnfoldQ, punchQ } from './spatial';
 import { blocksQ } from './blocks';
+import { rotateQ } from './rotate';
+import { mechQ } from './mech';
+import { buildIdioms } from './idiom';
 import { compareQ, proofQ } from './speed';
 import { dialQ, inductionQ, matrixQ, oddOneQ, orderQ, scheduleQ, syllogismQ } from './logic';
 import { digitQ, imageQ } from './memory';
@@ -107,8 +110,8 @@ export const SECTIONS: (SectionDef & { practice: number })[] = [
     build: (rng, levels) => byGroups(rng, levels, [[4, seriesQ], [2, triangleQ], [2, appliedQ], [2, chartQ]]),
   },
   {
-    key: 'spatial', name: '空間概念', summary: '紙張摺疊、正方體展開與立體積木的空間判斷。', types: ['空間摺疊', '空間展開', '立體積木'], count: 20, minutes: 15, practice: 12,
-    build: (rng, levels) => byGroups(rng, levels, [[5, punchQ], [6, cubeFoldQ], [5, cubeUnfoldQ], [4, blocksQ]]),
+    key: 'spatial', name: '空間概念', summary: '紙張摺疊、正方體展開、立體積木與平面旋轉的空間判斷。', types: ['空間摺疊', '空間展開', '立體積木', '平面旋轉'], count: 20, minutes: 15, practice: 12,
+    build: (rng, levels) => byGroups(rng, levels, [[4, punchQ], [5, cubeFoldQ], [4, cubeUnfoldQ], [4, blocksQ], [3, rotateQ]]),
   },
   {
     key: 'speed', name: '知覺速度', summary: '快速比對數字與文字的異同，又稱細心度測驗。題數多、時間短。', types: ['比較作業', '校對作業'], count: 80, minutes: 5, practice: 30, autoAdvance: true, fixedLevel: 2,
@@ -134,7 +137,18 @@ export const JUDGMENT_SECTION: SectionDef & { practice: number } = {
   fixedLevel: 2,
   build: (rng, levels) => rng.sample(JUDGMENTS, levels.length).map((it) => ({ ...judgmentQ(rng, it), level: 2 as const })),
 };
-export const ALL_SECTIONS = [...SECTIONS, JUDGMENT_SECTION];
+/** 機械推理：齒輪、皮帶、槓桿、滑輪。性向測驗與部分技術職缺會考，放在分項練習 */
+export const MECH_SECTION: SectionDef & { practice: number } = {
+  key: 'mech', name: '機械推理', summary: '齒輪轉向與轉速、皮帶、槓桿平衡、滑輪省力的判斷。', types: ['齒輪', '槓桿', '滑輪'], count: 12, minutes: 12, practice: 12,
+  build: (rng, levels) => eachLevel(rng, levels, (r, lv) => mechQ(r, lv), true),
+};
+/** 中文詞語：成語意義、錯字、俗諺。多元性向測驗與部分行政、文書職缺會考 */
+export const IDIOM_SECTION: SectionDef & { practice: number } = {
+  key: 'idiom', name: '中文詞語', summary: '成語的意思、成語錯字與俗諺接句。', types: ['成語意義', '錯字辨識', '俗諺接句'], count: 15, minutes: 8, practice: 15,
+  fixedLevel: 2,
+  build: (rng, levels) => buildIdioms(rng, levels.length),
+};
+export const ALL_SECTIONS = [...SECTIONS, JUDGMENT_SECTION, MECH_SECTION, IDIOM_SECTION];
 export const sectionOf = (k: string) => ALL_SECTIONS.find((s) => s.key === k);
 
 // ---------- 難度組合 ----------

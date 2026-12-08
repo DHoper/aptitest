@@ -16,6 +16,9 @@ import { foldNet, VALID_VIEWS } from '../src/gen/spatial';
 import { seriesAnswers, seriesQ, triangleQ, appliedQ, chartQ } from '../src/gen/numeric';
 import { cubeFoldQ, cubeUnfoldQ, punchQ } from '../src/gen/spatial';
 import { blocksQ } from '../src/gen/blocks';
+import { rotateQ } from '../src/gen/rotate';
+import { mechQ } from '../src/gen/mech';
+import { CORRECT_ITEMS, MEANING_ITEMS, PROVERB_ITEMS, TYPO_ITEMS } from '../src/gen/idiom';
 import { compareQ, proofQ } from '../src/gen/speed';
 import { dialQ, inductionQ, matrixQ, oddOneQ, orderQ, scheduleQ, syllogismQ } from '../src/gen/logic';
 import { digitQ, imageQ } from '../src/gen/memory';
@@ -62,12 +65,21 @@ for (const def of ALL_SECTIONS) {
   ok(`${def.name}：5 種難度組合 × 200 份，${Date.now() - t0} ms`);
 }
 
+// 中文詞語題庫：沒有重複、錯字題的錯誤寫法真的和正確寫法不同、正確寫法清單裡沒有錯字
+{
+  const dup = (xs: string[]) => xs.filter((x, i) => xs.indexOf(x) !== i);
+  if (dup(MEANING_ITEMS.map((x) => x.w)).length || dup(PROVERB_ITEMS.map((x) => x.a)).length || dup(TYPO_ITEMS.map((x) => x.bad)).length) throw new Error('中文詞語題庫有重複');
+  for (const t of TYPO_ITEMS) { if (t.bad === t.good || t.bad.length !== t.good.length) throw new Error(`錯字題有誤：${t.bad}`); if (CORRECT_ITEMS.includes(t.bad)) throw new Error(`正確清單裡有錯字：${t.bad}`); }
+  for (const m of MEANING_ITEMS) if (m.d.length !== 3) throw new Error(`成語意義選項數不對：${m.w}`);
+  ok(`中文詞語題庫：成語意義 ${MEANING_ITEMS.length}、錯字 ${TYPO_ITEMS.length}、俗諺 ${PROVERB_ITEMS.length}`);
+}
+
 console.log('模擬考同一項內重複模板的比例：' + Object.keys(total).map((k) => `${k} ${((dupTag[k] / total[k]) * 100).toFixed(1)}%`).join('、'));
 
 // 2. 題庫量：每個難度至少 50 題不重複
 const GENS: [string, (r: Rng, l: Level) => Question][] = [
   ['數字推理', seriesQ], ['三角形數字', triangleQ], ['應用計算', appliedQ], ['圖表判讀', chartQ],
-  ['空間摺疊（打洞）', punchQ], ['空間摺疊（正方體）', cubeFoldQ], ['空間展開', cubeUnfoldQ], ['立體積木', blocksQ],
+  ['空間摺疊（打洞）', punchQ], ['空間摺疊（正方體）', cubeFoldQ], ['空間展開', cubeUnfoldQ], ['立體積木', blocksQ], ['平面旋轉', rotateQ], ['機械推理', mechQ],
   ['校對作業', proofQ], ['比較作業', compareQ],
   ['九宮格', matrixQ], ['指針', dialQ], ['找不同', oddOneQ], ['歸納推理', inductionQ], ['三段論', syllogismQ], ['排序', orderQ], ['條件排程', scheduleQ],
   ['數字記憶', digitQ], ['圖像記憶', imageQ],
