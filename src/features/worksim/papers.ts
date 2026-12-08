@@ -58,7 +58,7 @@ export interface Paper {
 }
 
 // ---------- 出題工具 ----------
-class Builder {
+export class Builder {
   cells: Record<string, string> = {};
   locked = new Set<string>();
   answer = new Set<string>();
@@ -107,6 +107,10 @@ class Builder {
     }
     this.items.push({ no: this.items.length + 1, text, points, cells, refs, mustUse: opt.mustUse, tip: opt.tip });
   }
+  /** 不檢查配分（技能練習的單題用） */
+  build(): BuiltPaper {
+    return { cols: this.cols, rows: this.rows, widths: this.widths, cells: this.cells, locked: this.locked, answer: this.answer, fmt: this.fmt, bold: this.bold, items: this.items };
+  }
   done(): BuiltPaper {
     if (this.items.reduce((s, i) => s + i.points, 0) !== 100) throw new Error('配分合計不是 100');
     return { cols: this.cols, rows: this.rows, widths: this.widths, cells: this.cells, locked: this.locked, answer: this.answer, fmt: this.fmt, bold: this.bold, items: this.items };
@@ -132,7 +136,7 @@ export function solvedAll(b: BuiltPaper): { sheet: Sheet; fmt: Record<string, Fm
 
 const SURNAMES = ['陳', '林', '黃', '張', '李', '王', '吳', '劉', '蔡', '楊', '許', '鄭', '謝', '郭', '洪', '曾'];
 const GIVEN = ['怡君', '家豪', '雅婷', '冠宇', '佩珊', '志明', '淑芬', '宗翰', '詩涵', '建宏', '欣怡', '俊傑', '靜宜', '承恩', '美玲', '柏翰'];
-const people = (rng: Rng, n: number) => { const s = rng.sample(SURNAMES, n), g = rng.sample(GIVEN, n); return s.map((x, i) => x + g[i]); };
+export const people = (rng: Rng, n: number) => { const s = rng.sample(SURNAMES, n), g = rng.sample(GIVEN, n); return s.map((x, i) => x + g[i]); };
 
 // ---------- EX-01 業績統計 ----------
 const sales: Paper = {

@@ -10,6 +10,10 @@ import { useDesktop } from './useDesktop';
 import { DesktopOnly } from './DesktopOnly';
 import excelArt from '../../assets/icons/excel.webp';
 
+/** 每份試題的圖示（src/assets/icons/excel/<試題>.webp） */
+const ICONS = import.meta.glob<string>('../../assets/icons/excel/*.webp', { eager: true, import: 'default' });
+const iconOf = (id: string) => ICONS[`../../assets/icons/excel/${id}.webp`] ?? excelArt;
+
 const GROUPS: { key: 'work' | 'exam'; name: string; desc: string }[] = [
   { key: 'work', name: '職場實務', desc: '照著真實工作情境做，交卷後會說明實務上更快、更穩的做法。' },
   { key: 'exam', name: '檢定與筆試', desc: '企業筆試與 Excel 檢定常見的題型。' },
@@ -36,7 +40,7 @@ export function WorkHub() {
                   const s = stats[x.id];
                   return (
                     <button key={x.id} type="button" className={`pick ${x.id === p.id ? 'pick-on' : ''}`} aria-current={x.id === p.id ? 'true' : undefined} onClick={() => pick(x.id)}>
-                      <img src={excelArt} alt="" />
+                      <img src={iconOf(x.id)} alt="" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate font-semibold leading-snug">{x.title}</span>
                         <span className="block truncate text-xs text-muted">{x.summary}</span>
@@ -63,7 +67,7 @@ function Detail({ p, best, count, desktop }: { p: Paper; best?: number; count: n
     <div className="grid min-w-0 gap-4 lg:gap-6">
       <Panel className="enter">
         <div className="flex items-center gap-4">
-          <img src={excelArt} alt="" className="size-14 shrink-0 md:size-16" />
+          <img src={iconOf(p.id)} alt="" className="size-14 shrink-0 md:size-16" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-muted">{g.name}・{p.code}</p>
             <h2 className="text-xl font-bold md:text-2xl">{p.title}</h2>
