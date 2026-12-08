@@ -1,6 +1,7 @@
-import { IconChartBar, IconClipboardCheck, IconClipboardList, IconPencil } from '@tabler/icons-react';
+import { IconChartBar, IconClipboardCheck, IconClipboardList, IconPencil, IconUserSearch } from '@tabler/icons-react';
 import { Navigate, useParams, useSearchParams } from 'react-router';
 import { AptitudePage } from './aptitude/AptitudePage';
+import { PersonalityPage } from './personality/PersonalityPage';
 import type { FeatureModule } from '../../core/types';
 import { MockHub } from './MockHub';
 import { PracticeHub } from './PracticeHub';
@@ -14,7 +15,7 @@ import testsArt from '../../assets/icons/tests.webp';
 function TestsIndex() {
   const [p] = useSearchParams();
   const tab = p.get('tab');
-  if (tab === 'practice' || tab === 'aptitude' || tab === 'history') return <Navigate to={`/tests/${tab}`} replace />;
+  if (tab === 'practice' || tab === 'aptitude' || tab === 'personality' || tab === 'history') return <Navigate to={`/tests/${tab}`} replace />;
   // 有指定考卷才去模擬考，否則預設進分項練習（比較常用）
   if (p.get('exam')) return <Navigate to={`/tests/mock?exam=${p.get('exam')}`} replace />;
   return <Navigate to="/tests/practice" replace />;
@@ -37,6 +38,7 @@ export const tests: FeatureModule = {
     { to: '/tests/practice', label: '分項練習', Icon: IconPencil },
     { to: '/tests/mock', label: '模擬考', Icon: IconClipboardCheck },
     { to: '/tests/aptitude', label: '適性問卷', Icon: IconClipboardList },
+    { to: '/tests/personality', label: '人格類型', Icon: IconUserSearch },
     { to: '/tests/history', label: '成績紀錄', Icon: IconChartBar },
   ],
   routes: [
@@ -49,6 +51,7 @@ export const tests: FeatureModule = {
     { path: 'history', element: <HistoryPage /> },
     { path: 'result', element: <ResultPage /> },
     { path: 'aptitude', element: <AptitudePage /> },
+    { path: 'personality', element: <PersonalityPage /> },
     { path: ':section', element: <OldSection /> },
   ],
 };

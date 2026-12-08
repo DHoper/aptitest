@@ -2,7 +2,7 @@ import { IconBriefcase } from '@tabler/icons-react';
 import type { FeatureModule } from '../../core/types';
 import { WorkHub } from './WorkHub';
 import { WorkExam } from './WorkExam';
-import worksimArt from '../../assets/icons/worksim.webp';
+import worksimArt from '../../assets/icons/excel.webp';
 
 export const worksim: FeatureModule = {
   id: 'worksim',

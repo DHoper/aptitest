@@ -92,6 +92,16 @@ for (const def of ALL_SECTIONS) {
   ok('分項練習：同一種題型不會連續超過兩題');
 }
 
+// 人格類型問卷：每個向度 11 題（單數，不會平手）、16 種類型都有說明與插圖
+{
+  const { PERSONALITY_ITEMS, AXES, TYPES } = await import('../src/features/tests/personality/bank');
+  const { existsSync } = await import('node:fs');
+  for (const ax of AXES) { const n = PERSONALITY_ITEMS.filter((i) => i.axis === ax.key).length; if (n !== 11) throw new Error(`人格類型 ${ax.key} 有 ${n} 題`); }
+  const codes = ['E', 'I'].flatMap((a) => ['S', 'N'].flatMap((b) => ['T', 'F'].flatMap((c) => ['J', 'P'].map((d) => a + b + c + d))));
+  for (const c of codes) { if (!TYPES[c]) throw new Error(`人格類型缺 ${c}`); if (!existsSync(`src/assets/personality/${c.toLowerCase()}.webp`)) throw new Error(`人格類型缺插圖 ${c}`); }
+  ok(`人格類型問卷：${PERSONALITY_ITEMS.length} 題、16 種類型都有說明與插圖`);
+}
+
 console.log('模擬考同一項內重複模板的比例：' + Object.keys(total).map((k) => `${k} ${((dupTag[k] / total[k]) * 100).toFixed(1)}%`).join('、'));
 
 // 2. 題庫量：每個難度至少 50 題不重複
