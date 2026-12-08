@@ -146,6 +146,9 @@ function Report({ r }: { r: Result }) {
             <p className="text-sm font-semibold text-muted">上次作答・{new Date(r.at).toLocaleString('zh-TW', { dateStyle: 'medium', timeStyle: 'short' })}</p>
             <p className="mt-1 flex flex-wrap items-baseline gap-x-3 font-bold"><span className="text-4xl tracking-wider text-primary">{r.type}</span><span className="text-2xl">{t.name}</span></p>
             <p className="lead mt-2">{t.style}</p>
+            {AXES.some((ax) => Math.abs(r.pct[ax.key] - 50) < 10) && (
+              <p className="mt-2 text-sm text-muted">有向度兩邊差不多（見下方標示），你的類型在這些向度上可能隨情境改變，鄰近的類型說明也值得參考。</p>
+            )}
             <div className="mt-4 grid gap-3 sm:grid-cols-2">
               <div className="well"><p className="text-sm font-semibold text-muted">工作上的優勢</p><ul className="mt-1 list-disc pl-5 text-[0.9375rem] leading-relaxed">{t.strengths.map((s) => <li key={s}>{s}</li>)}</ul></div>
               <div className="well"><p className="text-sm font-semibold text-muted">要留意的地方</p><p className="mt-1 text-[0.9375rem] leading-relaxed">{t.watch}</p></div>
@@ -160,6 +163,8 @@ function Report({ r }: { r: Result }) {
           {AXES.map((ax) => {
             const p = r.pct[ax.key];
             const isA = p * 2 > 100;
+            // 11 題裡 6:5 或 5:6（55%／45%）代表兩邊差不多
+            const close = Math.abs(p - 50) < 10;
             return (
               <article key={ax.key}>
                 <div className="flex items-baseline justify-between text-sm font-semibold">
@@ -170,7 +175,7 @@ function Report({ r }: { r: Result }) {
                   <span className="h-full bg-primary" style={{ width: `${p}%` }} />
                   <span className="h-full bg-warning" style={{ width: `${100 - p}%` }} />
                 </div>
-                <p className="mt-2 text-xs text-muted">{ax.what}</p>
+                <p className="mt-2 text-xs text-muted">{ax.what}{close && <span className="ml-1 font-semibold text-warning-content">・兩邊差不多，這個字母參考就好</span>}</p>
                 <p className="mt-1 text-[0.9375rem] leading-relaxed">{isA ? ax.aText : ax.bText}</p>
               </article>
             );
