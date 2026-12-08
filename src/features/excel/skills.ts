@@ -217,7 +217,8 @@ export const SKILLS: Skill[] = [
     hint: '=VLOOKUP(A3,$F$3:$H$8,3,FALSE)，第幾欄是從表格範圍的第一欄開始數。',
     build(rng) {
       const b = new Builder(8, 12, [64, 96, 64, 20, 20, 64, 96, 64]);
-      const prods = rng.sample(ITEMS, 6).map((n, i) => ({ code: `P${10 + i * rng.int(1, 3) + i}`, n, p: rng.pick([25, 35, 48, 60, 85, 120, 180, 250]) }));
+      const codes = rng.sample(Array.from({ length: 40 }, (_, i) => 10 + i), 6).sort((x, y) => x - y);
+      const prods = rng.sample(ITEMS, 6).map((n, i) => ({ code: `P${codes[i]}`, n, p: rng.pick([25, 35, 48, 60, 85, 120, 180, 250]) }));
       table(b, '價目表', ['品號', '品名', '單價'], prods.map((x) => [x.code, x.n, x.p]), { col: 5 });
       const picks = Array.from({ length: 6 }, () => rng.pick(prods));
       const want = rng.next() < 0.5 ? 'name' : 'price';
@@ -249,7 +250,8 @@ export const SKILLS: Skill[] = [
     hint: '=XLOOKUP(A3,$F$3:$F$8,$G$3:$G$8,"查無")',
     build(rng) {
       const b = new Builder(8, 12, [72, 84, 20, 20, 20, 72, 84, 20]);
-      const staff = people(rng, 6).map((n, i) => ({ id: `E${String(101 + i * rng.int(1, 4))}`, n }));
+      const ids0 = rng.sample(Array.from({ length: 40 }, (_, i) => 101 + i), 6).sort((x, y) => x - y);
+      const staff = people(rng, 6).map((n, i) => ({ id: `E${ids0[i]}`, n }));
       table(b, '員工名冊', ['員編', '姓名'], staff.map((s) => [s.id, s.n]), { col: 5 });
       const ids = [...rng.sample(staff, 5).map((s) => s.id), 'E999'];
       table(b, '刷卡紀錄', ['員編', '姓名'], rng.shuffle(ids).map((id) => [id]));
@@ -264,7 +266,8 @@ export const SKILLS: Skill[] = [
     hint: '先用 MATCH 在姓名欄找出位置，再用 INDEX 從員編欄取出那個位置的值。',
     build(rng) {
       const b = new Builder(8, 12, [84, 72, 20, 20, 20, 72, 84, 20]);
-      const staff = people(rng, 6).map((n, i) => ({ id: `E${String(201 + i * rng.int(1, 4))}`, n }));
+      const ids0 = rng.sample(Array.from({ length: 40 }, (_, i) => 201 + i), 6).sort((x, y) => x - y);
+      const staff = people(rng, 6).map((n, i) => ({ id: `E${ids0[i]}`, n }));
       table(b, '員工名冊', ['員編', '姓名'], staff.map((s) => [s.id, s.n]), { col: 5 });
       table(b, '請假單', ['姓名', '員編'], rng.sample(staff, 6).map((s) => [s.n]));
       b.item('在 B3:B8 依姓名查出「員編」（員編在名冊姓名的左邊，VLOOKUP 查不到）。', pts, 'B3:B8', '=INDEX($F$3:$F$8,MATCH(A3,$G$3:$G$8,0))', { mustUse: [['INDEX', 'XLOOKUP', 'LOOKUP'], ['MATCH', 'XLOOKUP', 'LOOKUP']] });

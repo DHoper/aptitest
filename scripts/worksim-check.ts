@@ -122,6 +122,8 @@ for (const sk of SKILLS) {
     assert.equal(g.reduce((s, r) => s + r.score, 0), total, `${sk.key} 種子 ${seed} 參考答案沒有全對：${JSON.stringify(g.filter((r) => r.score !== r.item.points).map((r) => r.notes))}`);
     const blank = new Sheet(b.cols, b.rows, b.cells);
     assert.ok(grade(b, blank).reduce((s, r) => s + r.score, 0) < total, `${sk.key} 空白不能全對`);
+    // 查表用的代號不能重複
+    for (const col of ['A', 'F']) { const v = Array.from({ length: 6 }, (_, i) => b.cells[`${col}${i + 3}`]).filter((x) => x && /^[EP]\d+$/.test(x)); if (col === 'F') assert.equal(new Set(v).size, v.length, `${sk.key} ${col} 欄代號重複`); }
     for (const it of b.items) if (it.kind !== 'format') for (const a of it.cells) assert.ok(!b.locked.has(a), `${sk.key} ${a} 同時是資料與作答格`);
   }
 }
