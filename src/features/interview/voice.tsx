@@ -3,6 +3,7 @@ import { IconMicrophone, IconPlayerStopFilled } from '@tabler/icons-react';
 import { primeMic, useVoice } from './speech';
 import type { Gender } from './interviewer';
 import { fetchSpeech, ttsReady } from './ai';
+import { prefs } from '../../core/prefs';
 
 /* ------------------------------------------------------------------
  * 朗讀（面試官說話）
@@ -15,19 +16,47 @@ export const canSpeak = ttsSupported || typeof Audio !== 'undefined';
 if (ttsSupported) speechSynthesis.getVoices();
 
 /* 各系統中文語音的名字（Windows、Edge、macOS、iOS）。手機常常只有一個、名字也看不出性別 */
-const MALE = /yunjhe|yun-?jhe|zhiwei|yunxi|yunyang|yunjian|yunxia|kangkang|\bmale\b|雲哲|云哲|志威|男/i;
-const FEMALE = /hsiao|hanhan|yating|meijia|mei-jia|xiaoxiao|xiaoyi|huihui|yaoyao|tingting|ting-ting|\bfemale\b|曉|晓|美佳|雅婷|涵涵|婷婷|女/i;
+const MALE = /yunjhe|yun-?jhe|zhiwei|yunxi|yunyang|yunjian|yunxia|kangkang|li-?mu|yu-?shu|\bmale\b|雲哲|云哲|志威|男/i;
+const FEMALE = /hsiao|hanhan|yating|meijia|mei-jia|xiaoxiao|xiaoyi|huihui|yaoyao|tingting|ting-ting|lili|lisheng|sin-?ji|\bfemale\b|曉|晓|美佳|雅婷|涵涵|婷婷|女/i;
 
-/** 挑聲音：先看性別，再看台灣口音與自然度。找不到對應性別時用音高調整 */
-function pickVoice(gender: Gender): { voice?: SpeechSynthesisVoice; pitch: number } {
-  const want = gender === 'm' ? MALE : FEMALE;
-  const other = gender === 'm' ? FEMALE : MALE;
+/* 聲音的男女：名字看得出來就用名字，看不出來（Android 的「中文（台灣）」等）用使用者試聽後的回答，依裝置記住 */
+const zhVoices = () => (ttsSupported ? speechSynthesis.getVoices().filter((v) => /^(zh|cmn)[-_](Hant[-_])?(TW|CN)/i.test(v.lang)) : []);
+const voiceKey = (v: SpeechSynthesisVoice) => `${v.name}|${v.lang}`;
+const remembered = () => prefs.get<Record<string, Gender>>('voiceGender', {});
+function genderOf(v: SpeechSynthesisVoice): Gender | null {
+  if (MALE.test(v.name)) return 'm';
+  if (FEMALE.test(v.name)) return 'f';
+  return remembered()[voiceKey(v)] ?? null;
+}
+
+/** 挑聲音：先看男女，再看台灣口音與自然度 */
+function pickVoice(gender: Gender): SpeechSynthesisVoice | undefined {
   const tw = (v: SpeechSynthesisVoice) => /TW/i.test(v.lang);
-  const rank = (v: SpeechSynthesisVoice) => (tw(v) ? 0 : 10) + (want.test(v.name) ? 0 : other.test(v.name) ? 30 : 4) + (/natural|neural|premium|enhanced/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2);
-  const voice = speechSynthesis.getVoices().filter((v) => /^(zh|cmn)[-_](Hant[-_])?(TW|CN)/i.test(v.lang)).sort((a, b) => rank(a) - rank(b))[0];
-  const exact = !!voice && want.test(voice.name);
-  // 看不出性別的多半是女聲
-  return { voice, pitch: exact ? 1 : gender === 'm' ? 0.6 : voice && MALE.test(voice.name) ? 1.4 : 1 };
+  const rank = (v: SpeechSynthesisVoice) => { const g = genderOf(v); return (tw(v) ? 0 : 10) + (g === gender ? 0 : g ? 30 : 4) + (/natural|neural|premium|enhanced/i.test(v.name) ? 0 : /google/i.test(v.name) ? 1 : 2); };
+  return zhVoices().sort((a, b) => rank(a) - rank(b))[0];
+}
+
+/**
+ * 實際會聽到的男女。用裝置內建語音時，面試官頭像跟著聲音走。
+ * unknown：看不出男女，需要使用者試聽後告訴我們。
+ */
+export function useVoiceGender(want: Gender) {
+  const [, tick] = useState(0);
+  const [cloud, setCloud] = useState(false);
+  useEffect(() => {
+    let alive = true;
+    ttsReady().then((v) => { if (alive) setCloud(v); });
+    const on = () => tick((n) => n + 1);
+    if (ttsSupported) speechSynthesis.addEventListener('voiceschanged', on);
+    return () => { alive = false; if (ttsSupported) speechSynthesis.removeEventListener('voiceschanged', on); };
+  }, []);
+  const v = cloud ? undefined : pickVoice(want);
+  const g = v ? genderOf(v) : null;
+  return {
+    gender: g ?? want,
+    unknown: !!v && !g,
+    set: (x: Gender) => { if (v) { prefs.set('voiceGender', { ...remembered(), [voiceKey(v)]: x }); tick((n) => n + 1); } },
+  };
 }
 
 /* 後端產生的聲音（Azure）用同一個 <audio> 播放。
@@ -90,7 +119,7 @@ export async function speak(text: string, gender: Gender): Promise<void> {
   const id = current;
   const cloud = await speakCloud(text, gender, id);
   if (cloud !== null || id !== current || !ttsSupported) return;
-  const { voice, pitch } = pickVoice(gender);
+  const voice = pickVoice(gender);
   // 一句一句唸（長句在 Chrome 會中斷）
   for (const part of text.match(/[^。！？!?]+[。！？!?]*/g) ?? [text]) {
     const ok = await new Promise<boolean>((resolve) => {
@@ -101,7 +130,6 @@ export async function speak(text: string, gender: Gender): Promise<void> {
       u.lang = 'zh-TW';
       if (voice) u.voice = voice;
       u.rate = 1.05;
-      u.pitch = pitch;
       u.onend = () => end(true);
       u.onerror = () => end(false);
       interrupt = () => end(false);

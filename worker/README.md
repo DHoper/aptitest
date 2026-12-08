@@ -57,10 +57,9 @@ npx esbuild worker/src/index.ts --bundle --format=esm --platform=neutral --chars
 ## 面試官的聲音
 
 手機瀏覽器的內建朗讀通常只有一個中文聲音、選不到男女，所以由後端產生（女聲 nova、男聲 onyx）。
-走同一個 AI 綁定（OpenAI TTS），不需要另外的金鑰，費用從 Cloudflare 的 AI Gateway 預付額度扣：
-每字 US$0.000015，一場面試約 NT$1。
+預設不啟用，網站用裝置內建的語音，面試官頭像會跟著那個聲音的男女顯示。
 
-- 啟用：Cloudflare 後台 → AI → AI Gateway → 儲值（Credits）。沒有額度時網站自動改用瀏覽器朗讀。
+- 選用 OpenAI TTS：變數 `TTS_CLOUDFLARE = "1"`，並在 Cloudflare 後台 → AI → AI Gateway 儲值（每字 US$0.000015，一場面試約 NT$1）。
 - 選用 Azure（免費每月 50 萬字、台灣口音曉臻／雲哲）：設定密碼 `AZURE_SPEECH_KEY`、`AZURE_SPEECH_REGION` 後優先使用。
 
 ## 調整
