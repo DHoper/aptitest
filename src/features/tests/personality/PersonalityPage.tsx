@@ -117,9 +117,9 @@ function Run({ onDone, onExit }: { onDone: (r: Result) => void; onExit: () => vo
         <p className="text-sm font-semibold text-muted">哪一句比較像你？</p>
         <div className="mt-5 grid gap-3 md:grid-cols-2" role="radiogroup" aria-label="選擇比較像你的敘述">
           {sides.map((side, k) => (
-            <button key={side} type="button" role="radio" aria-checked={ans[item.id] === side} className="opt min-h-28 p-5 text-left text-lg leading-relaxed font-semibold" data-layout="list"
+            <button key={side} type="button" role="radio" aria-checked={ans[item.id] === side} className="opt !items-start min-h-28 p-5 text-left text-lg leading-relaxed font-semibold" data-layout="list"
               data-state={ans[item.id] === side ? 'selected' : 'idle'} onClick={() => choose(side)}>
-              <span className="opt-letter">{k + 1}</span>
+              <span className="opt-letter mt-[0.12rem]">{k + 1}</span>
               <span>{side === 'a' ? item.a : item.b}</span>
             </button>
           ))}
