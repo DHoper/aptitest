@@ -116,7 +116,7 @@ function Exam({ p }: { p: Paper }) {
         </main>
       ) : (
         <main className="grid min-h-0 flex-1 grid-cols-[24rem_minmax(0,1fr)] gap-4 p-4">
-          <aside className="panel min-h-0 overflow-auto">
+          <aside className="panel thin-scroll min-h-0 overflow-auto">
             {phase === 'done' && results ? (
               <div className="border-b-2 border-line p-5">
                 <p className="text-sm text-muted">得分</p>
