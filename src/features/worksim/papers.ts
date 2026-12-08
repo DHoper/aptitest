@@ -49,6 +49,8 @@ export interface Paper {
   title: string;
   /** 這份試題考的函數與操作 */
   focus: string[];
+  /** 清單上的一句話說明 */
+  summary: string;
   minutes: number;
   /** 試題說明（情境與資料來源） */
   intro: string;
@@ -134,7 +136,7 @@ const people = (rng: Rng, n: number) => { const s = rng.sample(SURNAMES, n), g =
 
 // ---------- EX-01 業績統計 ----------
 const sales: Paper = {
-  id: 'sales', code: 'EX-01', title: '業務業績統計表', minutes: 20,
+  id: 'sales', summary: '算合計、平均、排名，判斷是否達標', code: 'EX-01', title: '業務業績統計表', minutes: 20,
   focus: ['SUM', 'AVERAGE', 'ROUND', 'MAX', 'MIN', 'IF', 'RANK', 'COUNTIF', '絕對參照'],
   intro: '工作表為業務部 8 位業務員的全年各季業績（單位：千元），以及年度目標。請依各題說明，在淡黃色的作答區輸入公式完成統計表。',
   build(seed) {
@@ -170,7 +172,7 @@ const sales: Paper = {
 // ---------- EX-02 訂單計算 ----------
 const PRODUCTS = ['A4 影印紙', '碳粉匣', '原子筆', '資料夾', '便利貼', '釘書機', '計算機', '白板筆', '收據簿', '牛皮紙袋', '透明膠帶', '標籤貼紙'];
 const orders: Paper = {
-  id: 'orders', code: 'EX-02', title: '訂單金額計算', minutes: 20,
+  id: 'orders', summary: '從價目表查品名單價，算折扣與稅額', code: 'EX-02', title: '訂單金額計算', minutes: 20,
   focus: ['VLOOKUP', 'IF', 'ROUND', 'SUM', '絕對參照'],
   intro: '工作表左邊是本週的訂單，右邊是產品價目表與折扣規則。請用公式從價目表查出品名與單價，並計算各筆金額、折扣後的實收金額與稅額。',
   build(seed) {
@@ -215,7 +217,7 @@ const orders: Paper = {
 const DEPTS = ['業務部', '行政部', '生產部', '研發部'];
 const KINDS = ['交通費', '文具費', '餐費', '郵電費'];
 const expenses: Paper = {
-  id: 'expenses', code: 'EX-03', title: '部門費用分類統計', minutes: 20,
+  id: 'expenses', summary: '依部門、類別做條件加總與占比', code: 'EX-03', title: '部門費用分類統計', minutes: 20,
   focus: ['SUMIF', 'COUNTIF', 'SUM', 'MAX', '百分比', '絕對參照'],
   intro: '工作表為本月 20 筆費用報支紀錄。請用條件函數依部門與類別統計金額與筆數，並計算各部門占總費用的比例。',
   build(seed) {
@@ -256,7 +258,7 @@ const expenses: Paper = {
 
 // ---------- EX-04 兼職人員薪資計算 ----------
 const payroll: Paper = {
-  id: 'payroll', code: 'EX-04', title: '兼職人員薪資計算', minutes: 20,
+  id: 'payroll', summary: '算時薪、加班費、全勤獎金', code: 'EX-04', title: '兼職人員薪資計算', minutes: 20,
   focus: ['IF', 'ROUND', 'AVERAGE', 'COUNTIF', 'MAX', '絕對參照'],
   intro: '工作表為門市 10 位兼職人員本月的時薪、工時與請假紀錄，右邊是加班費倍率與全勤獎金。請計算每個人的薪資、加班費、全勤獎金與實領金額，並完成右邊的統計。',
   build(seed) {
@@ -292,7 +294,7 @@ const payroll: Paper = {
 // ---------- EX-05 年度考核等第 ----------
 const GRADES: [number, string, number][] = [[0, '丁', 0], [60, '丙', 2000], [70, '乙', 5000], [80, '甲', 8000], [90, '優', 12000]];
 const appraisal: Paper = {
-  id: 'appraisal', code: 'EX-05', title: '年度考核等第與獎金', minutes: 25,
+  id: 'appraisal', summary: '加權總分、級距查表、找出最高分', code: 'EX-05', title: '年度考核等第與獎金', minutes: 25,
   focus: ['加權計算', 'ROUND', 'VLOOKUP 級距查詢', 'COUNTIF', 'INDEX', 'MATCH'],
   intro: '工作表為 10 位員工的三項考核分數、各項權重，以及依總分決定等第與獎金的對照表。請算出加權總分，用對照表查出等第與獎金，並完成統計。',
   build(seed) {
@@ -334,7 +336,7 @@ const appraisal: Paper = {
 const REGIONS: [string, string][] = [['TP', '台北'], ['TY', '桃園'], ['TC', '台中'], ['KH', '高雄']];
 const ACCOUNTS = ['amy', 'ben', 'cindy', 'david', 'emma', 'frank', 'grace', 'henry', 'ivy', 'jack', 'kelly', 'leo', 'mia', 'nick', 'olivia', 'peter'];
 const roster: Paper = {
-  id: 'roster', code: 'EX-06', title: '員工資料整理', minutes: 20,
+  id: 'roster', summary: '從員工代碼拆出地區、年份、序號', code: 'EX-06', title: '員工資料整理', minutes: 20,
   focus: ['LEFT', 'MID', 'RIGHT', '文字串接 &', 'VLOOKUP', 'COUNTIF'],
   intro: '員工代碼的格式是「地區代碼-到職年-序號」，例如 TP-2019-037。請用文字函數從代碼拆出各欄資料，查出地區名稱，並組出公司電子郵件。',
   build(seed) {
@@ -378,7 +380,7 @@ const STOCK: [string, string[]][] = [
   ['耗材', ['碳粉匣', '墨水匣', '護貝膠膜', '電池', '光碟片', '色帶', '隨身碟', '滑鼠墊']],
 ];
 const stock: Paper = {
-  id: 'stock', code: 'EX-07', title: '庫存資料排序與格式設定', minutes: 20,
+  id: 'stock', summary: '兩層排序、數值格式、占比', code: 'EX-07', title: '庫存資料排序與格式設定', minutes: 20,
   focus: ['排序（兩層）', '儲存格格式', 'SUM', 'SUMIF', '百分比', '絕對參照'],
   intro: '工作表為倉庫 15 項商品的庫存資料。請計算庫存金額與占比，設定數值格式，並把資料依類別與庫存金額排序。排序與格式題不用公式，請用上方工具列或右鍵選單操作。',
   build(seed) {
@@ -415,7 +417,7 @@ const stock: Paper = {
 
 // ---------- WK-01 整理匯出的客戶名單 ----------
 const clean: Paper = {
-  id: 'clean', code: 'WK-01', track: 'work', title: '整理系統匯出的客戶名單', minutes: 20,
+  id: 'clean', summary: '去空白、統一電話、文字轉數值與日期、標記重複', code: 'WK-01', track: 'work', title: '整理系統匯出的客戶名單', minutes: 20,
   focus: ['TRIM', 'SUBSTITUTE', 'VALUE', 'DATEVALUE', 'COUNTIF 標記重複'],
   intro: '業務從舊系統匯出了一份客戶名單，姓名前後有多餘空白、電話格式不一、金額和日期都是文字，還有同一位客戶被重複匯出。主管要你整理成可以統計的乾淨資料：左邊 A～D 是原始資料（不要改），整理結果寫在 E～I。',
   build(seed) {
@@ -468,7 +470,7 @@ const clean: Paper = {
 
 // ---------- WK-02 廠商對帳 ----------
 const recon: Paper = {
-  id: 'recon', code: 'WK-02', track: 'work', title: '核對廠商對帳單', minutes: 20,
+  id: 'recon', summary: '雙向比對兩份清單，找出漏列、多列、金額不符', code: 'WK-02', track: 'work', title: '核對廠商對帳單', minutes: 20,
   focus: ['XLOOKUP', 'IF', 'COUNTIF', '找出漏列與多列', 'SUM'],
   intro: '月底廠商寄來對帳單（右邊 G～H），要和我們自己的訂單紀錄（左邊 A～C）核對。對帳單的順序和我們不一樣，可能有漏列、多列或金額不符的訂單。請找出所有差異，讓會計知道要向廠商確認哪幾筆。',
   build(seed) {
@@ -515,7 +517,7 @@ const recon: Paper = {
 // ---------- WK-03 月報統計 ----------
 const CHANNELS = ['門市', '網路', '批發'];
 const monthly: Paper = {
-  id: 'monthly', code: 'WK-03', track: 'work', title: '第四季銷售月報', minutes: 25,
+  id: 'monthly', summary: '一個公式填滿月份 × 通路交叉表', code: 'WK-03', track: 'work', title: '第四季銷售月報', minutes: 25,
   focus: ['MONTH', 'SUMIFS 交叉表', '混合參照 $G3、H$2', 'COUNTIF', 'MAXIFS', '成長率'],
   intro: '左邊是第四季（10～12 月）30 筆銷售明細，主管要一張「月份 × 通路」的月報：每月各通路的業績、筆數、平均每筆金額、各通路最大單筆，以及 12 月比 11 月的成長率。請用公式做，下個月資料更新時報表要能自動跟著變。',
   build(seed) {
@@ -557,7 +559,7 @@ const monthly: Paper = {
 // ---------- WK-04 合約到期管理 ----------
 const VENDORS = ['大安保全', '晨光清潔', '萬通影印', '宏達網路', '綠島飲水', '信義車隊', '永盛保險', '東方物流', '光華資訊', '和平停車', '安心消防', '佳美園藝', '台通電信', '金城文具'];
 const contracts: Paper = {
-  id: 'contracts', code: 'WK-04', track: 'work', title: '廠商合約到期管理', minutes: 20,
+  id: 'contracts', summary: '算到期日、到期提醒、續約通知日', code: 'WK-04', track: 'work', title: '廠商合約到期管理', minutes: 20,
   focus: ['EDATE', '日期相減', 'IF 到期提醒', 'WORKDAY', 'DATEDIF', 'MINIFS'],
   intro: '總務部門管理 12 份廠商合約。請依簽約日與合約期間算出到期日，標出已到期與快到期的合約，並排出「到期前 10 個工作天」的續約通知日，讓大家知道什麼時候要開始處理。今天的日期在 L2。',
   build(seed) {
