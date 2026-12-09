@@ -42,6 +42,10 @@ export function rangeCells(a: string): string[] {
 export function literal(raw: string): Value {
   const t = raw.trim();
   if (t === '') return null;
+  // 開頭加 ' 表示強制當成文字（和 Excel 一樣），例如 '0912345678
+  if (raw.startsWith("'")) return raw.slice(1);
+  const tm = /^(\d{1,2}):(\d{2})$/.exec(t);
+  if (tm && +tm[1] < 24 && +tm[2] < 60) return (+tm[1] * 60 + +tm[2]) / 1440;
   const d = /^(\d{4})[/-](\d{1,2})[/-](\d{1,2})$/.exec(t);
   if (d) { const sn = serialOf(+d[1], +d[2], +d[3]); if (sn !== null) return sn; }
   if (/^[+-]?(\d{1,3}(,\d{3})+|\d+)(\.\d+)?%?$/.test(t) || /^[+-]?\.\d+%?$/.test(t)) {
@@ -458,6 +462,62 @@ FUNCS.DATEVALUE = (a) => { const v = a[0].ev(); if (isErr(v)) return v; if (type
 FUNCS.ROWS = (a) => { const g = a[0].grid(); return isErr(g) ? g : g.length; };
 FUNCS.COLUMNS = (a) => { const g = a[0].grid(); return isErr(g) ? g : g[0]?.length ?? 0; };
 
+// ---------- 統計、數學、時間 ----------
+const kth = (a: Arg[], large: boolean): Value => {
+  const xs = nums([a[0]]); if (isErr(xs)) return xs;
+  const k = n1(a[1]); if (isErr(k)) return k;
+  const sorted = [...xs].sort((x, y) => (large ? y - x : x - y));
+  return k >= 1 && k <= sorted.length ? sorted[Math.trunc(k) - 1] : err('#NUM!');
+};
+FUNCS.LARGE = (a) => kth(a, true);
+FUNCS.SMALL = (a) => kth(a, false);
+FUNCS.MEDIAN = (a) => { const xs = nums(a); if (isErr(xs)) return xs; if (!xs.length) return err('#NUM!'); const s2 = [...xs].sort((x, y) => x - y); const m = s2.length >> 1; return s2.length % 2 ? s2[m] : (s2[m - 1] + s2[m]) / 2; };
+FUNCS.PRODUCT = (a) => { const xs = nums(a); return isErr(xs) ? xs : xs.reduce((p, q) => p * q, 1); };
+FUNCS.POWER = (a) => { const x = n1(a[0]), y = n1(a[1]); if (isErr(x)) return x; if (isErr(y)) return y; return x ** y; };
+FUNCS.SQRT = (a) => { const x = n1(a[0]); if (isErr(x)) return x; return x < 0 ? err('#NUM!') : Math.sqrt(x); };
+FUNCS.TRUNC = (a) => { const x = n1(a[0]), d = n1(a[1], 0); if (isErr(x)) return x; if (isErr(d)) return d; const f = 10 ** d; return Math.trunc(x * f) / f; };
+const toMult = (a: Arg[], fn: (x: number) => number): Value => { const x = n1(a[0]), m = n1(a[1], 1); if (isErr(x)) return x; if (isErr(m)) return m; if (m === 0) return 0; return round(fn(x / m) * m, 10); };
+FUNCS.CEILING = (a) => toMult(a, Math.ceil);
+FUNCS['CEILING.MATH'] = FUNCS.CEILING;
+FUNCS.FLOOR = (a) => toMult(a, Math.floor);
+FUNCS['FLOOR.MATH'] = FUNCS.FLOOR;
+FUNCS.MROUND = (a) => toMult(a, (x) => Math.sign(x) * Math.round(Math.abs(x)));
+FUNCS.CHOOSE = (a) => { const k = n1(a[0]); if (isErr(k)) return k; const i = Math.trunc(k); return i >= 1 && i < a.length ? a[i].ev() ?? 0 : err('#VALUE!'); };
+FUNCS.SWITCH = (a) => {
+  const v = a[0].ev(); if (isErr(v)) return v;
+  let i = 1;
+  for (; i + 1 < a.length; i += 2) { const c = a[i].ev(); if (isErr(c)) return c; if (c === v || (typeof c === 'string' && typeof v === 'string' && c.toLowerCase() === v.toLowerCase())) return a[i + 1].ev() ?? 0; }
+  return i < a.length ? a[i].ev() ?? 0 : err('#N/A');
+};
+FUNCS.REPLACE = (a) => {
+  const t = text(a[0].ev()), st = n1(a[1]), n = n1(a[2]), nw = text(a[3]?.ev() ?? ''); if (isErr(t)) return t; if (isErr(st)) return st; if (isErr(n)) return n; if (isErr(nw)) return nw;
+  const cs = [...t]; cs.splice(Math.trunc(st) - 1, Math.trunc(n), nw); return cs.join('');
+};
+FUNCS.REPT = (a) => { const t = text(a[0].ev()), n = n1(a[1]); if (isErr(t)) return t; if (isErr(n)) return n; return t.repeat(Math.max(0, Math.trunc(n))); };
+FUNCS.EXACT = (a) => { const x = text(a[0].ev()), y = text(a[1].ev()); if (isErr(x)) return x; if (isErr(y)) return y; return x === y; };
+FUNCS.LOOKUP = (a) => {
+  const key = a[0].ev(); if (isErr(key)) return key;
+  const look = a[1].grid(); if (isErr(look)) return look;
+  const vert = look.length >= (look[0]?.length ?? 0);
+  const list = vert ? look.map((r) => r[0]) : look[0];
+  let res: Grid2 | Err = look;
+  if (a[2]) res = a[2].grid(); if (isErr(res)) return res;
+  const ret = res.length > 1 || (res[0]?.length ?? 0) === 1 ? res.map((r) => r[0]) : res[0];
+  let hit = -1;
+  for (let i = 0; i < list.length; i++) { const x = list[i]; if (x === null) continue; if (compareValues(x, key, false) <= 0) hit = i; else break; }
+  if (hit < 0) return err('#N/A');
+  return a[2] ? ret[hit] ?? 0 : (vert ? look[hit][look[hit].length - 1] : look[look.length - 1][hit]) ?? 0;
+};
+FUNCS.SUBTOTAL = (a) => {
+  const k = n1(a[0]); if (isErr(k)) return k;
+  const f = ({ 1: 'AVERAGE', 2: 'COUNT', 3: 'COUNTA', 4: 'MAX', 5: 'MIN', 9: 'SUM' } as Record<number, string>)[Math.trunc(k) % 100];
+  return f ? FUNCS[f](a.slice(1)) : err('#VALUE!');
+};
+FUNCS.TIME = (a) => { const h = n1(a[0]), m = n1(a[1]), sec = n1(a[2], 0); if (isErr(h)) return h; if (isErr(m)) return m; if (isErr(sec)) return sec; return ((h * 3600 + m * 60 + sec) / 86400) % 1; };
+FUNCS.HOUR = (a) => { const x = n1(a[0]); if (isErr(x)) return x; return Math.floor(round((x % 1) * 24, 9)); };
+FUNCS.MINUTE = (a) => { const x = n1(a[0]); if (isErr(x)) return x; return Math.round((x % 1) * 1440) % 60; };
+FUNCS.WEEKNUM = (a) => { const n = dn(a[0]); if (isErr(n)) return n; const [y] = ymd(n); const jan1 = serialRaw(y, 1, 1); const w = dateOf(jan1).getUTCDay(); return Math.floor((n - jan1 + w) / 7) + 1; };
+
 // ---------- 其他常用函數 ----------
 FUNCS.XLOOKUP = (a) => {
   if (argc(a, 3, 6)) return err('#VALUE!');
@@ -676,7 +736,7 @@ export function shiftFormula(raw: string, dc: number, dr: number): string {
 }
 
 // ---------- 顯示格式 ----------
-export type Fmt = 'general' | 'int' | 'dec1' | 'dec2' | 'pct' | 'pct1' | 'money' | 'date';
+export type Fmt = 'general' | 'int' | 'dec1' | 'dec2' | 'pct' | 'pct1' | 'money' | 'date' | 'time';
 export function display(v: Value, fmt: Fmt = 'general'): string {
   if (v === null) return '';
   if (isErr(v)) return v.code === '#CIRC!' ? '循環參照' : v.code;
@@ -691,6 +751,7 @@ export function display(v: Value, fmt: Fmt = 'general'): string {
     case 'pct': return `${round(v * 100, 0)}%`;
     case 'pct1': return `${round(v * 100, 1).toFixed(1)}%`;
     case 'date': return v >= 1 && v < 2958466 ? fmtDate(v) : '#####';
+    case 'time': { if (v < 0) return '#####'; const m = Math.round((v % 1) * 1440); return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
     default: return fmtGeneral(v);
   }
 }
@@ -708,6 +769,7 @@ export const FMT_LABEL: Record<Fmt, string> = {
   pct: '百分比（0 位小數）',
   pct1: '百分比（1 位小數）',
   date: '日期（2026/12/08）',
+  time: '時間（08:30）',
 };
 
 // ---------- 排序 ----------

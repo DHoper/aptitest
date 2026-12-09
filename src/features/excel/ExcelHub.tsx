@@ -20,7 +20,7 @@ export function ExcelHub() {
   const pick = (k: string) => { setKey(k); prefs.set('excelSkill', k); };
 
   return (
-    <Page title="Excel 練習" sub="一次練一個技能：看懂語法，馬上在試算表裡做一題，做完立刻檢查。每次的資料都不同。" wide>
+    <Page title="Excel 練習" sub={`${SKILLS.length} 個技能，一次練一個：看懂語法，馬上在試算表裡做一題，做完立刻檢查。每次的資料與題型變化都不同。`} wide>
       <div className="split">
         <Panel title="技能" className="split-list" bodyClass="!p-2">
           <nav aria-label="技能">

@@ -176,6 +176,14 @@ assert.equal(display(2 / 3, 'general'), '0.6666666667');
   assert.equal(v('=SUMIFS(D1:D3,A1:A3,">="&DATE(2026,1,1))'), 30, '日期條件');
   assert.equal(display(v('=WORKDAY(A1,-10)'), 'date'), '2026/11/24');
   assert.equal(display(v('=WORKDAY(A1,5)'), 'date'), '2026/12/15');
+  assert.equal(v('=LARGE(D1:D3,1)'), 30); assert.equal(v('=SMALL(D1:D3,2)'), 20); assert.equal(v('=MEDIAN(D1:D3)'), 20);
+  assert.equal(v('=CHOOSE(2,"甲","乙","丙")'), '乙'); assert.equal(v('=SWITCH("B","A",1,"B",2,0)'), 2);
+  assert.equal(v('=REPLACE("0912345678",5,3,"***")'), '0912***678'); assert.equal(v('=REPT("★",3)'), '★★★');
+  assert.equal(v('=CEILING(23,5)'), 25); assert.equal(v('=FLOOR(23,5)'), 20); assert.equal(v('=MROUND(23,5)'), 25);
+  assert.equal(v('=SUBTOTAL(9,D1:D3)'), 60); assert.equal(v('=LOOKUP(25,D1:D3,C1:C3)'), '乙');
+  t.set('G2', '08:30'); t.set('G3', '17:45');
+  assert.equal(display(v('=G3-G2'), 'time'), '09:15'); assert.equal(v('=ROUND((G3-G2)*24,2)'), 9.25);
+  assert.equal(v('=HOUR(G3)'), 17); assert.equal(v('=MINUTE(G3)'), 45); assert.equal(display(v('=TIME(9,5,0)'), 'time'), '09:05');
   assert.equal(t.value('B3'), 'TP-0042');
   t.set('G1', '12/05'); assert.equal(t.value('G1'), '12/05', '沒有年份的不當成日期');
 }
