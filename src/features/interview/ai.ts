@@ -15,7 +15,8 @@ let cloudTts = false;
 let cloudF = false;
 const checkHealth = () => (health ??= fetch(`${AI_ENDPOINT}/health`).then((r) => r.json()).then((d: { key?: boolean; mock?: boolean; tts?: boolean; ttsF?: boolean }) => { cloudTts = !!d.tts; cloudF = !!d.ttsF; return !!(d.key || d.mock); }).catch(() => false).then((v) => { known = v; return v; }));
 /** 這個男女的聲音能不能由後端產生 */
-export const ttsReady = (gender: 'f' | 'm') => checkHealth().then(() => cloudTts || (gender === 'f' && cloudF));
+// MeloTTS（免費女聲）已被 Cloudflare 下架，cloudF 不再使用，避免每句話先白等一次失敗
+export const ttsReady = (_gender: 'f' | 'm') => checkHealth().then(() => cloudTts);
 export function useAiReady(): boolean | null {
   const [ok, setOk] = useState<boolean | null>(known);
   useEffect(() => { let alive = true; checkHealth().then((v) => { if (alive) setOk(v); }); return () => { alive = false; }; }, []);
