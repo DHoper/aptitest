@@ -7,7 +7,7 @@ compatibility_date = "2025-06-01"
 
 [vars]
 # 允許呼叫的網站（逗號分隔）
-ALLOWED_ORIGINS = "https://dhoper.github.io,http://localhost:5173,http://localhost:4173"
+ALLOWED_ORIGINS = "https://dhoper.github.io,https://d2g7z27mzzt44r.cloudfront.net,http://localhost:5173,http://localhost:4173"
 MODEL = "deepseek-flash"
 
 # 依 IP 限制次數：每分鐘 12 次
