@@ -1,3 +1,4 @@
+# 推到 main 時由 GitHub Actions 自動部署（.github/workflows/worker.yml，使用 repo secret CLOUDFLARE_API_TOKEN）
 # Career Ready AI 後端（Cloudflare Workers）
 # 部署步驟見 worker/README.md
 name = "career-ready-ai"
