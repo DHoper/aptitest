@@ -36,8 +36,8 @@ jobs:
         run: npm run check
       - run: npm run build
         env:
-          # AI 後端網址，和 GitHub Pages 版共用同一個 Repository variable
-          VITE_AI_ENDPOINT: ${{ vars.AI_ENDPOINT }}
+          # AI 後端網址（Cloudflare 帳號 protogonosstudio）
+          VITE_AI_ENDPOINT: https://career-ready-ai.protogonosstudio.workers.dev
 
       - name: 取得 AWS 臨時通行證
         uses: aws-actions/configure-aws-credentials@v4

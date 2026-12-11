@@ -40,7 +40,7 @@ export interface Env {
   SPEECH_LIMITER?: { limit: (o: { key: string }) => Promise<{ success: boolean }> };
 }
 
-const DEFAULT_ORIGINS = 'https://dhoper.github.io,http://localhost:5173,http://localhost:4173';
+const DEFAULT_ORIGINS = 'https://career.protogonosstudio.com,https://dhoper.github.io,http://localhost:5173,http://localhost:4173';
 
 class HttpError extends Error {
   constructor(public status: number, message: string) { super(message); }

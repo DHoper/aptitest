@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react';
  * AI 後端（Cloudflare Worker）的網址。建置時可用 VITE_AI_ENDPOINT 改成別的網址（例如本機測試）。
  * 開啟頁面時先問一次 /health：後端有回應、而且已設定金鑰，AI 功能才開放。
  */
-export const AI_ENDPOINT = ((import.meta.env.VITE_AI_ENDPOINT as string | undefined) || 'https://career-ready-ai.oracle-tarot.workers.dev').replace(/\/$/, '');
+export const AI_ENDPOINT = ((import.meta.env.VITE_AI_ENDPOINT as string | undefined) || 'https://career-ready-ai.protogonosstudio.workers.dev').replace(/\/$/, '');
 let health: Promise<boolean> | null = null;
 let known: boolean | null = null;
 /** 後端有設定面試官的聲音（Azure） */
